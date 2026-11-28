@@ -38,10 +38,10 @@ Task <ID> (tier O). Opus is not available, so you are running it on Sonnet under
 | S1 | Fix PR #20 Apple/iOS CI failure | Sonnet | Fix pushed (`ffae2e6`), **CI never ran** — see S1b | [PR #20](https://github.com/INFORMATION89/Meridian-Engine/pull/20) |
 | **S1b** | Merge `main` into PR #20 (resolve `PLAN.md`), get one green matrix | Sonnet | **Next — do first** | PR #20 |
 | H3 | Link and format check of PR #28 | Haiku | To do (round 1) | — |
-| O1 | Per-sample time and provenance design | Sonnet (fallback) | To do (round 1) | new branch `docs/m0-2-sample-provenance-design` |
-| O2 | Lifecycle, cancellation and open PR #20 contract questions | Sonnet (fallback) | To do (round 1); also cover review items R1–R4 below | new branch `docs/m0-2-lifecycle-cancellation-design` |
+| O1 | Per-sample time and provenance design | Opus | **Done; awaiting owner review** | [PR #32](https://github.com/INFORMATION89/Meridian-Engine/pull/32) |
+| O2 | Lifecycle, cancellation and open PR #20 contract questions, plus R1–R4 | Opus | **Done; awaiting owner review** | [PR #33](https://github.com/INFORMATION89/Meridian-Engine/pull/33) |
 | S5 | Dependency diagram from H2 output | Sonnet | **Unblocked** (H2 merged) | new branch |
-| Owner | Approve or adjust the O1 and O2 designs | — | Waiting on O1, O2 | O1/O2 PRs |
+| Owner | Approve or adjust the O1 and O2 designs (decision lists: O1 section 11, O2 section 8) | — | **Next for owner** | PRs #32, #33 |
 | S4 | Freshness and offline contract tests | Sonnet | Blocked on S1b and an approved O2 | PR #20 |
 | S3 | Lifecycle and cancellation implementation and tests | Sonnet | Blocked on S4 and an approved O2 | PR #20 |
 | S2 | Per-sample time and provenance implementation | Sonnet | Blocked on S3 and an approved O1 | PR #20 |
@@ -174,4 +174,4 @@ Do not edit WeatherContractSpike.kt, the M0.2 spec or PR #24. Open a PR with .gi
 Finish with the AGENTS.md report.
 ```
 
-Prompts for S2–S5, O3 and O4 are added here once their inputs exist.
+O1 and O2 are done (PRs #32, #33); their prompts above are kept for reference. Prompts for S2–S4 are added once the owner approves the designs: S4 and S3 implement the test tables in O2 section 7, and S2 implements the test list in O1 section 10. F4 (clarity review of both notes) can run now.
