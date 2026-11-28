@@ -1,6 +1,6 @@
 # M0.2 proposal: public API and internal storage architecture
 
-**Status:** Proposed for owner review; storage visibility for v1 is owner-approved by ADR-0004. The public weather API and detailed persistence contract are not yet approved.  
+**Status:** Proposed for owner review; storage visibility for v1 is owner-approved by ADR-0004. The public weather API and detailed persistence contract are not yet approved. The O1 and O2 designs ([sample-level provenance](../design/M0_2_SAMPLE_PROVENANCE.md), [lifecycle and cancellation](../design/M0_2_LIFECYCLE_CANCELLATION.md)) are approved technical decisions and are implemented as a contract spike in PR #20; where this proposal says "recommend", the spike now shows the behaviour.  
 **Milestone:** M0.2 — Public API and storage contract.  
 **Authority:** PLAN.md, RULES.md, ADR-0002, and ADR-0003.
 
@@ -17,7 +17,7 @@ This is a design recommendation, not permission to implement production provider
 Recommend one engine instance per consuming-application scope:
 - Construct with immutable configuration and explicitly supplied capabilities.
 - Reuse its HTTP client, orchestration, and optional storage handles across requests.
-- Expose one clear close/dispose operation owned by the host.
+- Expose one clear close operation owned by the host: the engine is `AutoCloseable`, `close()` is idempotent and never waits for I/O, in-flight requests are cancelled (their callers get `EngineClosedException`), and use after close fails before any I/O.
 - Do not schedule refreshes, run a permanent background service, or retain location history.
 - Allow construction without persistent storage, credentials, remote services, or AI.
 
@@ -55,7 +55,7 @@ Meridian may expose neutral meteorological indicators (for example, a likely pre
 
 ### Time series and sample-level provenance
 
-The current spike's `WeatherFeatureData` groups several `WeatherValue` items under one `validAtEpochMillis` and one `SourceProvenance`. That shape is intentionally small, but it is not sufficient for an hourly/daily forecast series or Meridian's Level 2 objective.
+The earlier spike grouped several values under one valid time and one provenance record, which is not enough for an hourly or daily forecast series or Meridian's Level 2 objective. The spike now uses the shape below (O1 design, task 8).
 
 The recommended logical model is:
 
@@ -69,15 +69,15 @@ The recommended logical model is:
 
 Names above describe semantic responsibilities, not final public type names. Keep any shared series/run metadata compact, but make every sample's time and provenance unambiguous. Do not copy one provider/source label to a blended series when the samples have different contributors.
 
-Before M0.2 approval, extend the deterministic contract proof with a multi-sample forecast fixture, a time-bounded accumulation example, and a sample whose blend provenance identifies multiple inputs and the transformation version. Assert that timestamps, intervals, and contributor traces survive result assembly and serialization/cache round-trips where applicable.
+**As built:** feature, then series (one quantity and statistic), then sample (own valid time: instant, interval or calendar day with resolved UTC bounds; present or missing value with a reason; quality state; shared provenance with native, transformed or combined derivation). Deterministic tests cover a multi-sample forecast, an accumulation interval, a 25-hour daylight-saving day, an observation, a blend-shaped sample with per-sample contributors, missing values, and cache round-trips of all of them; one sample is read through the public API from Kotlin, Java and Swift. Uncertainty is deferred. Result types are plain classes with internal constructors and no public `data class`.
 
 ## 4. Swift and coroutine interoperability
 
 M0.1 proved that a native Swift consumer can import and call the generated Apple framework, but it did **not** prove Swift `Task` cancellation through Kotlin's generated completion-handler bridge. PR #21's direct bridge cancellation test failed. PR #24 then tested KMP-NativeCoroutines 1.0.7 with the exact Kotlin 2.4.21 toolchain and the async-only Swift Package product. The final [CI #251, attempt 3](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/45916840825) passed all five jobs. Native Swift XCTest passed 12/12, including `testNativeCoroutinesPropagatesSwiftTaskCancellation`; the cancelled Swift `Task` reached Kotlin's suspending cancellation probe and completed with `CancellationError` in 0.076 seconds.
 
-**Updated recommendation:** retain the Kotlin `suspend` API as the source of truth and use a narrow Swift-facing facade with KMP-NativeCoroutines-generated async functions for the tested Swift boundary. Pin the proof combination to Gradle plugin/runtime 1.0.7 and SwiftPM tag `1.0.7-spm-async`; use only `KMPNativeCoroutinesAsync`, not Combine or RxSwift. Keep annotations limited to facade methods that genuinely need Swift async exposure. The exact upstream `v1.0.7` source tag contains `LICENSE.txt` under MIT. The experiment adds a Gradle compiler plugin, Kotlin NativeCoroutines artifacts, dependency locks/checksums, and a SwiftPM package dependency; it is not a zero-cost platform feature. Record its target/toolchain and package-footprint implications, and do not add it to the stable production dependency set until the owner reviews this evidence and the M0.2 API decision.
+**Recommendation (as built):** keep the Kotlin `suspend` API canonical and use a small Meridian-owned facade, with no new dependency. `MeridianSwift.fetch` (in `iosMain`) starts the canonical `fetch` in a Kotlin scope and returns a handle; exactly one of three callbacks (result, error, cancelled) is called. The Swift function `fetchWeather(engine:request:)` wraps it with `withTaskCancellationHandler`, storing the handle thread-safely and cancelling it at once if the task was cancelled before the handle existed. Test L17 shows a cancelled Swift `Task` reaching the Kotlin source call (CI [run 46182928247](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46182928247)). Every suspend function Swift calls that can throw a typed exception declares `@Throws`, so a failure reaches Swift as an error and does not terminate the process (the cause of an earlier Apple CI crash). KMP-NativeCoroutines 1.0.7 (above) remains a fallback and is not adopted; adopting it would be a new dependency and an owner decision.
 
-The proof establishes Swift `Task` cancellation into a Kotlin suspend coroutine for this exact combination. It does not by itself prove every Kotlin/Swift cancellation direction, every Xcode/Kotlin version, physical-device behaviour, or cancellation through every future provider/storage adapter. Keep those as explicit compatibility tests for the final facade.
+The KMP-NativeCoroutines proof establishes Swift `Task` cancellation into a Kotlin suspend coroutine for that exact combination; the Meridian-owned facade establishes it for this project without the library. It does not by itself prove every Kotlin/Swift cancellation direction, every Xcode/Kotlin version, physical-device behaviour, or cancellation through every future provider/storage adapter. Keep those as explicit compatibility tests for the final facade.
 
 Keep Flow/streaming out of the first public API unless a concrete consumer requirement proves a batch result insufficient; streaming adds lifecycle, ordering, backpressure, cancellation, and cross-language complexity. The current Apple framework uses Kotlin's Objective-C export path. Kotlin Swift Export remains a separate path and must not be adopted until its stability and target compatibility are acceptable.
 
@@ -157,7 +157,7 @@ Use fake sources, a fake clock, deterministic fixtures, and in-memory storage. D
 - the same contract concepts from Kotlin/Android, Swift/iOS, and desktop JVM;
 - no Solstice checkout or dependency.
 
-The current proof covers the no-storage/in-memory paths, deterministic cache and cancellation cases, source/cache identity checks, and source-problem-detail redaction with fake sources. The current code head (`b32f5abbf67cfd62d6a7ed410caa3448d303e5cf`) passed all five jobs in [CI #266](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/45958135944); full evidence is recorded in [PLAN.md](../../PLAN.md) and PR #20. It does **not** yet prove multi-sample forecast series, sample-level source/contributor provenance, explicit accumulation intervals, a SQLDelight production schema, host-supplied storage SPI, transaction/atomicity guarantees under a real persistent store, record migrations, archive export/restore, or final public API versioning. Those remain design and acceptance work within M0.2. No live weather provider is required or permitted for this contract proof.
+The current proof covers the no-storage/in-memory paths, deterministic cache and cancellation cases, source/cache identity checks, and source-problem-detail redaction with fake sources. The current code head (`b32f5abbf67cfd62d6a7ed410caa3448d303e5cf`) passed all five jobs in [CI #266](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/45958135944); full evidence is recorded in [PLAN.md](../../PLAN.md) and PR #20. Since then PR #20 added multi-sample series, sample-level provenance, accumulation intervals and the engine lifecycle (head `fd3714b`, [CI run 46184658210](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46184658210), all five jobs). It does **not** yet prove a SQLDelight production schema, host-supplied storage SPI, transaction/atomicity guarantees under a real persistent store, record migrations, archive export/restore, or final public API versioning. Those remain design and acceptance work within M0.2. No live weather provider is required or permitted for this contract proof.
 
 ## 9. Owner decisions still required
 
@@ -186,7 +186,7 @@ The following defaults make the proposal testable and give the owner a concrete 
 | Persistence | No persistent store is required or silently created. Support a no-persistence engine and deterministic in-memory test store. SQLDelight/SQLite is an explicit optional module. | Makes privacy, storage footprint, and migration ownership visible to the host. |
 | Host-supplied storage | Not supported in v1. Keep the SPI internal; reconsider only through a separate owner-approved ADR backed by a concrete consumer requirement. | Avoids a premature compatibility promise and keeps transaction, concurrency, retention, and migration guarantees under Meridian's control. |
 | Retention | Do not apply one global retention period. Cache expiry follows provider cadence/HTTP metadata and terms; the agreed initial local learning/verification window is a configurable, bounded 30 days; forecast archives and licensed climatological datasets have separate explicit policies. | Prevents the learning window from deleting scientific archives or long-term datasets. |
-| Swift integration | Keep the Kotlin suspend API canonical; expose a narrow Swift async facade using KMP-NativeCoroutines 1.0.7 and its async-only SwiftPM product for the tested Kotlin 2.4.21 toolchain. | The direct completion-handler bridge failed Task cancellation; the NativeCoroutines path passed the 12-test Apple consumer suite. Keep it experimental until owner review and compatibility coverage. |
+| Swift integration | Keep the Kotlin suspend API canonical; expose a narrow Swift async facade owned by Meridian (`MeridianSwift.fetch` plus `fetchWeather`). KMP-NativeCoroutines stays a fallback. | The direct bridge failed Task cancellation; the Meridian-owned facade passes it with no new dependency. |
 | Versioning | Use pre-1.0 semantic versions while public semantics are still being validated. Version persisted-record schemas independently from library/API versions and require explicit migrations. | Allows controlled contract evolution without silently reinterpreting stored historical data. |
 
 #### Proposed outcome and failure boundary
