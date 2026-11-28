@@ -1,0 +1,38 @@
+# M0.2 public API changelog (pre-1.0)
+
+**Status:** record of changes to the experimental contract in PR #20, from the first prototype (CI #266, head `b32f5ab`) to the head `6c4a065`. The whole contract is under the `@ExperimentalWeatherContractSpike` opt-in marker and is not a stable API; these changes are breaking by design while the contract is pre-1.0. Behaviour is described in [`M0_2_PUBLIC_API_STORAGE.md`](M0_2_PUBLIC_API_STORAGE.md); the reasons are in the [O1](../design/M0_2_SAMPLE_PROVENANCE.md) and [O2](../design/M0_2_LIFECYCLE_CANCELLATION.md) designs. All items below were approved technical decisions (2026-11-28).
+
+## Result model (task 8)
+
+- **Removed:** `WeatherFeatureData`, `WeatherValue`, `SourceProvenance`, `WeatherVariable`.
+- **Added:** `FeatureData` (feature, optional `TimeZoneId`, list of `Series`), `Series` (quantity, unit, statistic, vertical reference, method, samples), `Sample` (valid time, value, quality, provenance, derived `forecastLeadMillis`), `ValidTime` (`At`, `Interval`, `LocalDay`), `SampleValue` (`Present`, `Missing` with a `MissingReason`), `QualityState`, `Provenance`, `SourceIdentity`, `Retrieval`, `NativeResolution`, `Derivation` (`Native`, `Transformed`, `Combined`), `Contribution`, `MethodId`, `DataNature`, `TransformationKind`, `TimeStatistic`, `CalendarDate`, `TimeZoneId`, and the open id sets `Quantity` and `VerticalReference`.
+- **Changed:** `WeatherUnit` gains `MILLIMETRES`. `FeatureData.freshness` is the least fresh retrieval behind the data.
+- **Plain classes:** no public `data class` remains. `GeoCoordinates`, `WeatherRequest`, `WeatherResult`, `WeatherProblem`, `FeatureOutcome` and its cases are plain classes with value equality (through the public base class `ValueObject`); `copy` and `componentN` are gone. Result types have internal constructors; consumers build only `GeoCoordinates` and `WeatherRequest`.
+- **Not included:** uncertainty (deferred), unit conversion.
+
+## Outcomes and errors (tasks 4 and 5)
+
+- `FeatureOutcome.Unavailable` and `FeatureOutcome.Failed` hold a list of `problems`; `problem` returns the first. Every storage problem during a request is now reported next to the source outcome.
+- New `WeatherProblemCode` values: `CACHE_EXPIRED`, `TIMEOUT`, `SOURCE_RESPONSE_INVALID`, `INTERNAL_ERROR`. An unexpected exception from a source is now `INTERNAL_ERROR` (it was `TRANSPORT_FAILURE`) and carries no message.
+- `WeatherRequest` gains an optional `timeoutMillis`: a deadline for each source call that can only shorten the 15 s default.
+- `EngineClosedException` is new; `fetch` declares it with `@Throws` so Swift receives an error.
+
+## Freshness and storage (task 4)
+
+- **Behaviour change:** `maxStaleAgeMillis` is measured from expiry, not from fetch time. Data is fresh while `now < expiresAt`, stale-but-usable until `expiresAt + maxStaleAgeMillis`, and expired after that; expired data is never returned (`Unavailable` with `CACHE_EXPIRED`).
+- **Added:** `StorageOption` with `none()` (default) and `inMemory()`. Cache policies other than `NETWORK_ONLY` with `none()` behave like `NETWORK_ONLY`.
+- **Behaviour change:** cache coordinates are normalised (`-0.0` to `0.0`) and rounded to 2 decimals (about 1.1 km).
+
+## Engine lifecycle and sources (tasks 5 to 7)
+
+- **Added:** the engine is `AutoCloseable`. `close()` is idempotent, cancels in-flight requests and never waits; interrupted callers get `EngineClosedException`.
+- **Behaviour change:** the features of one request run concurrently, outcomes keep a fixed order, a source call has a 15 s default deadline, and a cancelled fetch never writes to the cache.
+- **Removed from the public API:** `WeatherSource` and `WeatherClock` are internal, and the engine has no public constructor. Weather sources come only from Meridian modules. Consumers get engines from `WeatherContractDemo.createEngine()` and `MeridianFixtures.engine(...)`.
+- **Added for consumers' tests:** `MeridianFixtures`, `FixtureClock`, `FixtureScenario` (`ALL_AVAILABLE`, `SOURCE_FAILS`, `AVAILABLE_THEN_FAILS`, `SOURCE_WAITS_UNTIL_CANCELLED`) and `FixtureObserver`.
+- **Added (Java and Android):** `FetchAsync.fetchAsync(engine, request)` returns a `CompletableFuture`; cancelling it cancels the source call.
+- **Added (Swift):** `MeridianSwift.fetch(...)` and `FetchHandle` in the framework, and the Swift package function `fetchWeather(engine:request:)` with `MeridianFetchError`. No new dependency.
+
+## Not API changes, recorded for completeness
+
+- **CI:** a `changes` job skips the macOS Apple/iOS job only when the whole pull request touches nothing but Android, desktop or documentation files (`android-consumer`, `desktop-consumer`, `engine/src/androidMain`, `desktopMain`, `desktopTest`, `docs`, `*.md`). Common code, build files, CI scripts, the workflow itself and manual runs always run it. The Opus review checks this rule in task 11.
+- **Test client:** the Darwin probe sets `waitsForConnectivity = false` and an empty proxy dictionary (test evidence code only; the M1 HTTP client keeps system proxies).

@@ -3,6 +3,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Event
 import time
+import datetime
 
 
 cancel_started = Event()
@@ -38,33 +39,34 @@ class FixtureHandler(BaseHTTPRequestHandler):
             self.send_payload(404, b'{"error":"not found"}')
 
     def send_payload(self, status, body):
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
         try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError):
             # Expected when the client correctly cancels/times out the slow fixture.
-            pass
+            self.log_message("client gone before response completed: %s", self.path)
 
     def send_delayed_payload(self, status, body, delay_seconds):
         # Deliver headers first so cancellation tests can synchronize on an
         # established HTTP response while the body is still in flight.
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.flush()
-        time.sleep(delay_seconds)
         try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.flush()
+            time.sleep(delay_seconds)
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError):
             # Expected when the client correctly cancels/times out the slow fixture.
-            pass
+            self.log_message("client gone before response completed: %s", self.path)
 
     def log_message(self, format, *args):
-        print("%s - %s" % (self.address_string(), format % args), flush=True)
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M:%S.%f")[:-3]
+        print("%s %s - %s" % (stamp, self.address_string(), format % args), flush=True)
 
 
 if __name__ == "__main__":

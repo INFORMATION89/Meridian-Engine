@@ -153,7 +153,7 @@ This approval closes the M0.1 production-stack decision gate and authorizes deta
 - SQLDelight 2.4.1 is the approved initial implementation baseline behind an engine-owned, consumer-neutral storage contract.
 - Persistence remains optional. Meridian must provide a useful non-persistent mode and must not require a database merely to perform weather calculations.
 - Do not expose SQLDelight-generated types or SQLite implementation details in the public API.
-- M0.2 must specify schema ownership, migrations, transactions, concurrency, deletion/export, retention, cache expiry, verification-history retention, host-provided storage extension points, and failure behaviour.
+- M0.2 must specify schema ownership, migrations, transactions, concurrency, deletion/export, retention, cache expiry, verification-history retention, internal storage interfaces, and failure behaviour. Host-supplied storage adapters are excluded from v1 by ADR-0004.
 - Preserve the reviewed dependency and licence notices, including SQLite JDBC/native components for desktop packaging.
 
 ### Platform evidence and explicit limitations
@@ -189,7 +189,7 @@ The architecture is logical and modular. It does not require creating every modu
 - The domain/core owns normalized contracts and does not depend on providers, databases, UI frameworks, or consuming apps.
 - Provider adapters depend on core contracts; core never depends on provider DTOs.
 - Processing and algorithms receive validated normalized data and do not perform direct network requests.
-- Storage implementations depend on storage contracts; core does not depend on a database vendor.
+- Official storage implementations depend on Meridian's internal storage contracts; core does not depend on a database vendor. Consumers cannot implement storage adapters through the v1 public API.
 - Platform-specific drivers are injected or selected through narrow factories.
 - Consumer applications use the public API only. They must not import private adapter or persistence types.
 - Tests and verification tools must run without checking out or building Solstice.
@@ -211,7 +211,7 @@ Meridian must distinguish different kinds of stored data instead of applying one
 
 ### Storage rules
 
-- Local storage is the default. No remote database or synchronization is mandatory.
+- Local storage is the default when the optional official persistence module is enabled. No remote database or synchronization is mandatory. Persistence remains optional; the Storage SPI is internal in v1 (ADR-0004).
 - The host owns saved places and application settings; Meridian must not become a location-history tracker.
 - Every dataset records provenance, licence, source, time coverage, geographic coverage, resolution, quality, and restrictions.
 - Cache expiry follows provider cadence, HTTP metadata, terms, and rate limits.
@@ -529,7 +529,7 @@ See [ADR-0003](docs/decisions/ADR-0003-approved-production-technology-baseline.m
 
 - Exact public API shape, cancellation, errors, lifecycle, and compatibility/versioning rules.
 - Platform artifact/architecture matrix and Swift facade ergonomics.
-- Storage schema, migrations, transactions, concurrency, retention, deletion/export, and host-provided storage extension contract.
+- Storage schema, migrations, transactions, concurrency, retention, deletion/export, and internal storage guarantees. Host-supplied storage adapters are excluded from v1 by ADR-0004.
 - HTTP lifecycle, timeout budgets, TLS/proxy/redirect policy, and typed error mapping.
 - Exact provider/model list and provider eligibility by region.
 - Historical archive formats, datasets, licence, and retention.
@@ -550,7 +550,7 @@ The responsible agent should research these, recommend a bounded solution, recor
 - Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and final mobile release-package notice inclusion remain **NOT TESTED**. Mobile notice staging and verification are mandatory before public mobile distribution.
 - The probe app-image sizes (Linux 183.0 MiB, Windows 169.7 MiB, macOS 171.7 MiB) are not release-size guarantees.
 - [PR #17](https://github.com/INFORMATION89/Meridian-Engine/pull/17) (AI model routing) and [PR #18](https://github.com/INFORMATION89/Meridian-Engine/pull/18) (versioned Wiki publisher) are merged. [PR #27](https://github.com/INFORMATION89/Meridian-Engine/pull/27) (M0.2 status, tool routing, PR hygiene) and [PR #30](https://github.com/INFORMATION89/Meridian-Engine/pull/30) (`continue.md` coding task queue) are merged.
-- [PR #20](https://github.com/INFORMATION89/Meridian-Engine/pull/20) is the open M0.2 contract prototype. CI #266 was its last fully green code head; later visibility fixes and an intermittent Darwin `localhost` fixture failure are still being verified. Its branch carries ADR-0004 (no host-supplied storage SPI in v1); that decision is not on `main` until PR #20 merges. Known contract gap: feature payloads have one valid time and one provenance record, but sample-level time and provenance are required.
+- [PR #20](https://github.com/INFORMATION89/Meridian-Engine/pull/20) is the open M0.2 contract prototype. Its head `fd3714b` passed all five CI jobs ([run 46184658210](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46184658210)) and implements the approved O1 and O2 designs: sample-level time and provenance, freshness from expiry, `StorageOption`, an `AutoCloseable` engine with concurrent features, timeouts and typed errors, `fetchAsync` for Java and Android, and a Meridian-owned Swift cancellation facade (no new dependency). Its branch carries ADR-0004 (no host-supplied storage SPI in v1); that decision is not on `main` until PR #20 merges. Remaining before owner approval: the decision register, the independent Opus review and its fixes.
 - [PR #21](https://github.com/INFORMATION89/Meridian-Engine/pull/21) is closed. Its evidence (CI #232) showed that direct Swift `async` over the generated completion-handler bridge does **not** propagate Swift Task cancellation into Kotlin.
 - [PR #24](https://github.com/INFORMATION89/Meridian-Engine/pull/24) (closed, kept as evidence) showed KMP-NativeCoroutines 1.0.7 propagating Swift Task cancellation (CI #251 attempt 3, 5/5 jobs). The O2 design recommends trying a Meridian-owned Swift facade first; adopting KMP-NativeCoroutines remains an owner decision.
 - Merged on 2026-11-28 as drafts or proposals, not approvals: the O1 and O2 M0.2 designs ([PR #32](https://github.com/INFORMATION89/Meridian-Engine/pull/32), [PR #33](https://github.com/INFORMATION89/Meridian-Engine/pull/33)), the M0.3 draft specification ([PR #28](https://github.com/INFORMATION89/Meridian-Engine/pull/28), which replaced the closed PR #25), the M0.2 dependency report ([PR #29](https://github.com/INFORMATION89/Meridian-Engine/pull/29)) and the Wiki changes (PRs #22 and #26). PR #20 is the only open M0.2 PR.
@@ -562,12 +562,12 @@ The remaining tasks, in order, are in `continue.md`. Sonnet does the coding; tas
 
 1. Define a small, consumer-neutral batch request/result API. Keep provider DTOs, database rows, platform-specific types, and application advice out of public contracts.
 2. Specify request configuration, lifecycle ownership, cancellation propagation, typed errors, partial results, source diagnostics, and freshness semantics.
-3. Specify the optional storage boundary: host-supplied implementation expectations, SQLDelight-backed implementation boundary, in-memory/no-persistence operation, schema/versioning, atomicity, concurrency, retention, deletion, and recovery.
+3. Specify the internal optional storage boundary: official SQLDelight-backed implementation, internal in-memory/no-persistence operation, schema/versioning, atomicity, concurrency, retention, deletion, and recovery. Do not expose a host-supplied storage adapter in v1 (ADR-0004).
 4. Specify response-cache, issued-forecast archive, observation history, and longer-term meteorological datasets as separate categories. Preserve provenance and issue/measurement/fetch/valid times.
-5. Design and test a Swift-friendly facade for async operations and cancellation; M0.1 proved basic framework consumption, not the ergonomics of the final weather API.
+5. Keep the Kotlin suspend API canonical and design a narrow Swift-friendly async facade. PR #24 proves a KMP-NativeCoroutines 1.0.7 path for Swift Task cancellation on the tested toolchain; evaluate that experiment for the facade without silently adopting the dependency into production.
 6. Build a standalone consumer that imports only Meridian's public API. It must not check out or depend on Solstice.
-7. Run deterministic contract tests using fake clocks, fake transports, in-memory storage, and fixture sources. Verify offline, stale, unavailable, partial failure, and cancellation behaviour.
-8. Prepare explicit recommendations for public API stability/versioning, host-supplied storage extension guarantees, and retention defaults. Request owner review only for those genuine contract decisions.
+7. Run deterministic contract tests using fake clocks, fake transports, in-memory storage, and fixture sources. Verify offline, stale-age limits, expired-cache refresh, unavailable, partial failure, cache read/write faults, and cancellation behaviour.
+8. Prepare explicit recommendations for public API stability/versioning and retention defaults. Storage SPI visibility is decided: internal for v1 (ADR-0004). Request owner review only for remaining genuine contract decisions.
 
 M0.2 must not implement live weather providers, production forecast algorithms, source blending, official-alert ingestion, local learning, radar, remote services, telemetry, or UI.
 
