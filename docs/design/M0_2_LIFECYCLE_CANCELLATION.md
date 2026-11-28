@@ -1,10 +1,9 @@
 # M0.2 design: engine lifecycle, cancellation and contract gaps (O2)
 
 **Status:** design proposal for owner review. Not an approved public API.  
-**Task:** O2 in `AI_IMPLEMENTATION_PLAN.md` section 13.  
 **Date:** 2026-11-28  
 **Inputs:** `docs/specs/M0_2_PUBLIC_API_STORAGE.md` sections 3–5 and 7–8 and ADR-0004 (PR #20 branch at `ffae2e6`); `PLAN.md` section 16; ADR-0003; the PR #20 prototype `WeatherContractSpike.kt` and its tests; PR #21 (CI #232) and draft PR #24 (CI #251 attempt 3) evidence; review items R1–R4 in `continue.md`.  
-**Implemented by:** S4 (freshness and offline) and S3 (lifecycle and cancellation), after owner approval. The sample-level result shape is in the companion O1 design (`docs/design/M0_2_SAMPLE_PROVENANCE.md`).
+**Implemented by:** `continue.md` tasks 4 (freshness and offline), 5 (lifecycle, concurrency and errors), 6 (Java and Android cancellation) and 7 (Swift cancellation), after owner approval. The sample-level result shape is in the companion O1 design (`docs/design/M0_2_SAMPLE_PROVENANCE.md`).
 
 Each section gives a recommendation, the alternatives and the consequences.
 
@@ -29,7 +28,7 @@ Each section gives a recommendation, the alternatives and the consequences.
 | Throw `CancellationException` to interrupted callers | Hides the close from the caller's parent, as explained above |
 | No close; let the garbage collector clean up | HTTP clients and SQLite drivers hold real resources; spec section 3 and the proposal require host-owned close |
 
-**Consequences:** `EngineClosedException` is a request-level error. It must be declared with `@Throws` on `fetch` for the ObjC export, because Kotlin's interop guide says suspend functions without `@Throws` propagate only `CancellationException`. S3 tests close idempotence, use after close, close during a slow fetch, and that a closed engine's owned client is released.
+**Consequences:** `EngineClosedException` is a request-level error. It must be declared with `@Throws` on `fetch` for the ObjC export, because Kotlin's interop guide says suspend functions without `@Throws` propagate only `CancellationException`. Task 5 tests close idempotence, use after close, close during a slow fetch, and that a closed engine's owned client is released.
 
 ## 2. Concurrency
 
@@ -79,7 +78,7 @@ Option C works like this:
 
 **Why C over B:** the public async surface is a single method, `fetch`, because the API is batch-first with no streaming. Owning about 60 lines is cheaper than taking on a compiler plugin pinned to the Kotlin version for the life of the project. B stays the fallback if C fails its test, or if the async surface later grows past a few methods.
 
-**Consequences:** S3 implements C and runs PR #24's Swift cancellation test against it. If C passes the full matrix, B's PR #24 can close as evidence. If C fails twice, the owner chooses B. **Adopting B is an owner decision.** C adds no dependency.
+**Consequences:** `continue.md` task 7 implements C and runs PR #24's Swift cancellation test against it. If C passes the full matrix, B's PR #24 can close as evidence. If C fails twice, the owner chooses B. **Adopting B is an owner decision.** C adds no dependency.
 
 ## 4. Write atomicity
 
@@ -97,7 +96,7 @@ Further rules:
 - A record that fails an integrity or schema-version check on read is treated as a cache miss. The read reports `STORAGE_READ_FAILED`, and the record is deleted. It is never returned in part.
 - No "complete" flag column is needed. The transaction boundary is the completeness marker. A flag would add a second source of truth.
 
-**Consequences:** S3 tests that cancellation during a slow store write leaves the earlier record readable, and that a reader running concurrently with a write sees either the old or the new record. Both tests use the in-memory store with gated fakes. The SQLDelight version waits for the approved schema.
+**Consequences:** task 5 tests that cancellation during a slow store write leaves the earlier record readable, and that a reader running concurrently with a write sees either the old or the new record. Both tests use the in-memory store with gated fakes. The SQLDelight version waits for the approved schema.
 
 ## 5. Timeouts and typed error mapping
 
@@ -196,14 +195,14 @@ Why: expiry already encodes the source's cadence and issue time. The engine must
 
 ### 6e. Review items R1–R2
 
-- **R1 (lost diagnostics):** every storage problem that occurs during a request is reported in that feature's outcome, whatever the source outcome. A `Failed` or `Unavailable` outcome carries a list of problems, not a single one, so that a source failure and `STORAGE_READ_FAILED` can both appear. This changes the prototype's `Failed(problem)` to `Failed(problems)`; S4 makes the change.
+- **R1 (lost diagnostics):** every storage problem that occurs during a request is reported in that feature's outcome, whatever the source outcome. A `Failed` or `Unavailable` outcome carries a list of problems, not a single one, so that a source failure and `STORAGE_READ_FAILED` can both appear. This changes the prototype's `Failed(problem)` to `Failed(problems)`; Task 4 makes the change.
 - **R2 (cache key):** cache identity is computed internally from normalised coordinates: `-0.0` becomes `0.0`, and coordinates are rounded to a per-source precision no finer than the source's native resolution. The rounding precision is also a privacy limit: the cache never stores coordinates more precise than needed (`PLAN.md` section 7). The exact precision per source is M1 adapter work; M0.2 fixes the rule and tests the normalisation.
 
-## 7. Test cases for S3 and S4
+## 7. Test cases for `continue.md` tasks 4–7
 
 One test per behaviour. "Keep" means an existing PR #20 test already covers it and must not be duplicated. All tests use fakes gated by `CompletableDeferred` and a `FixtureClock`, never real delays.
 
-### S4: freshness and offline
+### Task 4: freshness and offline
 
 | # | Behaviour | Status |
 |---|---|---|
@@ -219,7 +218,7 @@ One test per behaviour. "Keep" means an existing PR #20 test already covers it a
 | F10 | R1: cache read fails and the source fails; both problems are reported | New |
 | F11 | R2: `-0.0` and `0.0` latitude share one cache entry | New |
 
-### S3: lifecycle, concurrency and cancellation
+### Tasks 5–7: lifecycle, concurrency and cancellation (L15–L16 are task 6, L17 is task 7)
 
 | # | Behaviour | Status |
 |---|---|---|
