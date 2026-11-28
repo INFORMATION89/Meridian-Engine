@@ -162,7 +162,8 @@ The detail comes from the approved M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUN
 ### 14. Owner: approve the M0.3 plan — done 2026-11-28
 - **Result:** the owner approved the plan and chose Mexico as the first region. The spec status line says so.
 
-15. **[Opus]** Recommend the sample forecast and observation datasets and check their licences. Ask the owner before using any dataset, explaining its terms in plain language.
+### 15. [Opus] Choose the datasets — done 2026-11-28
+- **Result:** `docs/decisions/M0_3_DATASET_ADMISSION.md`. Forecasts: Open-Meteo Single Runs (ECMWF IFS, from 2024-03-14; CC BY 4.0, credit "Weather data by Open-Meteo.com"; a small extract may be committed). Observations: NOAA ISD Mexican stations (current records end August 2025). By owner decision these are **never committed**: they are downloaded by a documented step and pinned by an integrity manifest, and CI tests use synthetic observation fixtures.
 
 ### 16. Build the sample dataset
 - **Needs:** task 15 and the owner's yes to the dataset's licence.
