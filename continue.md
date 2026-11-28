@@ -164,3 +164,4 @@ The detail comes from the draft M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUNDAT
 - Meridian is **open source and free only**: no paid product, paid tiers or paid services. Sources need terms that allow free, non-commercial, open-source use.
 - Before either source is used, check its licence, terms and free-tier limits, and explain them to the owner in plain language for a yes or no.
 - The full task list for this (M1 onward) is written here once M0.3 is approved.
+- **HTTP client rule for M1 (decided 2026-11-28 by Opus):** the real HTTP client keeps using the system proxy settings, because users behind a proxy would otherwise get no weather. Copy only `waitsForConnectivity = false` from the Darwin probe (fail fast when offline; Meridian's own cache handles offline). The empty `connectionProxyDictionary` stays in the test probe client only.

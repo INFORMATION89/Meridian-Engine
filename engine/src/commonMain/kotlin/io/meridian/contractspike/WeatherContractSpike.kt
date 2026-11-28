@@ -29,17 +29,6 @@ enum class WeatherFeature {
 }
 
 @ExperimentalWeatherContractSpike
-enum class WeatherVariable {
-    AIR_TEMPERATURE,
-    APPARENT_TEMPERATURE,
-}
-
-@ExperimentalWeatherContractSpike
-enum class WeatherUnit {
-    CELSIUS,
-}
-
-@ExperimentalWeatherContractSpike
 enum class DataFreshness {
     FRESH,
     STALE,
@@ -68,10 +57,10 @@ enum class WeatherProblemCode {
 }
 
 @ExperimentalWeatherContractSpike
-data class GeoCoordinates(
+class GeoCoordinates(
     val latitude: Double,
     val longitude: Double,
-) {
+) : ValueObject() {
     init {
         require(latitude.isFinite() && latitude in -90.0..90.0) {
             "Latitude must be finite and between -90 and 90 degrees."
@@ -80,95 +69,63 @@ data class GeoCoordinates(
             "Longitude must be finite and between -180 and 180 degrees."
         }
     }
+
+    override val parts: List<Any?> get() = listOf(latitude, longitude)
 }
 
 @ExperimentalWeatherContractSpike
-data class WeatherRequest(
+class WeatherRequest(
     val location: GeoCoordinates,
     val features: Set<WeatherFeature>,
     val cachePolicy: CachePolicy = CachePolicy.NETWORK_ONLY,
     val maxStaleAgeMillis: Long = 0,
     /** Optional budget for each source call of this request; null uses the engine default. */
     val timeoutMillis: Long? = null,
-) {
+) : ValueObject() {
     init {
         require(features.isNotEmpty()) { "At least one weather feature must be requested." }
-        require(timeoutMillis == null || timeoutMillis > 0) { "A request timeout must be positive." }
         require(maxStaleAgeMillis >= 0) { "Maximum stale age cannot be negative." }
         require(cachePolicy == CachePolicy.ALLOW_STALE || maxStaleAgeMillis == 0L) {
             "A stale-age limit is only valid with ALLOW_STALE."
         }
+        require(timeoutMillis == null || timeoutMillis > 0) { "A request timeout must be positive." }
     }
+
+    override val parts: List<Any?> get() = listOf(location, features, cachePolicy, maxStaleAgeMillis, timeoutMillis)
+
+    /** Test and implementation helper; not part of the consumer API. */
+    internal fun copy(
+        location: GeoCoordinates = this.location,
+        features: Set<WeatherFeature> = this.features,
+        cachePolicy: CachePolicy = this.cachePolicy,
+        maxStaleAgeMillis: Long = this.maxStaleAgeMillis,
+        timeoutMillis: Long? = this.timeoutMillis,
+    ): WeatherRequest = WeatherRequest(location, features, cachePolicy, maxStaleAgeMillis, timeoutMillis)
 }
 
 @ExperimentalWeatherContractSpike
-data class WeatherValue(
-    val variable: WeatherVariable,
-    val value: Double,
-    val unit: WeatherUnit,
-) {
-    init {
-        require(value.isFinite()) { "Weather values must be finite." }
-    }
-}
-
-@ExperimentalWeatherContractSpike
-data class SourceProvenance(
-    val sourceId: String,
-    val sourceVersion: String?,
-)
-
-@ExperimentalWeatherContractSpike
-data class WeatherProblem(
+class WeatherProblem internal constructor(
     val code: WeatherProblemCode,
     val detail: String? = null,
-)
-
-@ExperimentalWeatherContractSpike
-data class WeatherFeatureData(
-    val feature: WeatherFeature,
-    val values: List<WeatherValue>,
-    val provenance: SourceProvenance,
-    val issuedAtEpochMillis: Long?,
-    val observedAtEpochMillis: Long?,
-    val fetchedAtEpochMillis: Long,
-    val validAtEpochMillis: Long,
-    val expiresAtEpochMillis: Long,
-    val freshness: DataFreshness = DataFreshness.FRESH,
-) {
-    /**
-     * Forecast lead is the interval from issuance to the valid instant.
-     * Observations have no forecast lead and retain their measurement instant separately.
-     */
-    val forecastLeadMillis: Long?
-        get() = issuedAtEpochMillis?.let { validAtEpochMillis - it }
-
-    init {
-        require(values.isNotEmpty()) { "Feature data must contain at least one value." }
-        require(issuedAtEpochMillis == null || issuedAtEpochMillis <= fetchedAtEpochMillis) {
-            "Forecast issue time cannot be later than fetch time."
-        }
-        require(observedAtEpochMillis == null || observedAtEpochMillis <= fetchedAtEpochMillis) {
-            "Observation time cannot be later than fetch time."
-        }
-        require(issuedAtEpochMillis == null || validAtEpochMillis >= issuedAtEpochMillis) {
-            "Forecast valid time cannot be earlier than issue time."
-        }
-        require(expiresAtEpochMillis > fetchedAtEpochMillis) {
-            "Cache expiry must be later than fetch time."
-        }
-    }
+) : ValueObject() {
+    override val parts: List<Any?> get() = listOf(code, detail)
 }
 
 @ExperimentalWeatherContractSpike
 sealed interface FeatureOutcome {
-    data class Available(val data: WeatherFeatureData) : FeatureOutcome
-    data class Partial(
-        val data: WeatherFeatureData,
+    class Available internal constructor(val data: FeatureData) : ValueObject(), FeatureOutcome {
+        override val parts: List<Any?> get() = listOf(data)
+    }
+
+    class Partial internal constructor(
+        val data: FeatureData,
         val problems: List<WeatherProblem>,
-    ) : FeatureOutcome
-    data class Unavailable(val problems: List<WeatherProblem>) : FeatureOutcome {
-        constructor(problem: WeatherProblem) : this(listOf(problem))
+    ) : ValueObject(), FeatureOutcome {
+        override val parts: List<Any?> get() = listOf(data, problems)
+    }
+
+    class Unavailable internal constructor(val problems: List<WeatherProblem>) : ValueObject(), FeatureOutcome {
+        internal constructor(problem: WeatherProblem) : this(listOf(problem))
 
         init {
             require(problems.isNotEmpty()) { "An unavailable outcome must report at least one problem." }
@@ -176,10 +133,12 @@ sealed interface FeatureOutcome {
 
         /** The primary problem; further problems, such as storage failures, follow it. */
         val problem: WeatherProblem get() = problems.first()
+
+        override val parts: List<Any?> get() = listOf(problems)
     }
 
-    data class Failed(val problems: List<WeatherProblem>) : FeatureOutcome {
-        constructor(problem: WeatherProblem) : this(listOf(problem))
+    class Failed internal constructor(val problems: List<WeatherProblem>) : ValueObject(), FeatureOutcome {
+        internal constructor(problem: WeatherProblem) : this(listOf(problem))
 
         init {
             require(problems.isNotEmpty()) { "A failed outcome must report at least one problem." }
@@ -187,14 +146,18 @@ sealed interface FeatureOutcome {
 
         /** The primary problem; further problems, such as storage failures, follow it. */
         val problem: WeatherProblem get() = problems.first()
+
+        override val parts: List<Any?> get() = listOf(problems)
     }
 }
 
 @ExperimentalWeatherContractSpike
-data class WeatherResult(
+class WeatherResult internal constructor(
     val outcomes: Map<WeatherFeature, FeatureOutcome>,
     val completedAtEpochMillis: Long,
-)
+) : ValueObject() {
+    override val parts: List<Any?> get() = listOf(outcomes, completedAtEpochMillis)
+}
 
 @ExperimentalWeatherContractSpike
 internal data class FeatureCacheKey(
@@ -284,8 +247,8 @@ class EngineClosedException : Exception("The weather engine is closed.")
  */
 @ExperimentalWeatherContractSpike
 internal interface WeatherStore {
-    suspend fun read(key: FeatureCacheKey): WeatherFeatureData?
-    suspend fun write(key: FeatureCacheKey, data: WeatherFeatureData)
+    suspend fun read(key: FeatureCacheKey): FeatureData?
+    suspend fun write(key: FeatureCacheKey, data: FeatureData)
     suspend fun clear()
 }
 
@@ -295,13 +258,13 @@ internal class InMemoryWeatherStore(
     private val beforeCommit: suspend () -> Unit = {},
 ) : WeatherStore {
     private val mutex = Mutex()
-    private val entries = mutableMapOf<FeatureCacheKey, WeatherFeatureData>()
+    private val entries = mutableMapOf<FeatureCacheKey, FeatureData>()
 
-    override suspend fun read(key: FeatureCacheKey): WeatherFeatureData? =
+    override suspend fun read(key: FeatureCacheKey): FeatureData? =
         mutex.withLock { entries[key] }
 
     /** The record is complete before this call; the only mutation is one assignment under the lock. */
-    override suspend fun write(key: FeatureCacheKey, data: WeatherFeatureData) {
+    override suspend fun write(key: FeatureCacheKey, data: FeatureData) {
         beforeCommit()
         mutex.withLock { entries[key] = data }
     }
@@ -404,7 +367,7 @@ class WeatherContractEngine private constructor(
         feature: WeatherFeature,
     ): FeatureOutcome {
         val key = FeatureCacheKey.of(request.location, feature)
-        var cached: WeatherFeatureData? = null
+        var cached: FeatureData? = null
         // Every storage problem during this request is reported, whatever the source outcome.
         val storageProblems = mutableListOf<WeatherProblem>()
 
@@ -425,9 +388,12 @@ class WeatherContractEngine private constructor(
             // Freshness compares wall-clock times, so a clock that moves backwards still
             // counts a record as fresh while now < expiresAt. A record is stale from expiry on.
             val now = clock.nowEpochMillis()
-            val fresh = cached?.takeIf { now < it.expiresAtEpochMillis }
+            val fresh = cached?.takeIf { entry ->
+                val expiry = entry.earliestExpiryEpochMillis
+                expiry != null && now < expiry
+            }
             if (fresh != null) {
-                return FeatureOutcome.Available(fresh.copy(freshness = DataFreshness.FRESH))
+                return FeatureOutcome.Available(fresh.withFreshness(DataFreshness.FRESH))
             }
         }
 
@@ -475,11 +441,13 @@ class WeatherContractEngine private constructor(
         ) {
             // The stale limit is measured from expiry: how far past its useful life the
             // consumer accepts the data. Expired data is never returned as a value.
-            val pastExpiry = clock.nowEpochMillis() - cached.expiresAtEpochMillis
+            val expiry = cached.earliestExpiryEpochMillis
             val sourceProblems = problemsOf(sourceOutcome)
-            outcome = if (pastExpiry < request.maxStaleAgeMillis) {
+            val withinStaleLimit = expiry != null &&
+                clock.nowEpochMillis() - expiry < request.maxStaleAgeMillis
+            outcome = if (withinStaleLimit) {
                 FeatureOutcome.Partial(
-                    cached.copy(freshness = DataFreshness.STALE),
+                    cached.withFreshness(DataFreshness.STALE),
                     sourceProblems + WeatherProblem(WeatherProblemCode.STALE_CACHE_USED),
                 )
             } else {
@@ -508,9 +476,9 @@ class WeatherContractEngine private constructor(
         } else {
             when (outcome) {
                 is FeatureOutcome.Available -> FeatureOutcome.Partial(outcome.data, extra)
-                is FeatureOutcome.Partial -> outcome.copy(problems = outcome.problems + extra)
-                is FeatureOutcome.Unavailable -> outcome.copy(problems = outcome.problems + extra)
-                is FeatureOutcome.Failed -> outcome.copy(problems = outcome.problems + extra)
+                is FeatureOutcome.Partial -> FeatureOutcome.Partial(outcome.data, outcome.problems + extra)
+                is FeatureOutcome.Unavailable -> FeatureOutcome.Unavailable(outcome.problems + extra)
+                is FeatureOutcome.Failed -> FeatureOutcome.Failed(outcome.problems + extra)
             }
         }
 
@@ -544,14 +512,15 @@ class WeatherContractEngine private constructor(
     private fun sanitizeSourceOutcome(outcome: FeatureOutcome): FeatureOutcome =
         when (outcome) {
             is FeatureOutcome.Available -> outcome
-            is FeatureOutcome.Partial -> outcome.copy(
-                problems = outcome.problems.map { it.copy(detail = null) },
+            is FeatureOutcome.Partial -> FeatureOutcome.Partial(
+                outcome.data,
+                outcome.problems.map { WeatherProblem(it.code) },
             )
-            is FeatureOutcome.Unavailable -> outcome.copy(
-                problems = outcome.problems.map { it.copy(detail = null) },
+            is FeatureOutcome.Unavailable -> FeatureOutcome.Unavailable(
+                outcome.problems.map { WeatherProblem(it.code) },
             )
-            is FeatureOutcome.Failed -> outcome.copy(
-                problems = outcome.problems.map { it.copy(detail = null) },
+            is FeatureOutcome.Failed -> FeatureOutcome.Failed(
+                outcome.problems.map { WeatherProblem(it.code) },
             )
         }
 }
@@ -572,18 +541,14 @@ object WeatherContractDemo {
             feature: WeatherFeature,
         ): FeatureOutcome = when (feature) {
             WeatherFeature.CURRENT_CONDITIONS -> FeatureOutcome.Available(
-                WeatherFeatureData(
-                    feature = feature,
-                    values = listOf(
-                        WeatherValue(WeatherVariable.AIR_TEMPERATURE, 18.0, WeatherUnit.CELSIUS),
-                        WeatherValue(WeatherVariable.APPARENT_TEMPERATURE, 21.0, WeatherUnit.CELSIUS),
-                    ),
-                    provenance = SourceProvenance("fixture-local", "m0.2-spike"),
-                    issuedAtEpochMillis = null,
-                    observedAtEpochMillis = 950,
-                    fetchedAtEpochMillis = 1_000,
-                    validAtEpochMillis = 950,
-                    expiresAtEpochMillis = 2_000,
+                FixtureData.currentConditions(
+                    providerId = "fixture-local",
+                    productVersion = "m0.2-spike",
+                    validAt = 950,
+                    fetchedAt = 1_000,
+                    expiresAt = 2_000,
+                    air = 18.0,
+                    apparent = 21.0,
                 ),
             )
             WeatherFeature.HOURLY_FORECAST -> FeatureOutcome.Unavailable(
@@ -640,11 +605,13 @@ object WeatherContractDemo {
         val offline = engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
         check(offline is FeatureOutcome.Partial)
         check(offline.data.freshness == DataFreshness.STALE)
-        check(offline.data.fetchedAtEpochMillis == online.data.fetchedAtEpochMillis)
-        check(offline.data.observedAtEpochMillis == online.data.observedAtEpochMillis)
+        val onlineSample = online.data.series.first().samples.first()
+        val offlineSample = offline.data.series.first().samples.first()
+        check(offlineSample.provenance.retrieval?.fetchedAtEpochMillis == onlineSample.provenance.retrieval?.fetchedAtEpochMillis)
+        check(offlineSample.validTime == onlineSample.validTime)
         val codes = offline.problems.map { it.code.name }
         check(codes == listOf("SOURCE_UNAVAILABLE", "STALE_CACHE_USED"))
-        return "online=available;offline=stale;fetchedAt=${offline.data.fetchedAtEpochMillis};" +
+        return "online=available;offline=stale;fetchedAt=${offlineSample.provenance.retrieval?.fetchedAtEpochMillis};" +
             "problems=${codes.joinToString(",")}"
     }
 
@@ -654,11 +621,13 @@ object WeatherContractDemo {
         val hourly = result.outcomes[WeatherFeature.HOURLY_FORECAST]
         check(current is FeatureOutcome.Available)
         check(hourly is FeatureOutcome.Unavailable)
-        check(current.data.values.any { it.variable == WeatherVariable.AIR_TEMPERATURE && it.value == 18.0 })
-        check(current.data.values.any { it.variable == WeatherVariable.APPARENT_TEMPERATURE && it.value == 21.0 })
-        check(current.data.observedAtEpochMillis == 950L)
-        check(current.data.issuedAtEpochMillis == null)
-        check(current.data.forecastLeadMillis == null)
+        val air = current.data.series.single { it.quantity == Quantity.AIR_TEMPERATURE }.samples.single()
+        val apparent = current.data.series.single { it.quantity == Quantity.APPARENT_TEMPERATURE }.samples.single()
+        check((air.value as SampleValue.Present).value == 18.0)
+        check((apparent.value as SampleValue.Present).value == 21.0)
+        check(air.validTime == ValidTime.At(950))
+        check(air.provenance.issuedAtEpochMillis == null)
+        check(air.forecastLeadMillis == null)
         return "current=available;hourly=unavailable;air=18.0C;apparent=21.0C"
     }
 }

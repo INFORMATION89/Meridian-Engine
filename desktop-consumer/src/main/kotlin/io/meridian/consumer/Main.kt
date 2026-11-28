@@ -12,14 +12,22 @@ import io.meridian.contractspike.FixtureClock
 import io.meridian.contractspike.FixtureObserver
 import io.meridian.contractspike.FixtureScenario
 import io.meridian.contractspike.MeridianFixtures
+import io.meridian.contractspike.SampleValue
 import io.meridian.contractspike.StorageOption
+import io.meridian.contractspike.ValidTime
 import io.meridian.contractspike.fetchAsync
 
 @OptIn(ExperimentalWeatherContractSpike::class)
 suspend fun main() {
     val publicEngine = WeatherContractDemo.createEngine()
     val publicResult = publicEngine.fetch(WeatherContractDemo.sampleRequest())
-    check(publicResult.outcomes[WeatherFeature.CURRENT_CONDITIONS] is FeatureOutcome.Available)
+    val current = publicResult.outcomes[WeatherFeature.CURRENT_CONDITIONS]
+    check(current is FeatureOutcome.Available)
+    // Test 9: read one sample's valid time, value and provider id through the public API.
+    val sample = current.data.series[0].samples[0]
+    check((sample.validTime as ValidTime.At).epochMillis == 950L)
+    check((sample.value as SampleValue.Present).value == 18.0)
+    check(sample.provenance.source?.providerId == "fixture-local")
 
     val contractSummary = WeatherContractDemo.verifySampleRequest()
     check(contractSummary == "current=available;hourly=unavailable;air=18.0C;apparent=21.0C")

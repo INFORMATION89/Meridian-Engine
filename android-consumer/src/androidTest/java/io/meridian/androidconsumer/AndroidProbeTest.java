@@ -18,7 +18,13 @@ import io.meridian.contractspike.StorageOption;
 import io.meridian.contractspike.WeatherContractDemo;
 import io.meridian.contractspike.WeatherContractEngine;
 import io.meridian.contractspike.WeatherResult;
+import io.meridian.contractspike.FeatureOutcome;
+import io.meridian.contractspike.Sample;
+import io.meridian.contractspike.SampleValue;
+import io.meridian.contractspike.ValidTime;
+import io.meridian.contractspike.WeatherFeature;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import io.meridian.probe.MeridianProbe;
 import io.meridian.probe.ProbeErrorCode;
 import io.meridian.probe.ProbeFailure;
@@ -36,6 +42,26 @@ public class AndroidProbeTest {
             "current=available;hourly=unavailable;air=18.0C;apparent=21.0C",
             AndroidContractSpike.verifySampleRequest()
         );
+    }
+
+    @Test
+    public void readsOneSampleThroughThePublicApi() throws Exception {
+        // Test 9: valid time, value and provider id read from Java through the public API.
+        WeatherContractEngine engine = WeatherContractDemo.INSTANCE.createEngine();
+        try {
+            WeatherResult result = FetchAsync.fetchAsync(
+                engine,
+                WeatherContractDemo.INSTANCE.sampleRequest(CachePolicy.NETWORK_ONLY, 0L)
+            ).get(5, TimeUnit.SECONDS);
+            FeatureOutcome.Available available = (FeatureOutcome.Available)
+                result.getOutcomes().get(WeatherFeature.CURRENT_CONDITIONS);
+            Sample sample = available.getData().getSeries().get(0).getSamples().get(0);
+            assertEquals(950L, ((ValidTime.At) sample.getValidTime()).getEpochMillis());
+            assertEquals(18.0, ((SampleValue.Present) sample.getValue()).getValue(), 0.0);
+            assertEquals("fixture-local", sample.getProvenance().getSource().getProviderId());
+        } finally {
+            engine.close();
+        }
     }
 
     @Test

@@ -34,16 +34,7 @@ class WeatherContractSpikeTest {
         val store = InMemoryWeatherStore()
         val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
         val key = FeatureCacheKey.of(request.location, WeatherFeature.CURRENT_CONDITIONS)
-        val cached = WeatherFeatureData(
-            feature = WeatherFeature.CURRENT_CONDITIONS,
-            values = listOf(WeatherValue(WeatherVariable.AIR_TEMPERATURE, 18.0, WeatherUnit.CELSIUS)),
-            provenance = SourceProvenance("fixture-local", "cached"),
-            issuedAtEpochMillis = 900,
-            observedAtEpochMillis = null,
-            fetchedAtEpochMillis = 1_000,
-            validAtEpochMillis = 1_400,
-            expiresAtEpochMillis = 2_000,
-        )
+        val cached = FixtureData.singleSeries(feature = WeatherFeature.CURRENT_CONDITIONS, providerId = "fixture-local", productVersion = "cached", nature = DataNature.FORECAST, issuedAt = 900, fetchedAt = 1_000, expiresAt = 2_000, validAt = 1_400, value = 18.0)
         store.write(key, cached)
 
         var sourceCalls = 0
@@ -69,18 +60,7 @@ class WeatherContractSpikeTest {
         val store = InMemoryWeatherStore()
         val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
             .copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
-        val partialData = WeatherFeatureData(
-            feature = WeatherFeature.CURRENT_CONDITIONS,
-            values = listOf(
-                WeatherValue(WeatherVariable.AIR_TEMPERATURE, 18.0, WeatherUnit.CELSIUS),
-            ),
-            provenance = SourceProvenance("fixture-local", "partial-cache-test"),
-            issuedAtEpochMillis = null,
-            observedAtEpochMillis = 1_450,
-            fetchedAtEpochMillis = 1_500,
-            validAtEpochMillis = 1_450,
-            expiresAtEpochMillis = 2_000,
-        )
+        val partialData = FixtureData.singleSeries(feature = WeatherFeature.CURRENT_CONDITIONS, providerId = "fixture-local", productVersion = "partial-cache-test", nature = DataNature.OBSERVATION, issuedAt = null, fetchedAt = 1_500, expiresAt = 2_000, validAt = 1_450, value = 18.0)
         var sourceCalls = 0
         val engine = WeatherContractEngine(
             source = object : WeatherSource {
@@ -114,7 +94,7 @@ class WeatherContractSpikeTest {
             fetchedAt = 1_500,
             expiresAt = 3_000,
             sourceId = "fixture-wrong-feature",
-        ).copy(feature = WeatherFeature.HOURLY_FORECAST)
+        ).asFeature(WeatherFeature.HOURLY_FORECAST)
         val invalidOutcomes = listOf(
             FeatureOutcome.Available(mismatchedData),
             FeatureOutcome.Partial(
@@ -147,14 +127,14 @@ class WeatherContractSpikeTest {
         val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
             .copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
         val store = object : WeatherStore {
-            override suspend fun read(key: FeatureCacheKey): WeatherFeatureData =
+            override suspend fun read(key: FeatureCacheKey): FeatureData =
                 cachedCurrent(
                     fetchedAt = 1_000,
                     expiresAt = 3_000,
                     sourceId = "fixture-corrupt-cache",
-                ).copy(feature = WeatherFeature.HOURLY_FORECAST)
+                ).asFeature(WeatherFeature.HOURLY_FORECAST)
 
-            override suspend fun write(key: FeatureCacheKey, data: WeatherFeatureData) = Unit
+            override suspend fun write(key: FeatureCacheKey, data: FeatureData) = Unit
             override suspend fun clear() = Unit
         }
         var sourceCalls = 0
@@ -183,7 +163,7 @@ class WeatherContractSpikeTest {
         )
         assertEquals(1, sourceCalls)
         assertEquals(WeatherFeature.CURRENT_CONDITIONS, partial.data.feature)
-        assertEquals("fixture-network", partial.data.provenance.sourceId)
+        assertEquals("fixture-network", partial.data.sourceId)
         assertTrue(partial.problems.any { it.code == WeatherProblemCode.STORAGE_READ_FAILED })
     }
 
@@ -199,16 +179,7 @@ class WeatherContractSpikeTest {
         val key = FeatureCacheKey.of(request.location, WeatherFeature.CURRENT_CONDITIONS)
         store.write(
             key,
-            WeatherFeatureData(
-                feature = WeatherFeature.CURRENT_CONDITIONS,
-                values = listOf(WeatherValue(WeatherVariable.AIR_TEMPERATURE, 18.0, WeatherUnit.CELSIUS)),
-                provenance = SourceProvenance("fixture-local", "cached"),
-                issuedAtEpochMillis = 400,
-                observedAtEpochMillis = null,
-                fetchedAtEpochMillis = 500,
-                validAtEpochMillis = 800,
-                expiresAtEpochMillis = 1_000,
-            ),
+            FixtureData.singleSeries(feature = WeatherFeature.CURRENT_CONDITIONS, providerId = "fixture-local", productVersion = "cached", nature = DataNature.FORECAST, issuedAt = 400, fetchedAt = 500, expiresAt = 1_000, validAt = 800, value = 18.0),
         )
         val engine = WeatherContractEngine(
             source = object : WeatherSource {
@@ -223,28 +194,18 @@ class WeatherContractSpikeTest {
         val result = engine.fetch(request.copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS)))
         val partial = assertIs<FeatureOutcome.Partial>(result.outcomes[WeatherFeature.CURRENT_CONDITIONS])
         assertEquals(DataFreshness.STALE, partial.data.freshness)
-        assertEquals(400L, partial.data.issuedAtEpochMillis)
-        assertEquals(500L, partial.data.fetchedAtEpochMillis)
-        assertEquals(800L, partial.data.validAtEpochMillis)
-        assertEquals(1_000L, partial.data.expiresAtEpochMillis)
+        val staleSample = partial.data.series.single().samples.single()
+        assertEquals(400L, staleSample.provenance.issuedAtEpochMillis)
+        assertEquals(500L, staleSample.provenance.retrieval?.fetchedAtEpochMillis)
+        assertEquals(800L, staleSample.validTime.startEpochMillis)
+        assertEquals(1_000L, staleSample.provenance.retrieval?.expiresAtEpochMillis)
         assertTrue(partial.problems.any { it.code == WeatherProblemCode.STALE_CACHE_USED })
     }
 
     @Test
     fun forecastLeadIsDerivedFromIssueAndValidTimes() = runBlocking {
-        val forecast = WeatherFeatureData(
-            feature = WeatherFeature.HOURLY_FORECAST,
-            values = listOf(
-                WeatherValue(WeatherVariable.AIR_TEMPERATURE, 19.0, WeatherUnit.CELSIUS),
-            ),
-            provenance = SourceProvenance("fixture-local", "forecast-time-test"),
-            issuedAtEpochMillis = 1_000,
-            observedAtEpochMillis = null,
-            fetchedAtEpochMillis = 1_100,
-            validAtEpochMillis = 4_600,
-            expiresAtEpochMillis = 7_200,
-        )
-        assertEquals(3_600L, forecast.forecastLeadMillis)
+        val forecast = FixtureData.singleSeries(feature = WeatherFeature.HOURLY_FORECAST, providerId = "fixture-local", productVersion = "forecast-time-test", nature = DataNature.FORECAST, issuedAt = 1_000, fetchedAt = 1_100, expiresAt = 7_200, validAt = 4_600, value = 19.0)
+        assertEquals(3_600L, forecast.series.single().samples.single().forecastLeadMillis)
     }
 
     @Test
@@ -439,9 +400,9 @@ class WeatherContractSpikeTest {
     @Test
     fun cacheReadFailureAndSourceFailureAreBothReported() = runBlocking {
         val store = object : WeatherStore {
-            override suspend fun read(key: FeatureCacheKey): WeatherFeatureData? =
+            override suspend fun read(key: FeatureCacheKey): FeatureData? =
                 throw IllegalStateException("storage down")
-            override suspend fun write(key: FeatureCacheKey, data: WeatherFeatureData) = Unit
+            override suspend fun write(key: FeatureCacheKey, data: FeatureData) = Unit
             override suspend fun clear() = Unit
         }
         val engine = WeatherContractEngine(
@@ -546,7 +507,7 @@ class WeatherContractSpikeTest {
         val outcome = engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
         val available = assertIs<FeatureOutcome.Available>(outcome)
 
-        assertEquals("fixture-network", available.data.provenance.sourceId)
+        assertEquals("fixture-network", available.data.sourceId)
         assertEquals(DataFreshness.FRESH, available.data.freshness)
         assertEquals(1, sourceCalls)
     }
@@ -556,10 +517,10 @@ class WeatherContractSpikeTest {
         val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
             .copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
         val store = object : WeatherStore {
-            override suspend fun read(key: FeatureCacheKey): WeatherFeatureData? =
+            override suspend fun read(key: FeatureCacheKey): FeatureData? =
                 throw IllegalStateException("fixture read failure")
 
-            override suspend fun write(key: FeatureCacheKey, data: WeatherFeatureData) = Unit
+            override suspend fun write(key: FeatureCacheKey, data: FeatureData) = Unit
             override suspend fun clear() = Unit
         }
         val engine = WeatherContractEngine(
@@ -582,7 +543,7 @@ class WeatherContractSpikeTest {
         val outcome = engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
         val partial = assertIs<FeatureOutcome.Partial>(outcome)
 
-        assertEquals("fixture-network", partial.data.provenance.sourceId)
+        assertEquals("fixture-network", partial.data.sourceId)
         assertTrue(partial.problems.any { it.code == WeatherProblemCode.STORAGE_READ_FAILED })
     }
 
@@ -591,9 +552,9 @@ class WeatherContractSpikeTest {
         val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
             .copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
         val store = object : WeatherStore {
-            override suspend fun read(key: FeatureCacheKey): WeatherFeatureData? = null
+            override suspend fun read(key: FeatureCacheKey): FeatureData? = null
 
-            override suspend fun write(key: FeatureCacheKey, data: WeatherFeatureData) {
+            override suspend fun write(key: FeatureCacheKey, data: FeatureData) {
                 throw IllegalStateException("fixture write failure")
             }
 
@@ -619,7 +580,7 @@ class WeatherContractSpikeTest {
         val outcome = engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
         val partial = assertIs<FeatureOutcome.Partial>(outcome)
 
-        assertEquals(18.0, partial.data.values.single().value)
+        assertEquals(18.0, partial.data.firstValue)
         assertTrue(partial.problems.any { it.code == WeatherProblemCode.STORAGE_WRITE_FAILED })
     }
 
@@ -646,10 +607,10 @@ class WeatherContractSpikeTest {
         assertEquals(null, transportProblem.detail)
 
         val readFailureStore = object : WeatherStore {
-            override suspend fun read(key: FeatureCacheKey): WeatherFeatureData? =
+            override suspend fun read(key: FeatureCacheKey): FeatureData? =
                 throw IllegalStateException(sensitiveMessage)
 
-            override suspend fun write(key: FeatureCacheKey, data: WeatherFeatureData) = Unit
+            override suspend fun write(key: FeatureCacheKey, data: FeatureData) = Unit
             override suspend fun clear() = Unit
         }
         val readFailureEngine = WeatherContractEngine(
@@ -671,9 +632,9 @@ class WeatherContractSpikeTest {
         assertEquals(null, readFailure.detail)
 
         val writeFailureStore = object : WeatherStore {
-            override suspend fun read(key: FeatureCacheKey): WeatherFeatureData? = null
+            override suspend fun read(key: FeatureCacheKey): FeatureData? = null
 
-            override suspend fun write(key: FeatureCacheKey, data: WeatherFeatureData) {
+            override suspend fun write(key: FeatureCacheKey, data: FeatureData) {
                 throw IllegalStateException(sensitiveMessage)
             }
 
@@ -752,10 +713,10 @@ class WeatherContractSpikeTest {
     fun cancellationDuringCacheReadPropagatesUnchanged() = runBlocking {
         val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
         val store = object : WeatherStore {
-            override suspend fun read(key: FeatureCacheKey): WeatherFeatureData? =
+            override suspend fun read(key: FeatureCacheKey): FeatureData? =
                 throw CancellationException("cancelled during cache read")
 
-            override suspend fun write(key: FeatureCacheKey, data: WeatherFeatureData) = Unit
+            override suspend fun write(key: FeatureCacheKey, data: FeatureData) = Unit
             override suspend fun clear() = Unit
         }
         val engine = WeatherContractEngine(
@@ -778,9 +739,9 @@ class WeatherContractSpikeTest {
         val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
             .copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
         val store = object : WeatherStore {
-            override suspend fun read(key: FeatureCacheKey): WeatherFeatureData? = null
+            override suspend fun read(key: FeatureCacheKey): FeatureData? = null
 
-            override suspend fun write(key: FeatureCacheKey, data: WeatherFeatureData) {
+            override suspend fun write(key: FeatureCacheKey, data: FeatureData) {
                 throw CancellationException("cancelled during cache write")
             }
 
@@ -828,18 +789,7 @@ class WeatherContractSpikeTest {
 
                     val latitude = request.location.latitude
                     return FeatureOutcome.Available(
-                        WeatherFeatureData(
-                            feature = feature,
-                            values = listOf(
-                                WeatherValue(WeatherVariable.AIR_TEMPERATURE, latitude, WeatherUnit.CELSIUS),
-                            ),
-                            provenance = SourceProvenance("fixture-latitude-$latitude", "concurrency-test"),
-                            issuedAtEpochMillis = null,
-                            observedAtEpochMillis = 1_500,
-                            fetchedAtEpochMillis = 1_500,
-                            validAtEpochMillis = 1_500,
-                            expiresAtEpochMillis = 3_000,
-                        ),
+                        FixtureData.singleSeries(feature = feature, providerId = "fixture-latitude-$latitude", productVersion = "concurrency-test", nature = DataNature.OBSERVATION, issuedAt = null, fetchedAt = 1_500, expiresAt = 3_000, validAt = 1_500, value = latitude),
                     )
                 }
             },
@@ -863,10 +813,10 @@ class WeatherContractSpikeTest {
         val secondData = assertIs<FeatureOutcome.Available>(
             initialResults[1].outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS),
         ).data
-        assertEquals(19.0, firstData.values.single().value)
-        assertEquals(20.0, secondData.values.single().value)
-        assertEquals("fixture-latitude-19.0", firstData.provenance.sourceId)
-        assertEquals("fixture-latitude-20.0", secondData.provenance.sourceId)
+        assertEquals(19.0, firstData.firstValue)
+        assertEquals(20.0, secondData.firstValue)
+        assertEquals("fixture-latitude-19.0", firstData.sourceId)
+        assertEquals("fixture-latitude-20.0", secondData.sourceId)
         assertEquals(2, sourceCalls)
 
         val cachedFirst = engine.fetch(firstRequest.copy(cachePolicy = CachePolicy.PREFER_FRESH))
@@ -875,13 +825,13 @@ class WeatherContractSpikeTest {
             19.0,
             assertIs<FeatureOutcome.Available>(
                 cachedFirst.outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS),
-            ).data.values.single().value,
+            ).data.firstValue,
         )
         assertEquals(
             20.0,
             assertIs<FeatureOutcome.Available>(
                 cachedSecond.outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS),
-            ).data.values.single().value,
+            ).data.firstValue,
         )
         assertEquals(2, sourceCalls)
     }
@@ -1078,8 +1028,8 @@ class WeatherContractSpikeTest {
         job.join()
 
         val committed = writes.store.read(cacheKey(request))
-        assertEquals("fixture-new", committed?.provenance?.sourceId)
-        assertEquals(3_000L, committed?.expiresAtEpochMillis)
+        assertEquals("fixture-new", committed?.sourceId)
+        assertEquals(3_000L, committed?.earliestExpiryEpochMillis)
     }
 
     @Test
@@ -1143,18 +1093,25 @@ class WeatherContractSpikeTest {
         fetchedAt: Long,
         expiresAt: Long,
         sourceId: String = "fixture-cache",
-    ) = WeatherFeatureData(
+    ) = FixtureData.singleSeries(
         feature = WeatherFeature.CURRENT_CONDITIONS,
-        values = listOf(
-            WeatherValue(WeatherVariable.AIR_TEMPERATURE, 18.0, WeatherUnit.CELSIUS),
-        ),
-        provenance = SourceProvenance(sourceId, "contract-test"),
-        issuedAtEpochMillis = null,
-        observedAtEpochMillis = fetchedAt,
-        fetchedAtEpochMillis = fetchedAt,
-        validAtEpochMillis = fetchedAt,
-        expiresAtEpochMillis = expiresAt,
+        providerId = sourceId,
+        productVersion = "contract-test",
+        nature = DataNature.OBSERVATION,
+        issuedAt = null,
+        fetchedAt = fetchedAt,
+        expiresAt = expiresAt,
+        validAt = fetchedAt,
+        value = 18.0,
     )
+
+    private fun FeatureData.asFeature(feature: WeatherFeature) = FeatureData(feature, timeZone, series)
+
+    private val FeatureData.sourceId: String
+        get() = series.first().samples.first().provenance.source!!.providerId
+
+    private val FeatureData.firstValue: Double
+        get() = (series.first().samples.first().value as SampleValue.Present).value
 
     private fun fixedClock(now: Long) = object : WeatherClock {
         override fun nowEpochMillis(): Long = now

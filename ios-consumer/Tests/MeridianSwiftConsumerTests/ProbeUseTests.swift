@@ -73,6 +73,26 @@ final class ProbeUseTests: XCTestCase {
         )
     }
 
+    func testSwiftReadsOneSampleThroughThePublicApi() async throws {
+        // Test 9: valid time, value and provider id read from Swift through the public API.
+        let engine = WeatherContractDemo.shared.createEngine()
+        let request = WeatherContractDemo.shared.sampleRequest(
+            cachePolicy: .networkOnly,
+            maxStaleAgeMillis: 0
+        )
+        let result = try await fetchWeather(engine: engine, request: request)
+        engine.close()
+
+        guard let available = result.outcomes[WeatherFeature.currentConditions] as? FeatureOutcomeAvailable else {
+            XCTFail("Expected current conditions to be available")
+            return
+        }
+        let sample = available.data.series[0].samples[0]
+        XCTAssertEqual((sample.validTime as? ValidTimeAt)?.epochMillis, 950)
+        XCTAssertEqual((sample.value as? SampleValuePresent)?.value, 18.0)
+        XCTAssertEqual(sample.provenance.source?.providerId, "fixture-local")
+    }
+
     func testSwiftTaskCancellationReachesTheKotlinSourceCall() async throws {
         // L17: modelled on PR #24's cancellation test, against the Meridian-owned facade.
         let observer = FixtureObserver()

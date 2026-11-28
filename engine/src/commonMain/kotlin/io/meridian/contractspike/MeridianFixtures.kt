@@ -113,21 +113,28 @@ object MeridianFixtures {
 
         private fun available(feature: WeatherFeature): FeatureOutcome {
             val now = clock.nowEpochMillis()
-            val isForecast = feature == WeatherFeature.HOURLY_FORECAST
             return FeatureOutcome.Available(
-                WeatherFeatureData(
-                    feature = feature,
-                    values = listOf(
-                        WeatherValue(WeatherVariable.AIR_TEMPERATURE, 18.0, WeatherUnit.CELSIUS),
-                        WeatherValue(WeatherVariable.APPARENT_TEMPERATURE, 21.0, WeatherUnit.CELSIUS),
-                    ),
-                    provenance = SourceProvenance("fixture-scenario", "m0.2-spike"),
-                    issuedAtEpochMillis = if (isForecast) now - 100 else null,
-                    observedAtEpochMillis = if (isForecast) null else now - 50,
-                    fetchedAtEpochMillis = now,
-                    validAtEpochMillis = if (isForecast) now + 3_600_000 else now - 50,
-                    expiresAtEpochMillis = now + 1_000,
-                ),
+                if (feature == WeatherFeature.HOURLY_FORECAST) {
+                    FixtureData.hourlyForecast(
+                        providerId = "fixture-scenario",
+                        productVersion = "m0.2-spike",
+                        issuedAt = now - 100,
+                        fetchedAt = now,
+                        expiresAt = now + 1_000,
+                        firstValidAt = now + FixtureData.HOUR_MILLIS,
+                        temperatures = listOf(18.0, 19.0, 20.0),
+                    )
+                } else {
+                    FixtureData.currentConditions(
+                        providerId = "fixture-scenario",
+                        productVersion = "m0.2-spike",
+                        validAt = now - 50,
+                        fetchedAt = now,
+                        expiresAt = now + 1_000,
+                        air = 18.0,
+                        apparent = 21.0,
+                    )
+                },
             )
         }
     }
