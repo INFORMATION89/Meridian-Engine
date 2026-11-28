@@ -8,6 +8,7 @@ This file is the task list. Do the tasks in order unless a task says it can run 
 
 - **Sonnet** does every task unless it is marked **[Opus]**.
 - **[Opus]** tasks need Opus. If Opus is unavailable, Sonnet may do it and the PR title says "Opus review pending".
+- Implementing an approved design is Sonnet work, even when it touches cancellation or concurrency; escalate only for changes beyond the approved design.
 - A Sonnet task switches to Opus if it turns out to change a public type, cancellation or concurrency rules, or storage atomicity, or if a failure survives two diagnoses. Say so in the PR.
 - **Owner** tasks are product decisions only you make. The owner doesn't code: the agent makes every technical decision itself and records why. It asks the owner only big product, privacy, legal or cost questions, in plain language with pros, cons and a recommendation. No agent merges or adds a new dependency without the owner's OK.
 
@@ -88,6 +89,11 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **Needs:** task 4.
 - **Do:** on PR #20, implement O2 design sections 1 (close), 2 (features fetched concurrently), 4 (all-or-nothing writes), 5 (timeouts and the new error codes) and 6c (make `WeatherSource` and `WeatherClock` internal, and add `MeridianFixtures`). Add tests L1–L14.
 - **Done when:** all 5 CI jobs pass, and no consumer uses `WeatherSource` directly.
+
+### 5b. Darwin warm-up: try the documented session settings, and fail loudly
+- **Needs:** task 5.
+- **Do:** (a) in `IosKtorProbe`, try the documented Darwin engine session settings (`HttpClient(Darwin) { engine { configureSession { ... } } }`): set `waitsForConnectivity = false` explicitly and check `timeoutIntervalForRequest`. Measure the warm-up attempts over 2 CI runs against today's baseline (1, 3 and 5 attempts; up to 23.3 s of the 60 s bound). (b) Whatever the outcome, make the warm-up fail loudly: if 60 s pass without a good response, `XCTFail` with the attempt timings, instead of carrying on into confusing test failures. (c) If the cause is still unexplained after (a), record it in the PR and here as a known CI limitation of the simulator, with the measured numbers. That is acceptable; do not spend more time on it.
+- **Done when:** the warm-up fails loudly, and the measured attempts are recorded.
 
 ### 6. Java and Android cancellation
 - **Needs:** task 5.

@@ -1,9 +1,22 @@
 package io.meridian.contractspike
 
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.math.round
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * M0.2 design spike only. These types are deliberately isolated from the stable
@@ -49,6 +62,9 @@ enum class WeatherProblemCode {
     STORAGE_WRITE_FAILED,
     STALE_CACHE_USED,
     CACHE_EXPIRED,
+    TIMEOUT,
+    SOURCE_RESPONSE_INVALID,
+    INTERNAL_ERROR,
 }
 
 @ExperimentalWeatherContractSpike
@@ -72,9 +88,12 @@ data class WeatherRequest(
     val features: Set<WeatherFeature>,
     val cachePolicy: CachePolicy = CachePolicy.NETWORK_ONLY,
     val maxStaleAgeMillis: Long = 0,
+    /** Optional budget for each source call of this request; null uses the engine default. */
+    val timeoutMillis: Long? = null,
 ) {
     init {
         require(features.isNotEmpty()) { "At least one weather feature must be requested." }
+        require(timeoutMillis == null || timeoutMillis > 0) { "A request timeout must be positive." }
         require(maxStaleAgeMillis >= 0) { "Maximum stale age cannot be negative." }
         require(cachePolicy == CachePolicy.ALLOW_STALE || maxStaleAgeMillis == 0L) {
             "A stale-age limit is only valid with ALLOW_STALE."
@@ -231,17 +250,33 @@ class StorageOption internal constructor(internal val kind: Kind) {
 }
 
 @ExperimentalWeatherContractSpike
-interface WeatherClock {
+internal interface WeatherClock {
     fun nowEpochMillis(): Long
 }
 
+/**
+ * Internal on purpose: weather sources come only from Meridian modules, and no public
+ * provider SPI is approved (owner decision, O2 design 6c). Consumers use [MeridianFixtures].
+ */
 @ExperimentalWeatherContractSpike
-interface WeatherSource {
+internal interface WeatherSource {
     suspend fun fetchFeature(
         request: WeatherRequest,
         feature: WeatherFeature,
     ): FeatureOutcome
+
+    /** Releases resources the source owns, such as an HTTP client. Called once by engine close. */
+    fun close() {}
 }
+
+/** Expected failure classes a source adapter raises; anything else is an internal error. */
+internal class TransportException(message: String? = null) : Exception(message)
+
+internal class SourceResponseInvalidException(message: String? = null) : Exception(message)
+
+/** Thrown to callers whose request was interrupted by, or started after, engine close. */
+@ExperimentalWeatherContractSpike
+class EngineClosedException : Exception("The weather engine is closed.")
 
 /**
  * A storage port for the spike. A null store means no persistence at all.
@@ -255,14 +290,19 @@ internal interface WeatherStore {
 }
 
 @ExperimentalWeatherContractSpike
-internal class InMemoryWeatherStore : WeatherStore {
+internal class InMemoryWeatherStore(
+    /** Test seam: runs before the record is committed, so a test can gate or cancel a write. */
+    private val beforeCommit: suspend () -> Unit = {},
+) : WeatherStore {
     private val mutex = Mutex()
     private val entries = mutableMapOf<FeatureCacheKey, WeatherFeatureData>()
 
     override suspend fun read(key: FeatureCacheKey): WeatherFeatureData? =
         mutex.withLock { entries[key] }
 
+    /** The record is complete before this call; the only mutation is one assignment under the lock. */
     override suspend fun write(key: FeatureCacheKey, data: WeatherFeatureData) {
+        beforeCommit()
         mutex.withLock { entries[key] = data }
     }
 
@@ -270,6 +310,9 @@ internal class InMemoryWeatherStore : WeatherStore {
         mutex.withLock { entries.clear() }
     }
 }
+
+private const val DEFAULT_SOURCE_TIMEOUT_MILLIS = 15_000L
+private const val MAX_CONCURRENT_SOURCE_CALLS = 8
 
 /**
  * Experimental request orchestrator. It has no provider, network, database,
@@ -281,15 +324,14 @@ class WeatherContractEngine private constructor(
     private val clock: WeatherClock,
     private val store: WeatherStore?,
     @Suppress("UNUSED_PARAMETER") internalStorageMarker: Unit,
-) {
-    /** Public spike constructor: no persistent storage is exposed to consumers. */
-    constructor(
+) : AutoCloseable {
+    // Engines are created by Meridian (fixtures today, a factory later), never by consumers.
+    internal constructor(
         source: WeatherSource,
         clock: WeatherClock,
     ) : this(source, clock, null, Unit)
 
-    /** Public constructor with an explicit, opaque storage choice. */
-    constructor(
+    internal constructor(
         source: WeatherSource,
         clock: WeatherClock,
         storage: StorageOption,
@@ -300,16 +342,59 @@ class WeatherContractEngine private constructor(
         Unit,
     )
 
-    /** Internal test/implementation constructor; not part of the consumer API. */
     internal constructor(
         source: WeatherSource,
         clock: WeatherClock,
         store: WeatherStore,
     ) : this(source, clock, store, Unit)
+
+    private val engineJob = SupervisorJob()
+    private val engineScope = CoroutineScope(engineJob)
+    private val closeSignal = CompletableDeferred<Unit>()
+    private val sourcePermits = Semaphore(MAX_CONCURRENT_SOURCE_CALLS)
+
+    /**
+     * Idempotent and never waits for I/O. In-flight requests are cancelled, not drained;
+     * their callers receive [EngineClosedException]. Writes interrupted by close leave the
+     * previous record in place (the store commits one complete record or nothing).
+     */
+    override fun close() {
+        if (closeSignal.complete(Unit)) {
+            engineJob.cancel()
+            source.close()
+        }
+    }
+
+    @Throws(EngineClosedException::class, CancellationException::class)
     suspend fun fetch(request: WeatherRequest): WeatherResult {
+        if (closeSignal.isCompleted) throw EngineClosedException()
+        // The work is a child of the engine's job so close can cancel it. It runs on the
+        // caller's dispatcher, so callers keep their threading model.
+        val dispatcher = currentCoroutineContext()[ContinuationInterceptor] ?: Dispatchers.Default
+        val work = engineScope.async(dispatcher) { fetchAllFeatures(request) }
+        try {
+            return work.await()
+        } catch (cancelled: CancellationException) {
+            if (currentCoroutineContext().isActive) {
+                // The caller was not cancelled, so its work was: the engine closed under it.
+                // A CancellationException here would stop the caller's parent silently.
+                if (closeSignal.isCompleted) throw EngineClosedException()
+            } else {
+                work.cancel()
+            }
+            throw cancelled
+        }
+    }
+
+    /** Features run concurrently; outcomes are returned in a deterministic order. */
+    private suspend fun fetchAllFeatures(request: WeatherRequest): WeatherResult {
         val outcomes = linkedMapOf<WeatherFeature, FeatureOutcome>()
-        for (feature in request.features.sortedBy { it.name }) {
-            outcomes[feature] = fetchFeature(request, feature)
+        coroutineScope {
+            val pending = request.features.sortedBy { it.name }
+                .map { feature -> feature to async { fetchFeature(request, feature) } }
+            for ((feature, outcome) in pending) {
+                outcomes[feature] = outcome.await()
+            }
         }
         return WeatherResult(outcomes, clock.nowEpochMillis())
     }
@@ -346,19 +431,34 @@ class WeatherContractEngine private constructor(
             }
         }
 
+        val deadlineMillis = minOf(request.timeoutMillis ?: DEFAULT_SOURCE_TIMEOUT_MILLIS, DEFAULT_SOURCE_TIMEOUT_MILLIS)
         val sourceOutcome = try {
-            validateSourceOutcome(feature, source.fetchFeature(request, feature))
+            // Monotonic coroutine deadline. withTimeoutOrNull returns null on timeout and does
+            // not leak a TimeoutCancellationException into the general cancellation path.
+            val raw = sourcePermits.withPermit {
+                withTimeoutOrNull(deadlineMillis) { source.fetchFeature(request, feature) }
+            }
+            if (raw == null) {
+                FeatureOutcome.Failed(WeatherProblem(WeatherProblemCode.TIMEOUT))
+            } else {
+                validateSourceOutcome(feature, raw)
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (failure: TransportException) {
+            FeatureOutcome.Failed(WeatherProblem(WeatherProblemCode.TRANSPORT_FAILURE))
+        } catch (failure: SourceResponseInvalidException) {
+            FeatureOutcome.Failed(WeatherProblem(WeatherProblemCode.SOURCE_RESPONSE_INVALID))
         } catch (failure: Exception) {
-            FeatureOutcome.Failed(
-                WeatherProblem(WeatherProblemCode.TRANSPORT_FAILURE),
-            )
+            // An unexpected exception is a bug, not network trouble. No message is copied.
+            FeatureOutcome.Failed(WeatherProblem(WeatherProblemCode.INTERNAL_ERROR))
         }
 
         // Only complete outcomes are cached. Caching partial data would cause a
         // later fresh-cache read to be misreported as fully Available and lose diagnostics.
         if (sourceOutcome is FeatureOutcome.Available && store != null) {
+            // A cancelled fetch never writes, even if the source already returned.
+            currentCoroutineContext().ensureActive()
             try {
                 store.write(key, sourceOutcome.data)
             } catch (cancelled: CancellationException) {
@@ -518,11 +618,14 @@ object WeatherContractDemo {
     @Throws(IllegalStateException::class, CancellationException::class)
     suspend fun verifyOfflineCache(): String {
         val clock = FixtureClock(1_000)
-        val engine = MeridianFixtures.engine(
+        return MeridianFixtures.engine(
             FixtureScenario.AVAILABLE_THEN_FAILS,
             clock,
             StorageOption.inMemory(),
-        )
+        ).use { engine -> verifyOffline(engine, clock) }
+    }
+
+    private suspend fun verifyOffline(engine: WeatherContractEngine, clock: FixtureClock): String {
         val request = WeatherRequest(
             location = GeoCoordinates(19.4326, -99.1332),
             features = setOf(WeatherFeature.CURRENT_CONDITIONS),
@@ -546,7 +649,7 @@ object WeatherContractDemo {
     }
 
     suspend fun verifySampleRequest(): String {
-        val result = createEngine().fetch(sampleRequest())
+        val result = createEngine().use { engine -> engine.fetch(sampleRequest()) }
         val current = result.outcomes[WeatherFeature.CURRENT_CONDITIONS]
         val hourly = result.outcomes[WeatherFeature.HOURLY_FORECAST]
         check(current is FeatureOutcome.Available)

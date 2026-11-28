@@ -15,7 +15,7 @@ enum class FixtureScenario {
 
 /** A clock that only moves when a test says so. */
 @ExperimentalWeatherContractSpike
-class FixtureClock(startEpochMillis: Long) : WeatherClock {
+class FixtureClock(startEpochMillis: Long) {
     private var now: Long = startEpochMillis
 
     fun advanceBy(millis: Long) {
@@ -23,7 +23,11 @@ class FixtureClock(startEpochMillis: Long) : WeatherClock {
         now += millis
     }
 
-    override fun nowEpochMillis(): Long = now
+    fun nowEpochMillis(): Long = now
+
+    internal fun asWeatherClock(): WeatherClock = object : WeatherClock {
+        override fun nowEpochMillis(): Long = this@FixtureClock.nowEpochMillis()
+    }
 }
 
 /**
@@ -37,7 +41,7 @@ object MeridianFixtures {
         clock: FixtureClock,
         storage: StorageOption,
     ): WeatherContractEngine =
-        WeatherContractEngine(ScenarioSource(scenario, clock), clock, storage)
+        WeatherContractEngine(ScenarioSource(scenario, clock.asWeatherClock()), clock.asWeatherClock(), storage)
 
     private class ScenarioSource(
         private val scenario: FixtureScenario,
