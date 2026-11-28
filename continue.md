@@ -96,7 +96,8 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **Do:** (a) in `IosKtorProbe`, try the documented Darwin engine session settings (`HttpClient(Darwin) { engine { configureSession { ... } } }`): set `waitsForConnectivity = false` explicitly and check `timeoutIntervalForRequest`. Measure the warm-up attempts over 2 CI runs against today's baseline (1, 3 and 5 attempts; up to 23.3 s of the 60 s bound). (b) Whatever the outcome, make the warm-up fail loudly: if 60 s pass without a good response, `XCTFail` with the attempt timings, instead of carrying on into confusing test failures. (c) If the cause is still unexplained after (a), record it in the PR and here as a known CI limitation of the simulator, with the measured numbers. That is acceptable; do not spend more time on it.
 - **Done when:** the warm-up fails loudly, and the measured attempts are recorded.
 
-### 6. Java and Android cancellation
+### 6. Java and Android cancellation — done 2026-11-28
+- **Result:** all 5 jobs green on `4c26b3d`: [run 46180687652](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46180687652). L15 runs in the desktop consumer (Linux and Windows jobs) and L16 in the Android instrumentation test. `fetchAsync(engine, request)` is in `FetchAsync.kt`, duplicated in the desktop and Android source sets because the two JVM targets share no intermediate source set. Consumers observe a source call through the new `FixtureObserver` and the `SOURCE_WAITS_UNTIL_CANCELLED` scenario.
 - **Needs:** task 5.
 - **Do:** on PR #20, add `fetchAsync(): CompletableFuture<WeatherResult>` for JVM and Android callers (O2 design section 3). Add tests L15 (desktop consumer) and L16 (Android consumer).
 - **Done when:** both tests pass in CI.
