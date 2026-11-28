@@ -4,7 +4,9 @@ import MeridianShared
 
 final class ProbeUseTests: XCTestCase {
 
-    private static var fixtureWarmedUp = false
+    // XCTest runs this class's tests one at a time, so this flag is never accessed
+    // concurrently. Swift 6 needs that stated explicitly.
+    nonisolated(unsafe) private static var fixtureWarmedUp = false
 
     /// CI evidence (run 46088942543): the first Darwin requests in a fresh simulator
     /// test process intermittently stalled until their timeouts even though the fixture
