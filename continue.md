@@ -26,15 +26,17 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 
 - `main` has the M0.1 platform proof only.
 - **PR #20** holds all M0.2 code (`engine/.../contractspike/WeatherContractSpike.kt` and tests). It has a merge conflict in `PLAN.md`, so CI has not run on its latest fix (`ffae2e6`).
-- **PR #32** (O1 design: per-sample time and provenance) and **PR #33** (O2 design: lifecycle, cancellation, freshness, errors) are ready for owner review.
-- Open but not blocking: PR #24 (Swift cancellation spike), PR #28 (M0.3 spec), PR #25 (superseded by #28), PR #26 (Wiki).
+- **PR #20 is the only open PR.** Everything else was merged or closed on 2026-11-28.
+- The two M0.2 designs are on `main` as proposals: `docs/design/M0_2_SAMPLE_PROVENANCE.md` (O1) and `docs/design/M0_2_LIFECYCLE_CANCELLATION.md` (O2). Their decisions still need your answers (task 1).
+- The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`.
+- PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence for task 7.
 - Never verified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
 
 ## M0.2 tasks
 
 ### 1. Owner: decide the two designs
-- **Do:** review PR #32 (decisions in its section 11) and PR #33 (decisions in its section 8). Approve, change or reject each item in a PR comment, then merge both PRs.
-- **Done when:** both PRs are merged or have written answers to every decision.
+- **Do:** answer the decision lists in `docs/design/M0_2_SAMPLE_PROVENANCE.md` section 11 and `docs/design/M0_2_LIFECYCLE_CANCELLATION.md` section 8: approve, change or reject each item. Tell a Sonnet session your answers; it records them in both docs, changes "Status: design proposal" to "Status: approved" with any changes, and opens one PR.
+- **Done when:** that PR is merged.
 - Can run in parallel with tasks 2 and 3.
 
 ### 2. Get PR #20 building again
@@ -49,28 +51,28 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 
 ### 4. Freshness and offline behaviour
 - **Needs:** tasks 1 and 2.
-- **Do:** on PR #20, implement PR #33 sections 6a (freshness and expiry), 6b (`StorageOption.none()` and `inMemory()`), 6d (stale limit measured from expiry, clock rule) and 6e (R1: report every storage problem; R2: normalise cache coordinates). Add tests F1–F11 from PR #33 section 7, keeping and adapting the existing tests as that table says.
+- **Do:** on PR #20, implement O2 design sections 6a (freshness and expiry), 6b (`StorageOption.none()` and `inMemory()`), 6d (stale limit measured from expiry, clock rule) and 6e (R1: report every storage problem; R2: normalise cache coordinates). Add tests F1–F11 from O2 design section 7, keeping and adapting the existing tests as that table says.
 - **Done when:** all 5 CI jobs pass, and test F8 (offline through the public API) runs in the JVM, Android and Swift consumers.
 
 ### 5. Engine lifecycle, concurrency and errors
 - **Needs:** task 4.
-- **Do:** on PR #20, implement PR #33 sections 1 (close), 2 (features fetched concurrently), 4 (all-or-nothing writes), 5 (timeouts and the new error codes) and 6c (make `WeatherSource` and `WeatherClock` internal, and add `MeridianFixtures`). Add tests L1–L14.
+- **Do:** on PR #20, implement O2 design sections 1 (close), 2 (features fetched concurrently), 4 (all-or-nothing writes), 5 (timeouts and the new error codes) and 6c (make `WeatherSource` and `WeatherClock` internal, and add `MeridianFixtures`). Add tests L1–L14.
 - **Done when:** all 5 CI jobs pass, and no consumer uses `WeatherSource` directly.
 
 ### 6. Java and Android cancellation
 - **Needs:** task 5.
-- **Do:** on PR #20, add `fetchAsync(): CompletableFuture<WeatherResult>` for JVM and Android callers (PR #33 section 3). Add tests L15 (desktop consumer) and L16 (Android consumer).
+- **Do:** on PR #20, add `fetchAsync(): CompletableFuture<WeatherResult>` for JVM and Android callers (O2 design section 3). Add tests L15 (desktop consumer) and L16 (Android consumer).
 - **Done when:** both tests pass in CI.
 
 ### 7. Swift cancellation facade
 - **Needs:** task 5. Can run in parallel with task 6.
-- **Do:** on PR #20, build the Meridian-owned cancellable handle (PR #33 section 3.1, option C): a small Kotlin `iosMain` function returning a `Cancellable`, plus a Swift `async throws` wrapper. Add test L17, modelled on PR #24's cancellation test.
+- **Do:** on PR #20, build the Meridian-owned cancellable handle (O2 design section 3.1, option C): a small Kotlin `iosMain` function returning a `Cancellable`, plus a Swift `async throws` wrapper. Add test L17, modelled on PR #24's cancellation test.
 - **If L17 fails twice:** stop. **[Opus]** diagnoses. If it still fails, the owner decides whether to adopt KMP-NativeCoroutines (PR #24).
-- **Done when:** L17 passes on the Apple CI job. Then close PR #24 as evidence only.
+- **Done when:** L17 passes on the Apple CI job.
 
 ### 8. Per-sample time and provenance
 - **Needs:** tasks 1 and 5.
-- **Do:** on PR #20, replace `WeatherFeatureData` with the approved shape from PR #32 (feature → series → sample with shared provenance). Update the fixtures and all three consumers. Add tests 1–9 from PR #32 section 10.
+- **Do:** on PR #20, replace `WeatherFeatureData` with the approved shape from the O1 design (feature → series → sample with shared provenance). Update the fixtures and all three consumers. Add tests 1–9 from O1 design section 10.
 - **Done when:** all 5 CI jobs pass, and no public `data class` remains in the contract.
 
 ### 9. Update the spec to match what was built
@@ -94,14 +96,14 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **Done when:** every finding is fixed or answered, and CI is fully green.
 
 ### 13. Owner: approve M0.2
-- **Do:** approve and merge PR #20 and the task 10 register. Close PR #25 if PR #28 replaces it.
+- **Do:** approve and merge PR #20 and the task 10 register.
 - **Done when:** M0.2 is marked complete in `PLAN.md`.
 
 ## M0.3 tasks (after M0.2)
 
-The detail comes from the M0.3 spec in PR #28. Each task below gets its full definition here once task 14 approves the spec.
+The detail comes from the draft M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`. Each task below gets its full definition here once task 14 approves the spec.
 
-14. **Owner:** review and merge the M0.3 spec (PR #28).
+14. **Owner:** review the draft M0.3 spec and approve it (change its status line from "Draft" to "Approved").
 15. **[Opus]** Recommend the sample forecast and observation datasets and check their licences. Using a dataset is an owner decision.
 16. Build a versioned sample dataset with provenance and an integrity manifest.
 17. Store issued forecast snapshots that keep their original issue, valid and lead times, using the task 8 shape.
