@@ -1,6 +1,6 @@
 # M0.2 Gradle dependency report (raw evidence)
 
-Task H2 in `AI_IMPLEMENTATION_PLAN.md` section 13. This folder holds raw Gradle output only. It has not been analysed; analysis belongs to task S5.
+Task H2 in `AI_IMPLEMENTATION_PLAN.md` section 13. This folder holds raw Gradle output; the S5 analysis is the separate `DEPENDENCY_BOUNDARIES.md`.
 
 ## Run details
 
@@ -35,6 +35,7 @@ Stderr from the commands was kept out of these files. The `JAVA_TOOL_OPTIONS` an
 | `engine-dependencies.txt` | `:engine:dependencies` (all configurations) |
 | `insight-org-jetbrains-kotlin_kotlin-stdlib-desktopRuntimeClasspath.txt` | `dependencyInsight` for `org.jetbrains.kotlin:kotlin-stdlib` |
 | `insight-io-ktor_ktor-client-core-desktopRuntimeClasspath.txt` | `dependencyInsight` for `io.ktor:ktor-client-core` |
+| `DEPENDENCY_BOUNDARIES.md` | S5 analysis derived from the files below |
 | `insight-app-cash-sqldelight-desktopRuntimeClasspath.txt` | `dependencyInsight` for `app.cash.sqldelight` (group-level match) |
 | `insight-org-jetbrains-kotlinx_kotlinx-coroutines-core-desktopRuntimeClasspath.txt` | `dependencyInsight` for `org.jetbrains.kotlinx:kotlinx-coroutines-core` |
 

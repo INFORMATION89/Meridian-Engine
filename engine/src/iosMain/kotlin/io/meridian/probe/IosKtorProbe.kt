@@ -16,6 +16,7 @@ object IosKtorProbe {
     /**
      * Fetches once and reports where the time went, for diagnosing slow first requests:
      * `clientCreateMs` is Darwin client construction, `requestMs` the fetch itself.
+     * Throws [ProbeFailure] (never crashes the process) when the fetch fails.
      */
     @Throws(ProbeFailure::class, CancellationException::class)
     suspend fun timedFetchFixture(url: String, timeoutMillis: Long = 5_000): String {
@@ -32,21 +33,12 @@ object IosKtorProbe {
 
     @Throws(ProbeFailure::class, CancellationException::class)
     suspend fun verifyFixtureFailure(url: String, expectedCode: ProbeErrorCode, timeoutMillis: Long = 5_000): Boolean {
-        return fixtureFailureCode(url, timeoutMillis) == expectedCode.name
-    }
-
-    /**
-     * Returns the actual mapped code so native consumer tests can diagnose
-     * platform-specific transport and response handling failures.
-     */
-    @Throws(ProbeFailure::class, CancellationException::class)
-    suspend fun fixtureFailureCode(url: String, timeoutMillis: Long = 5_000): String {
         val client = HttpClient(Darwin)
         try {
             FixtureHttpProbe.fetch(client, url, timeoutMillis)
-            return "NO_FAILURE"
+            return false
         } catch (failure: ProbeFailure) {
-            return failure.code.name
+            return failure.code == expectedCode
         } finally {
             client.close()
         }
