@@ -16,7 +16,10 @@ If two documents disagree, do not silently choose one. Report the conflict and f
 
 ## Task routing
 
-Before starting work, find your task in `AI_IMPLEMENTATION_PLAN.md` section 13 and check its tier: O (Opus), S (Sonnet or a balanced coding model), H (Haiku) or F (ChatGPT Free). If your tool does not match the tier, stop and tell the owner rather than doing the task. Follow that section's repository guardrails: few commits, no CI-skip markers on code, no hand-edited generated files. Open every PR with `.github/pull_request_template.md`; `.github/workflows/pr-hygiene.yml` checks it.
+The task list is `continue.md`. Work only on the task you were given. Two models are used:
+
+- **Sonnet** does all coding and routine work. This is the default.
+- **Opus** is used only for tasks marked **[Opus]** in `continue.md`, or when a Sonnet task changes a public type, cancellation or concurrency semantics, or storage atomicity, or fails after two evidence-based diagnoses. In those cases, stop and tell the owner that the task needs Opus. Follow that section's repository guardrails: few commits, no CI-skip markers on code, no hand-edited generated files. Open every PR with `.github/pull_request_template.md`; `.github/workflows/pr-hygiene.yml` checks it.
 
 ## Product independence
 

@@ -1,155 +1,152 @@
-# Meridian — continuation state
+# Meridian — what to do next
 
-**Recorded:** 2026-11-28  
-**Base:** `main` at `0558cb7` (PRs #27, #29, #30, #31 and #22 merged)  
-**Active milestone:** M0.2 public API and storage contracts  
-**Authority:** this file is a working handoff. It is subordinate to `PLAN.md`, `AGENTS.md` and `AI_IMPLEMENTATION_PLAN.md` section 13, which defines the tasks, tiers and guardrails. Live GitHub state wins over the status below.
+**Updated:** 2026-11-28  
+**Milestone now:** M0.2 public API and storage contracts. After it: M0.3 verification foundation. M1 (first real weather provider) needs both approved.  
+This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
-## How to start a coding session
+## Models
 
-1. Use the **Meridian-Engine** cloud environment, not Default. It allows `dl.google.com`, which the Android Gradle plugin needs.
-2. Choose the model for the task's tier. With Opus unavailable, Sonnet runs O tasks under the fallback rule (see below); Haiku never runs O or S tasks.
-3. Paste the task prompt. Every prompt begins with: read `AGENTS.md`, then `AI_IMPLEMENTATION_PLAN.md` section 13.
-4. One session per task. Tasks that edit PR #20's branch run one at a time.
-5. After a session, update the status table here, and run H1 if a PR merged or closed.
+- **Sonnet** does every task unless it is marked **[Opus]**.
+- **[Opus]** tasks need Opus. If Opus is unavailable, Sonnet may do it and the PR title says "Opus review pending".
+- A Sonnet task switches to Opus if it turns out to change a public type, cancellation or concurrency rules, or storage atomicity, or if a failure survives two diagnoses. Say so in the PR.
+- **Owner** tasks are product decisions only you make. The owner doesn't code: the agent makes every technical decision itself and records why. It asks the owner only big product, privacy, legal or cost questions, in plain language with pros, cons and a recommendation. No agent merges or adds a new dependency without the owner's OK.
 
-**Fallback header for O tasks run on Sonnet.** Put this in place of the prompt's tier line:
+## How to start a session
 
-```text
-Task <ID> (tier O). Opus is not available, so you are running it on Sonnet under the fallback rule in AI_IMPLEMENTATION_PLAN.md section 13. This is allowed; do not stop for the tier mismatch. In the PR, write "Tool and tier: Claude Code with Sonnet, tier O fallback (Opus review pending)" and add "Opus review pending" to the PR title.
-```
-
-## Status
-
-| Task | What | Model | Status | Where |
-|---|---|---|---|---|
-| H2 | Gradle dependency reports | Haiku | Done; merged | [PR #29](https://github.com/INFORMATION89/Meridian-Engine/pull/29) |
-| H5 | Clean M0.3 spec; inventory of old branch | Haiku | Done; awaiting review. Close PR #25 once PR #28 is accepted | [PR #28](https://github.com/INFORMATION89/Meridian-Engine/pull/28) |
-| H3 | Link and format check of PRs #28 and #29 | Haiku | Done (no findings; PR #29 has since merged) | — |
-| S1 | Fix PR #20 Apple/iOS CI failure | Sonnet | Fix pushed (`ffae2e6`: Darwin warm-up, IPv4 loopback); **no CI run seen yet**; re-run or approve the workflow, then check `apple-and-ios` | [PR #20](https://github.com/INFORMATION89/Meridian-Engine/pull/20) |
-| O1 | Per-sample time and provenance design | Sonnet (fallback) | To do (round 1) | new branch `docs/m0-2-sample-provenance-design` |
-| O2 | Lifecycle, cancellation and open PR #20 contract questions | Sonnet (fallback) | To do (round 1) | new branch `docs/m0-2-lifecycle-cancellation-design` |
-| S5 | Dependency diagram from H2 output | Sonnet | Done: `docs/evidence/M0.2-dependency-report/DEPENDENCY_BOUNDARIES.md` | this PR |
-| H1 | Status sync (PLAN.md section 16) | Haiku | Done after PR #30; repeat after later merges | — |
-| Owner | Approve or adjust the O1 and O2 designs | — | Waiting on O1, O2 | O1/O2 PRs |
-| S4 | Freshness and offline contract tests | Sonnet | Blocked on S1 and an approved O2 | PR #20 |
-| S3 | Lifecycle and cancellation implementation and tests | Sonnet | Blocked on S4 and an approved O2 | PR #20 |
-| S2 | Per-sample time and provenance implementation | Sonnet | Blocked on S3 and an approved O1 | PR #20 |
-| O3 | Owner decision register | Sonnet (fallback) | Blocked on S2–S4 | new branch |
-| O4 | Final review of PR #20 | Opus preferred | Blocked on S1–S5 | PR #20 |
-| H4 | CI result tables | Haiku | As needed | — |
-
-Order: **round 1** (S1, O1, O2, H3 in parallel) → **round 2** (owner approves O1/O2; S5) → **round 3** (S4, then S3, then S2, sequential on PR #20) → **round 4** (O3, H1/H4, then O4, then owner review of PR #20).
-
-## Known facts the next session needs
-
-- **PR #20 Apple/iOS job:** failed on head `d138dca` (run 46088942543) in "Run native Swift consumer tests": the first three Darwin tests stalled to their timeouts (35 s, 10 s, 38 s) while the fixture server answered, then the other 8 passed. The same job failed on other heads and passed on retry (run #268 attempt 2), and M0.1 evidence records an earlier Darwin flake (run #221). Fix `ffae2e6` is unverified. The last fully green run was CI #266. The fixture log shows BrokenPipe errors around `/empty` and `/cancel`, and the partial-response fixture still uses `localhost`.
-- **Open contract gaps in PR #20** (decided by O1/O2, implemented by S2–S4):
-  - freshness has only `FRESH`/`STALE`; the spec needs expired and unavailable too;
-  - the public engine takes no store, so the public cache policies never take effect;
-  - `WeatherSource` is a public provider plug-in point that nobody approved;
-  - the stale limit is measured from fetch time;
-  - every unexpected source exception becomes `TRANSPORT_FAILURE`;
-  - there is one valid time and one provenance record per feature;
-  - public `data class` types make compatible API evolution harder.
-- **Swift cancellation:** direct Swift `async` does not propagate cancellation (PR #21). KMP-NativeCoroutines 1.0.7 does (draft PR #24). Adopting it is an owner decision.
-- **ADR-0004** (no host-supplied storage SPI in v1) exists only on PR #20's branch.
-- **Not tested:** Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and final mobile release-package notice inclusion.
-
-## Round 1 prompts
-
-### S1 — Sonnet
+Use the **Meridian-Engine** cloud environment (it allows `dl.google.com` for Android builds). Paste:
 
 ```text
-Repository: INFORMATION89/Meridian-Engine. Read AGENTS.md, then AI_IMPLEMENTATION_PLAN.md section 13.
-
-Task S1 (tier S). Work on PR #20's branch, docs/m0-2-api-storage-proposal. Do not open a new branch.
-Its apple-and-ios job fails on the current head (run 46088942543). The other 4 jobs pass, and CI #266 was the last fully green head.
-1. Find the exact failing Swift test and its assertion in the job log.
-2. Find the root cause. Suspects: the partial-response fixture still uses "localhost" (macOS resolves it to IPv6, but the fixture server binds only to IPv4), and a Darwin transport-error assertion. The fixture log shows BrokenPipe errors around the /empty and /cancel requests.
-3. Fix the cause. Do not skip, weaken or disable any test.
-4. Push in 1-3 commits with no [skip ci], and get one full green matrix.
-5. Update PR #20's description with the root cause and the green run link.
-Do not change public types, cancellation semantics or storage behaviour; if the fix needs that, stop and report. After two failed diagnoses, stop and report.
+Repository: INFORMATION89/Meridian-Engine. Read AGENTS.md, then continue.md. Do task <N> only.
+Open the PR with .github/pull_request_template.md, push in 1-3 commits, and finish with the AGENTS.md report.
 ```
 
-### H3 — Haiku
+Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, and every PR fills in the `## Model` section.
 
-```text
-Repository: INFORMATION89/Meridian-Engine. Read AGENTS.md, then AI_IMPLEMENTATION_PLAN.md section 13.
-Task H3 (tier H, Haiku): for PR #28 and PR #29, check every relative link and file path in the changed .md files resolves on the PR branch, check numbered lists have no duplicate numbers, and check PR/CI links point to INFORMATION89/Meridian-Engine. Report findings in this session only. Do not push or comment unless I ask.
-```
+## Where things stand
 
-### O1 — Sonnet with the fallback header
+- `main` has the M0.1 platform proof only.
+- **PR #20** holds all M0.2 code (`engine/.../contractspike/WeatherContractSpike.kt` and tests). It has a merge conflict in `PLAN.md`, so CI has not run on its latest fix (`ffae2e6`).
+- **PR #20 is the only open PR.** Everything else was merged or closed on 2026-11-28.
+- The two M0.2 designs are approved: `docs/design/M0_2_SAMPLE_PROVENANCE.md` (O1) and `docs/design/M0_2_LIFECYCLE_CANCELLATION.md` (O2). Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on.
+- The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`.
+- PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence for task 7.
+- Never verified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
 
-```text
-Repository: INFORMATION89/Meridian-Engine. Read AGENTS.md, then AI_IMPLEMENTATION_PLAN.md section 13, then the relevant parts of PLAN.md sections 8 and 10, docs/specs/M0_2_PUBLIC_API_STORAGE.md, AI_IMPLEMENTATION_PLAN.md section 6 and docs/research/WEATHER_DATA_MODEL.md (research only, not authority).
+## M0.2 tasks
 
-<FALLBACK HEADER WITH ID O1>
-Design only: no production code, no providers, no blending algorithms.
+### 1. Decide the two designs — done 2026-11-28
+- Recorded in O1 design section 11 and O2 design section 8.
 
-Context: PR #20 (branch docs/m0-2-api-storage-proposal, read-only for you) prototypes the M0.2 API in engine/src/commonMain/kotlin/io/meridian/contractspike/WeatherContractSpike.kt. Its WeatherFeatureData has one validAt, one issuedAt and one SourceProvenance for a whole feature payload. That cannot represent an hourly or 10-day forecast, observations, or a later multi-source blend, where every sample can differ.
+### 2. Get PR #20 building again
+- **Needs:** PR #34 merged first (it changes `PLAN.md` again; merging `main` before it means resolving twice).
+- **Done when:** one fully green 5-job CI run on PR #20's head, and the PR description follows the template and gives the root cause with the run link.
 
-Design the public result shape so that each sample carries:
-- its valid instant or interval, with explicit semantics: instantaneous, preceding or following interval, accumulation, mean, min/max, and daily values keyed to a local date with an IANA time zone;
-- issue/run time, fetch time and forecast lead time, kept distinct from observation (measurement) time;
-- source identity: provider, model/product and version, plus native resolution;
-- contributors and transformation (native, interpolated, aggregated, resampled, derived, blended), so a future blend can be traced without designing the blend now;
-- a typed unit or quantity. Air temperature and apparent temperature stay separate, and derived apparent temperature records its method;
-- room for quality and uncertainty indicators, kept separate from freshness;
-- missing values represented explicitly, never fabricated.
+**What is known (from CI run 46088942543, head `d138dca`, Apple job only):**
+- `xcodebuild test` exited 65: 11 Swift tests ran with 4 failures. All Gradle/Kotlin tests passed, and the other 4 jobs passed.
+- The failures are all **M0.1 Darwin probe tests** in `ios-consumer/Tests/MeridianSwiftConsumerTests/ProbeUseTests.swift`, not M0.2 contract code:
+  - `testDarwinEngineMapsEmptyAndPartialResponses` got `TIMEOUT` instead of `EMPTY_RESPONSE` (34.9 s);
+  - `testDarwinEngineMapsHttpAndMalformedResponses` failed both bare `XCTAssertTrue`s (10.1 s);
+  - `testDarwinEngineMapsTimeoutAndTransportFailures` failed the transport assertion (37.6 s).
+- These were the **first three network tests in alphabetical order**. Every network test after them passed, and the same tests passed in CI #266. So the likely cause is that requests stall for the first ~80 s of a fresh simulator test process. The fixture server's `BrokenPipe` errors fit this: the client had already given up before the server wrote headers.
+- The partial-response URL used `localhost`, which went to `::1` and was refused (the server binds IPv4 only).
+- Two tests took far longer than their 5 s `withTimeout` budgets. That suggests the Darwin request or `client.close()` does not end promptly after a timeout. This is a second suspect; it is not yet proven.
+- Commit `ffae2e6` (already on the branch, never run in CI) adds a bounded 60 s warm-up in `setUp()` and switches `partial.json` to `127.0.0.1`.
 
-Also address:
-- payload size for 10-day hourly data across several variables (shared provenance records referenced by samples, versus a copy per sample);
-- Swift/Objective-C export and Java ergonomics of the shape;
-- binary-compatibility risk of public Kotlin data classes, and what to use instead;
-- epoch millis versus kotlinx-datetime. A new dependency is an owner decision: recommend, don't add.
+**Update (2026-11-28), from fixing the same tests on `main` (PRs #34 and #35):**
+- There were two causes. (1) `localhost` resolved to `::1`, which the IPv4-only fixture server refuses; switching to `127.0.0.1` fixed that (run 46158043170 was green). (2) Even with IPv4, the first Darwin request in a fresh simulator test process sometimes stalls past its timeout while later ones pass (run 46159079112). `main` now has the bounded one-time warm-up for this.
+- PR #20's warm-up (`ffae2e6`) **does not compile**. The package uses Swift 6, which rejects `private static var fixtureWarmedUp`. `main` fixes it with `nonisolated(unsafe)` (PR #35). When you merge `main` in step 1, keep main's version of that line.
+- Keep the diagnostics in step 2 anyway, so any remaining failure explains itself.
 
-Deliverable: a new branch from main, docs/m0-2-sample-provenance-design, adding docs/design/M0_2_SAMPLE_PROVENANCE.md with:
-- the problem;
-- the proposed types as a Kotlin sketch in markdown;
-- worked examples: an hourly forecast, a daily min/max, an accumulated precipitation interval, an observation, and a hypothetical two-source blend;
-- alternatives considered with their trade-offs;
-- consequences for the cache/history records in spec section 4;
-- a short "Owner decisions" list.
+**Steps:**
+1. **Merge.** `git fetch origin main docs/m0-2-api-storage-proposal && git checkout docs/m0-2-api-storage-proposal && git merge origin/main`. The only conflict is the `PLAN.md` section 16 status list: take main's side of that hunk completely (PR #20's old bullets there are out of date). Check that `grep -rn '<<<<<<<\|>>>>>>>' .` finds nothing.
+2. **Add diagnostics in the same push**, so a red Apple run explains itself. Do not change any response or any expected value.
+   - `ci/fixture_server.py`: prefix each log line with a millisecond wall-clock timestamp. Catch `BrokenPipeError`/`ConnectionResetError` around `send_response`/`end_headers` as well as the body write, and log `client gone before headers: <path>`.
+   - `ProbeUseTests.swift`: replace each bare `XCTAssertTrue(try await IosKtorProbe.shared.verifyXFailure(url:))` with `XCTAssertEqual(try await IosKtorProbe.shared.fixtureFailureCode(url:timeoutMillis:), "<CODE>", "<what>")`, using the same URL, the same timeout (5 000 ms, and 50 ms for `/slow`) and the code that `verifyXFailure` checks. This is the exact comparison `verifyFixtureFailure` already makes, so the test stays as strict while showing the actual code. Also print how long each probe call took.
+   - In the warm-up, print how many attempts it needed and how long they took.
+3. **Check locally** (Linux): `./gradlew :engine:desktopTest :desktop-consumer:installDist` and `python3 -m py_compile ci/fixture_server.py`. The Swift tests run only on the Apple CI job.
+4. **Push once** (no `[skip ci]`), then fix PR #20's description to the template headings (`## Task`, `## Model`, `## Summary`, `## Decisions`, `## Checks run`, `## Not run`, `## Limitations`, `## Sources consulted`). Otherwise the hygiene check fails. Keep the existing content under those headings.
+5. **If all 5 jobs pass:** record the root cause in the PR description: a stall in a fresh simulator process, fixed by the warm-up, plus the `localhost`-to-`::1` issue. Include the warm-up attempt count from the log and the run link. Done.
+6. **If Apple fails again,** read the new timestamps and codes, and pick the case that matches:
+   - *Warm-up needed many attempts, or never succeeded:* the stall is real and longer or permanent. Check the Ktor Darwin engine's documented configuration (`HttpClient(Darwin) { engine { configureSession { … } } }`) for `waitsForConnectivity` and the session's timeouts, and set them explicitly in `IosKtorProbe` so a refused or unreachable connection fails fast.
+   - *A call took much longer than its timeout:* `client.close()` or cancellation is slow on Darwin. Measure the time with and without `close()`, and fix the cause in `IosKtorProbe`/`FixtureHttpProbe`.
+   - *The server logged the request late:* the problem is in the fixture server. Fix it there.
+   - Run CI again after one fix.
+7. **Stop rules:** never skip, disable or weaken a test, and never raise a timeout just to get green. After two failed diagnoses (two red Apple runs after step 4), stop and hand the task to **[Opus]** with both runs' evidence. If a fix would change public M0.2 types, cancellation semantics or storage behaviour, stop and hand it to Opus.
 
-Do not edit WeatherContractSpike.kt or the M0.2 spec. Open a PR with .github/pull_request_template.md in 1-3 commits. Follow CLEAN_ROOM.md: public standards and documentation only (for example CF conventions, ISO 8601, WMO terminology), listed under Sources consulted.
-Finish with the AGENTS.md report.
-```
+### 3. Dependency diagram
+- **Do:** on a new branch from `main`, write `docs/evidence/M0.2-dependency-report/DIAGRAM.md` from the files already in that folder. Show that the engine depends on no Solstice code, UI framework, hosted service or AI. Add a short table of Android, iOS and JVM interop limits taken from the M0.1 results in `docs/evidence/MER-0.1-platform-validation.md`.
+- **Done when:** the doc is merged and every arrow in it matches the generated report.
+- Can run any time.
 
-### O2 — Sonnet with the fallback header
+### 4. Freshness and offline behaviour
+- **Needs:** tasks 1 and 2.
+- **Do:** on PR #20, implement O2 design sections 6a (freshness and expiry), 6b (`StorageOption.none()` and `inMemory()`), 6d (stale limit measured from expiry, clock rule) and 6e (R1: report every storage problem; R2: normalise cache coordinates). Add tests F1–F11 from O2 design section 7, keeping and adapting the existing tests as that table says.
+- **Done when:** all 5 CI jobs pass, and test F8 (offline through the public API) runs in the JVM, Android and Swift consumers.
 
-```text
-Repository: INFORMATION89/Meridian-Engine. Read AGENTS.md, then AI_IMPLEMENTATION_PLAN.md section 13, then the relevant parts of docs/specs/M0_2_PUBLIC_API_STORAGE.md (sections 3-5 and 7-8), PLAN.md section 16, and ADR-0003.
+### 5. Engine lifecycle, concurrency and errors
+- **Needs:** task 4.
+- **Do:** on PR #20, implement O2 design sections 1 (close), 2 (features fetched concurrently), 4 (all-or-nothing writes), 5 (timeouts and the new error codes) and 6c (make `WeatherSource` and `WeatherClock` internal, and add `MeridianFixtures`). Add tests L1–L14.
+- **Done when:** all 5 CI jobs pass, and no consumer uses `WeatherSource` directly.
 
-<FALLBACK HEADER WITH ID O2>
-Design only: no production code.
+### 6. Java and Android cancellation
+- **Needs:** task 5.
+- **Do:** on PR #20, add `fetchAsync(): CompletableFuture<WeatherResult>` for JVM and Android callers (O2 design section 3). Add tests L15 (desktop consumer) and L16 (Android consumer).
+- **Done when:** both tests pass in CI.
 
-Evidence to use (read-only):
-- PR #20, branch docs/m0-2-api-storage-proposal: engine/src/commonMain/kotlin/io/meridian/contractspike/WeatherContractSpike.kt and its tests, plus ADR-0004 (no host-supplied storage SPI in v1) on that branch.
-- PR #21 (closed): direct Swift async over the generated completion-handler bridge does NOT propagate Swift Task cancellation into Kotlin (CI #232).
-- PR #24 (draft): KMP-NativeCoroutines 1.0.7 does propagate it (CI #251 attempt 3, 5/5 jobs). Read its description for the lockfile and licence-metadata caveats. SKIE's published range did not cover Kotlin 2.4.21.
+### 7. Swift cancellation facade
+- **Needs:** task 5. Can run in parallel with task 6.
+- **Do:** on PR #20, build the Meridian-owned cancellable handle (O2 design section 3.1, option C): a small Kotlin `iosMain` function returning a `Cancellable`, plus a Swift `async throws` wrapper. Add test L17, modelled on PR #24's cancellation test.
+- **If L17 fails twice:** stop. **[Opus]** diagnoses. If it still fails, ask the owner in plain language whether to add the KMP-NativeCoroutines library (proven in PR #24). It is a new dependency.
+- **Done when:** L17 passes on the Apple CI job.
 
-Specify:
-1. Lifecycle: create/close, idempotent close, what happens to in-flight requests on close (cancel or drain; recommend one), and use after close.
-2. Concurrency: many requests on one engine, isolation, and whether identical in-flight requests are deduplicated.
-3. Cancellation from Kotlin, Java/JVM, Android and Swift callers. Recommend the Swift facade shape, and whether KMP-NativeCoroutines should become a production dependency: footprint, licence metadata, toolchain pinning, and the alternative if it is not adopted.
-4. Write atomicity: a cancelled or interrupted write is never visible as a complete record, including what a reader sees mid-write.
-5. Timeout budget and typed error mapping: transport, parse, rate limit and storage failures, with programming errors kept separate (today every non-cancellation exception from a source becomes TRANSPORT_FAILURE).
+### 8. Per-sample time and provenance
+- **Needs:** tasks 1 and 5.
+- **Do:** on PR #20, replace `WeatherFeatureData` with the approved shape from the O1 design (feature → series → sample with shared provenance). Update the fixtures and all three consumers. Add tests 1–9 from O1 design section 10.
+- **Done when:** all 5 CI jobs pass, and no public `data class` remains in the contract.
 
-Resolve these open contract questions in the PR #20 prototype:
-a. Freshness has only FRESH and STALE; the spec requires fresh, stale-but-usable, expired and unavailable.
-b. The public constructor takes no store (ADR-0004), so the public PREFER_FRESH and ALLOW_STALE policies can never take effect, and offline cache behaviour cannot be shown through the public API, which spec section 7 requires. Propose how consumers enable the built-in in-memory or optional SQLDelight cache without a public storage SPI.
-c. Consumers must inject a public WeatherSource, which is effectively an unapproved public provider plug-in point. Recommend whether it stays public, becomes internal with fixture factories, or something else.
-d. The stale-age limit is measured from fetch time, not expiry time. Pick one and justify it.
+### 9. Update the spec to match what was built
+- **Needs:** task 8.
+- **Do:** on PR #20, update `docs/specs/M0_2_PUBLIC_API_STORAGE.md` and `docs/recommendations/M0_2_PUBLIC_API_STORAGE_PROPOSAL.md` to the approved designs, including the public type sketch. Update `PLAN.md` section 16. Documentation only.
+- **Done when:** the spec, proposal and code describe the same types and behaviour.
 
-Deliverable: a new branch from main, docs/m0-2-lifecycle-cancellation-design, adding docs/design/M0_2_LIFECYCLE_CANCELLATION.md with:
-- each item above as recommendation, alternatives and consequences;
-- the test cases S3 and S4 must implement, one per behaviour with no duplicates;
-- a short "Owner decisions" list. Adopting any new dependency and changing the public API are owner decisions.
+### 10. [Opus] Decision register
+- **Needs:** task 9.
+- **Do:** on a new branch from `main`, write `docs/decisions/M0_2_DECISION_REGISTER.md`. It covers the six M0.2 decisions (spec section 8): request/result shape, error and partial-result boundary, cache/history categories and retention defaults (one per category, no single global value), pre-1.0 API versioning, persistence-schema versioning, and the Swift facade. Decide each technical item and record the reason; mark the ones already settled by tasks 1 and 7. Bring the owner only the product items (how long each kind of data is kept on the device), in plain language with pros, cons and a recommendation.
+- **Done when:** the register is merged with the owner's answers to the product items.
 
-Do not edit WeatherContractSpike.kt, the M0.2 spec or PR #24. Open a PR with .github/pull_request_template.md in 1-3 commits. Follow CLEAN_ROOM.md: official Kotlin, kotlinx.coroutines, Swift concurrency and Ktor documentation, listed under Sources consulted.
-Finish with the AGENTS.md report.
-```
+### 11. [Opus] Final review of PR #20
+- **Needs:** tasks 2–10.
+- **Do:** review PR #20's whole diff for correctness, hidden assumptions, missing boundary tests, privacy (no coordinates or secrets in problems or logs) and compatibility. Post findings as one PR review.
+- **Done when:** the review is posted.
 
-Prompts for S2–S5, O3 and O4 are added here once their inputs exist.
+### 12. Fix the review findings
+- **Needs:** task 11.
+- **Do:** on PR #20, fix or answer every finding from task 11. Run the full CI and add the per-target results table that `AGENTS.md` requires to the PR description.
+- **Done when:** every finding is fixed or answered, and CI is fully green.
+
+### 13. Owner: approve M0.2
+- **Do:** the agent gives the owner a plain-language summary of what M0.2 delivers and its known limits. The owner says yes or no; on yes, the agent merges PR #20.
+- **Done when:** M0.2 is marked complete in `PLAN.md`.
+
+## M0.3 tasks (after M0.2)
+
+The detail comes from the draft M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`. Each task below gets its full definition here once task 14 approves the spec.
+
+14. **Owner:** approve the M0.3 plan from a plain-language summary that the agent writes from the draft spec. On yes, the agent marks the spec approved.
+15. **[Opus]** Recommend the sample forecast and observation datasets and check their licences. Ask the owner before using any dataset, explaining its terms in plain language.
+16. Build a versioned sample dataset with provenance and an integrity manifest.
+17. Store issued forecast snapshots that keep their original issue, valid and lead times, using the task 8 shape.
+18. Observation quality control and forecast–observation matching: deterministic, versioned, and explaining accepted, rejected and unmatched cases.
+19. **[Opus]** Design chronological splits and "as of issue time" rules that prevent data leakage.
+20. Implement and test task 19's rules.
+21. Run one offline baseline evaluation and report the metrics, sample counts, exclusions, coverage and uncertainty.
+22. **[Opus]** Reproduce task 21's report independently from its documented inputs.
+23. **Owner:** approve M0.3 from a plain-language summary. Then M1's first provider can be planned.
+
+## Product goal after M0.3 (owner, 2026-11-28)
+
+- Ship a **command-line tool (CLI)** with **Open-Meteo** working as the first weather source.
+- Add a **second free source** early (AccuWeather or another free one), because blending can only be tested with at least two real sources.
+- Meridian is **open source and free only**: no paid product, paid tiers or paid services. Sources need terms that allow free, non-commercial, open-source use.
+- Before either source is used, check its licence, terms and free-tier limits, and explain them to the owner in plain language for a yes or no.
+- The full task list for this (M1 onward) is written here once M0.3 is approved.

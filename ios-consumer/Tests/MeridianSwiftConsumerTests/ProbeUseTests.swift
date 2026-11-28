@@ -3,6 +3,30 @@ import MeridianShared
 @testable import MeridianSwiftConsumer
 
 final class ProbeUseTests: XCTestCase {
+
+    // XCTest runs this class's tests one at a time, so this flag is never accessed
+    // concurrently. Swift 6 needs that stated explicitly.
+    nonisolated(unsafe) private static var fixtureWarmedUp = false
+
+    /// CI evidence (run 46088942543): the first Darwin requests in a fresh simulator
+    /// test process intermittently stalled until their timeouts even though the fixture
+    /// server had answered. Wait once, with a bound, for a known-good fixture request so
+    /// that real assertions measure engine behaviour rather than network start-up.
+    /// This does not change or relax any assertion.
+    override func setUp() async throws {
+        guard !Self.fixtureWarmedUp else { return }
+        let deadline = Date().addingTimeInterval(60)
+        while Date() < deadline {
+            if let body = try? await IosKtorProbe.shared.fetchFixture(
+                url: "http://127.0.0.1:8765/probe.json",
+                timeoutMillis: 3_000
+            ), body.contains("local-fixture") {
+                break
+            }
+        }
+        Self.fixtureWarmedUp = true
+    }
+
     func testSwiftCanCallSharedKotlinFramework() {
         XCTAssertEqual(ProbeUse.run(), "meridian:13")
         XCTAssertEqual(MeridianProbe().version, "0.1.0")
@@ -28,7 +52,7 @@ final class ProbeUseTests: XCTestCase {
 
     func testDarwinEngineRequestsLocalFixture() async throws {
         let body = try await IosKtorProbe.shared.fetchFixture(
-            url: "http://localhost:8765/probe.json",
+            url: "http://127.0.0.1:8765/probe.json",
             timeoutMillis: 5_000
         )
         XCTAssertEqual(body, #"{"status":"ok","source":"local-fixture"}"#)
@@ -36,12 +60,12 @@ final class ProbeUseTests: XCTestCase {
 
     func testDarwinEngineMapsHttpAndMalformedResponses() async throws {
         let status = try await IosKtorProbe.shared.verifyHttpStatusFailure(
-            url: "http://localhost:8765/status/503"
+            url: "http://127.0.0.1:8765/status/503"
         )
         XCTAssertTrue(status.boolValue)
 
         let malformed = try await IosKtorProbe.shared.verifyMalformedResponseFailure(
-            url: "http://localhost:8765/malformed.json"
+            url: "http://127.0.0.1:8765/malformed.json"
         )
         XCTAssertTrue(malformed.boolValue)
     }
@@ -60,12 +84,12 @@ final class ProbeUseTests: XCTestCase {
 
     func testDarwinEngineMapsEmptyAndPartialResponses() async throws {
         let empty = try await IosKtorProbe.shared.verifyEmptyResponseFailure(
-            url: "http://localhost:8765/empty.json"
+            url: "http://127.0.0.1:8765/empty.json"
         )
         XCTAssertTrue(empty.boolValue)
 
         let partial = try await IosKtorProbe.shared.verifyPartialResponseFailure(
-            url: "http://localhost:8765/partial.json"
+            url: "http://127.0.0.1:8765/partial.json"
         )
         XCTAssertTrue(partial.boolValue)
     }

@@ -23,12 +23,15 @@ SKIP_MARKERS = re.compile(
 )
 
 REQUIRED_SECTIONS = [
-    "Tool and tier",
+    "Model",
     "Task",
     "Sources consulted",
     "Checks run",
     "Not run",
 ]
+
+# Older PRs used this heading before the template was simplified.
+SECTION_ALIASES = {"Model": ["Tool and tier"]}
 
 
 def is_documentation(path: str) -> bool:
@@ -77,6 +80,9 @@ def check_body(body: str) -> list[str]:
     errors = []
     for name in REQUIRED_SECTIONS:
         content = sections.get(name.lower())
+        if content is None:
+            for alias in SECTION_ALIASES.get(name, []):
+                content = sections.get(alias.lower(), content)
         if content is None:
             errors.append(f"PR description is missing the '## {name}' section.")
         elif not content:
