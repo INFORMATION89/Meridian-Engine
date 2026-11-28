@@ -1,5 +1,9 @@
 package io.meridian.contractspike
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+
 /** Deterministic scenarios for consumer tests. None of them is a weather provider. */
 @ExperimentalWeatherContractSpike
 enum class FixtureScenario {
@@ -11,6 +15,30 @@ enum class FixtureScenario {
 
     /** The first fetch of each feature succeeds; later fetches report the source unavailable. */
     AVAILABLE_THEN_FAILS,
+
+    /** The source call never returns; it only ends when it is cancelled. */
+    SOURCE_WAITS_UNTIL_CANCELLED,
+}
+
+/**
+ * Lets a consumer observe the fixture source without implementing one: whether a source
+ * call started and whether it was cancelled. Both flags are safe to poll from any thread.
+ */
+@ExperimentalWeatherContractSpike
+class FixtureObserver {
+    private val startedSignal = CompletableDeferred<Unit>()
+    private val cancelledSignal = CompletableDeferred<Unit>()
+
+    val started: Boolean get() = startedSignal.isCompleted
+    val cancelled: Boolean get() = cancelledSignal.isCompleted
+
+    internal fun markStarted() {
+        startedSignal.complete(Unit)
+    }
+
+    internal fun markCancelled() {
+        cancelledSignal.complete(Unit)
+    }
 }
 
 /** A clock that only moves when a test says so. */
@@ -40,12 +68,18 @@ object MeridianFixtures {
         scenario: FixtureScenario,
         clock: FixtureClock,
         storage: StorageOption,
+        observer: FixtureObserver? = null,
     ): WeatherContractEngine =
-        WeatherContractEngine(ScenarioSource(scenario, clock.asWeatherClock()), clock.asWeatherClock(), storage)
+        WeatherContractEngine(
+            ScenarioSource(scenario, clock.asWeatherClock(), observer),
+            clock.asWeatherClock(),
+            storage,
+        )
 
     private class ScenarioSource(
         private val scenario: FixtureScenario,
         private val clock: WeatherClock,
+        private val observer: FixtureObserver?,
     ) : WeatherSource {
         private val calls = mutableMapOf<WeatherFeature, Int>()
 
@@ -59,6 +93,15 @@ object MeridianFixtures {
                 FixtureScenario.ALL_AVAILABLE -> available(feature)
                 FixtureScenario.SOURCE_FAILS ->
                     FeatureOutcome.Failed(WeatherProblem(WeatherProblemCode.SOURCE_FAILURE))
+                FixtureScenario.SOURCE_WAITS_UNTIL_CANCELLED -> {
+                    observer?.markStarted()
+                    try {
+                        awaitCancellation()
+                    } catch (cancelled: CancellationException) {
+                        observer?.markCancelled()
+                        throw cancelled
+                    }
+                }
                 FixtureScenario.AVAILABLE_THEN_FAILS ->
                     if (call == 1) {
                         available(feature)

@@ -8,6 +8,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import io.meridian.probe.AndroidStorageProbe;
 import io.meridian.contractspike.AndroidContractSpike;
+import io.meridian.contractspike.CachePolicy;
+import io.meridian.contractspike.FetchAsync;
+import io.meridian.contractspike.FixtureClock;
+import io.meridian.contractspike.FixtureObserver;
+import io.meridian.contractspike.FixtureScenario;
+import io.meridian.contractspike.MeridianFixtures;
+import io.meridian.contractspike.StorageOption;
+import io.meridian.contractspike.WeatherContractDemo;
+import io.meridian.contractspike.WeatherContractEngine;
+import io.meridian.contractspike.WeatherResult;
+import java.util.concurrent.CompletableFuture;
 import io.meridian.probe.MeridianProbe;
 import io.meridian.probe.ProbeErrorCode;
 import io.meridian.probe.ProbeFailure;
@@ -34,6 +45,35 @@ public class AndroidProbeTest {
                 + "problems=SOURCE_UNAVAILABLE,STALE_CACHE_USED",
             AndroidContractSpike.verifyOfflineCache()
         );
+    }
+
+    @Test
+    public void cancellingTheFetchAsyncFutureCancelsTheSourceCall() throws Exception {
+        // L16: the same check as the desktop consumer, through the Android consumer.
+        FixtureObserver observer = new FixtureObserver();
+        try (WeatherContractEngine engine = MeridianFixtures.INSTANCE.engine(
+            FixtureScenario.SOURCE_WAITS_UNTIL_CANCELLED,
+            new FixtureClock(1_000L),
+            StorageOption.Companion.none(),
+            observer
+        )) {
+            CompletableFuture<WeatherResult> future = FetchAsync.fetchAsync(
+                engine,
+                WeatherContractDemo.INSTANCE.sampleRequest(CachePolicy.NETWORK_ONLY, 0L)
+            );
+            awaitTrue(observer::getStarted);
+            assertTrue(future.cancel(true));
+            awaitTrue(observer::getCancelled);
+            assertTrue(future.isCancelled());
+        }
+    }
+
+    private static void awaitTrue(java.util.function.BooleanSupplier condition) throws InterruptedException {
+        long deadline = System.nanoTime() + DEFAULT_TIMEOUT_MILLIS * 1_000_000L;
+        while (!condition.getAsBoolean()) {
+            assertTrue("Timed out waiting for the source call", System.nanoTime() < deadline);
+            Thread.sleep(10);
+        }
     }
 
     @Test
