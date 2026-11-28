@@ -40,9 +40,35 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - Can run in parallel with tasks 2 and 3.
 
 ### 2. Get PR #20 building again
-- **Do:** on PR #20's branch (`docs/m0-2-api-storage-proposal`), merge `origin/main` (no rebase, no force-push). Resolve `PLAN.md` by keeping main's section 16 and re-adding the M0.2 lines main lacks. Change no code. Push and wait for all 5 CI jobs.
-- **If the Apple/iOS job fails:** find the failing Swift test and why. Fix the cause without skipping or weakening any test. After two failed diagnoses, stop: the task goes to Opus.
-- **Done when:** one fully green CI run on PR #20, and the PR description gives the root cause and the run link.
+- **Needs:** PR #34 merged first (it changes `PLAN.md` again; merging `main` before it means resolving twice).
+- **Done when:** one fully green 5-job CI run on PR #20's head, and the PR description follows the template and gives the root cause with the run link.
+
+**What is known (from CI run 46088942543, head `d138dca`, Apple job only):**
+- `xcodebuild test` exited 65: 11 Swift tests ran with 4 failures. All Gradle/Kotlin tests passed, and the other 4 jobs passed.
+- The failures are all **M0.1 Darwin probe tests** in `ios-consumer/Tests/MeridianSwiftConsumerTests/ProbeUseTests.swift`, not M0.2 contract code:
+  - `testDarwinEngineMapsEmptyAndPartialResponses` got `TIMEOUT` instead of `EMPTY_RESPONSE` (34.9 s);
+  - `testDarwinEngineMapsHttpAndMalformedResponses` failed both bare `XCTAssertTrue`s (10.1 s);
+  - `testDarwinEngineMapsTimeoutAndTransportFailures` failed the transport assertion (37.6 s).
+- These were the **first three network tests in alphabetical order**. Every network test after them passed, and the same tests passed in CI #266. So the likely cause is that requests stall for the first ~80 s of a fresh simulator test process. The fixture server's `BrokenPipe` errors fit this: the client had already given up before the server wrote headers.
+- The partial-response URL used `localhost`, which went to `::1` and was refused (the server binds IPv4 only).
+- Two tests took far longer than their 5 s `withTimeout` budgets. That suggests the Darwin request or `client.close()` does not end promptly after a timeout. This is a second suspect; it is not yet proven.
+- Commit `ffae2e6` (already on the branch, never run in CI) adds a bounded 60 s warm-up in `setUp()` and switches `partial.json` to `127.0.0.1`.
+
+**Steps:**
+1. **Merge.** `git fetch origin main docs/m0-2-api-storage-proposal && git checkout docs/m0-2-api-storage-proposal && git merge origin/main`. The only conflict is the `PLAN.md` section 16 status list: take main's side of that hunk completely (PR #20's old bullets there are out of date). Check that `grep -rn '<<<<<<<\|>>>>>>>' .` finds nothing.
+2. **Add diagnostics in the same push**, so a red Apple run explains itself. Do not change any response or any expected value.
+   - `ci/fixture_server.py`: prefix each log line with a millisecond wall-clock timestamp. Catch `BrokenPipeError`/`ConnectionResetError` around `send_response`/`end_headers` as well as the body write, and log `client gone before headers: <path>`.
+   - `ProbeUseTests.swift`: replace each bare `XCTAssertTrue(try await IosKtorProbe.shared.verifyXFailure(url:))` with `XCTAssertEqual(try await IosKtorProbe.shared.fixtureFailureCode(url:timeoutMillis:), "<CODE>", "<what>")`, using the same URL, the same timeout (5 000 ms, and 50 ms for `/slow`) and the code that `verifyXFailure` checks. This is the exact comparison `verifyFixtureFailure` already makes, so the test stays as strict while showing the actual code. Also print how long each probe call took.
+   - In the warm-up, print how many attempts it needed and how long they took.
+3. **Check locally** (Linux): `./gradlew :engine:desktopTest :desktop-consumer:installDist` and `python3 -m py_compile ci/fixture_server.py`. The Swift tests run only on the Apple CI job.
+4. **Push once** (no `[skip ci]`), then fix PR #20's description to the template headings (`## Task`, `## Model`, `## Summary`, `## Decisions`, `## Checks run`, `## Not run`, `## Limitations`, `## Sources consulted`). Otherwise the hygiene check fails. Keep the existing content under those headings.
+5. **If all 5 jobs pass:** record the root cause in the PR description: a stall in a fresh simulator process, fixed by the warm-up, plus the `localhost`-to-`::1` issue. Include the warm-up attempt count from the log and the run link. Done.
+6. **If Apple fails again,** read the new timestamps and codes, and pick the case that matches:
+   - *Warm-up needed many attempts, or never succeeded:* the stall is real and longer or permanent. Check the Ktor Darwin engine's documented configuration (`HttpClient(Darwin) { engine { configureSession { … } } }`) for `waitsForConnectivity` and the session's timeouts, and set them explicitly in `IosKtorProbe` so a refused or unreachable connection fails fast.
+   - *A call took much longer than its timeout:* `client.close()` or cancellation is slow on Darwin. Measure the time with and without `close()`, and fix the cause in `IosKtorProbe`/`FixtureHttpProbe`.
+   - *The server logged the request late:* the problem is in the fixture server. Fix it there.
+   - Run CI again after one fix.
+7. **Stop rules:** never skip, disable or weaken a test, and never raise a timeout just to get green. After two failed diagnoses (two red Apple runs after step 4), stop and hand the task to **[Opus]** with both runs' evidence. If a fix would change public M0.2 types, cancellation semantics or storage behaviour, stop and hand it to Opus.
 
 ### 3. Dependency diagram
 - **Do:** on a new branch from `main`, write `docs/evidence/M0.2-dependency-report/DIAGRAM.md` from the files already in that folder. Show that the engine depends on no Solstice code, UI framework, hosted service or AI. Add a short table of Android, iOS and JVM interop limits taken from the M0.1 results in `docs/evidence/MER-0.1-platform-validation.md`.
