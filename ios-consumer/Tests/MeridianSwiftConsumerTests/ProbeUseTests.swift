@@ -1,5 +1,5 @@
 import XCTest
-import MeridianShared
+@preconcurrency import MeridianShared
 @testable import MeridianSwiftConsumer
 
 final class ProbeUseTests: XCTestCase {
@@ -62,6 +62,74 @@ final class ProbeUseTests: XCTestCase {
             summary,
             "online=available;offline=stale;fetchedAt=1000;problems=SOURCE_UNAVAILABLE,STALE_CACHE_USED"
         )
+    }
+
+    func testSwiftTaskCancellationReachesTheKotlinSourceCall() async throws {
+        // L17: modelled on PR #24's cancellation test, against the Meridian-owned facade.
+        let observer = FixtureObserver()
+        let engine = MeridianFixtures.shared.engine(
+            scenario: .sourceWaitsUntilCancelled,
+            clock: FixtureClock(startEpochMillis: 1_000),
+            storage: StorageOption.companion.none(),
+            observer: observer
+        )
+        let request = WeatherContractDemo.shared.sampleRequest(
+            cachePolicy: .networkOnly,
+            maxStaleAgeMillis: 0
+        )
+        let finished = expectation(description: "fetchWeather ends after Task cancellation")
+        let operation = Task {
+            do {
+                _ = try await fetchWeather(engine: engine, request: request)
+                XCTFail("Expected the cancelled fetch not to return a result")
+            } catch is CancellationError {
+                // Expected.
+            } catch {
+                XCTFail("Expected CancellationError, received: \(error)")
+            }
+            finished.fulfill()
+        }
+
+        try await waitUntil("the Kotlin source call started") { observer.started }
+        operation.cancel()
+        await fulfillment(of: [finished], timeout: 5)
+        try await waitUntil("the Kotlin source call was cancelled") { observer.cancelled }
+        engine.close()
+    }
+
+    func testFetchAfterCloseGivesACatchableErrorNotACrash() async throws {
+        let engine = WeatherContractDemo.shared.createEngine()
+        engine.close()
+        let request = WeatherContractDemo.shared.sampleRequest(
+            cachePolicy: .networkOnly,
+            maxStaleAgeMillis: 0
+        )
+
+        do {
+            _ = try await fetchWeather(engine: engine, request: request)
+            XCTFail("Expected an error from a closed engine")
+        } catch let error as MeridianFetchError {
+            XCTAssertEqual(error, .engineClosed)
+        }
+
+        // The generated bridge must also hand Swift an error (@Throws), not terminate the process.
+        do {
+            _ = try await engine.fetch(request: request)
+            XCTFail("Expected an error from a closed engine")
+        } catch {
+            XCTAssertTrue("\(error)".contains("EngineClosedException"), "Unexpected error: \(error)")
+        }
+    }
+
+    private func waitUntil(_ what: String, _ condition: @escaping () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(5)
+        while !condition() {
+            if Date() > deadline {
+                XCTFail("Timed out waiting for: \(what)")
+                return
+            }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
     }
 
     func testSwiftCanCallSharedKotlinFramework() {
