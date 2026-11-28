@@ -1,0 +1,149 @@
+# Meridian — what to do next
+
+**Updated:** 2026-11-28  
+**Milestone now:** M0.2 public API and storage contracts. After it: M0.3 verification foundation. M1 (first real weather provider) needs both approved.  
+This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
+
+## Models
+
+- **Sonnet** does every task unless it is marked **[Opus]**.
+- **[Opus]** tasks need Opus. If Opus is unavailable, Sonnet may do it and the PR title says "Opus review pending".
+- A Sonnet task switches to Opus if it turns out to change a public type, cancellation or concurrency rules, or storage atomicity, or if a failure survives two diagnoses. Say so in the PR.
+- **Owner** tasks are product decisions only you make. The owner doesn't code: the agent makes every technical decision itself and records why. It asks the owner only big product, privacy, legal or cost questions, in plain language with pros, cons and a recommendation. No agent merges or adds a new dependency without the owner's OK.
+
+## How to start a session
+
+Use the **Meridian-Engine** cloud environment (it allows `dl.google.com` for Android builds). Paste:
+
+```text
+Repository: INFORMATION89/Meridian-Engine. Read AGENTS.md, then continue.md. Do task <N> only.
+Open the PR with .github/pull_request_template.md, push in 1-3 commits, and finish with the AGENTS.md report.
+```
+
+Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, and every PR fills in the `## Model` section.
+
+## Where things stand
+
+- `main` has the M0.1 platform proof only.
+- **PR #20** holds all M0.2 code (`engine/.../contractspike/WeatherContractSpike.kt` and tests). It has a merge conflict in `PLAN.md`, so CI has not run on its latest fix (`ffae2e6`).
+- **PR #20 is the only open PR.** Everything else was merged or closed on 2026-11-28.
+- The two M0.2 designs are approved: `docs/design/M0_2_SAMPLE_PROVENANCE.md` (O1) and `docs/design/M0_2_LIFECYCLE_CANCELLATION.md` (O2). Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on.
+- The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`.
+- PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence for task 7.
+- Never verified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
+
+## M0.2 tasks
+
+### 1. Decide the two designs — done 2026-11-28
+- Recorded in O1 design section 11 and O2 design section 8.
+
+### 2. Get PR #20 building again
+- **Needs:** PR #34 merged first (it changes `PLAN.md` again; merging `main` before it means resolving twice).
+- **Done when:** one fully green 5-job CI run on PR #20's head, and the PR description follows the template and gives the root cause with the run link.
+
+**What is known (from CI run 46088942543, head `d138dca`, Apple job only):**
+- `xcodebuild test` exited 65: 11 Swift tests ran with 4 failures. All Gradle/Kotlin tests passed, and the other 4 jobs passed.
+- The failures are all **M0.1 Darwin probe tests** in `ios-consumer/Tests/MeridianSwiftConsumerTests/ProbeUseTests.swift`, not M0.2 contract code:
+  - `testDarwinEngineMapsEmptyAndPartialResponses` got `TIMEOUT` instead of `EMPTY_RESPONSE` (34.9 s);
+  - `testDarwinEngineMapsHttpAndMalformedResponses` failed both bare `XCTAssertTrue`s (10.1 s);
+  - `testDarwinEngineMapsTimeoutAndTransportFailures` failed the transport assertion (37.6 s).
+- These were the **first three network tests in alphabetical order**. Every network test after them passed, and the same tests passed in CI #266. So the likely cause is that requests stall for the first ~80 s of a fresh simulator test process. The fixture server's `BrokenPipe` errors fit this: the client had already given up before the server wrote headers.
+- The partial-response URL used `localhost`, which went to `::1` and was refused (the server binds IPv4 only).
+- Two tests took far longer than their 5 s `withTimeout` budgets. That suggests the Darwin request or `client.close()` does not end promptly after a timeout. This is a second suspect; it is not yet proven.
+- Commit `ffae2e6` (already on the branch, never run in CI) adds a bounded 60 s warm-up in `setUp()` and switches `partial.json` to `127.0.0.1`.
+
+**Update (2026-11-28):** on `main`, changing the Swift probe URLs from `localhost` to `127.0.0.1` turned the Apple job green (run 46158043170, all 5 jobs; PR #34). That is strong evidence that `localhost` resolving to `::1` was the root cause. After the merge in step 1, PR #20's test file will match. Keep the diagnostics in step 2 anyway, so any remaining failure explains itself.
+
+**Steps:**
+1. **Merge.** `git fetch origin main docs/m0-2-api-storage-proposal && git checkout docs/m0-2-api-storage-proposal && git merge origin/main`. The only conflict is the `PLAN.md` section 16 status list: take main's side of that hunk completely (PR #20's old bullets there are out of date). Check that `grep -rn '<<<<<<<\|>>>>>>>' .` finds nothing.
+2. **Add diagnostics in the same push**, so a red Apple run explains itself. Do not change any response or any expected value.
+   - `ci/fixture_server.py`: prefix each log line with a millisecond wall-clock timestamp. Catch `BrokenPipeError`/`ConnectionResetError` around `send_response`/`end_headers` as well as the body write, and log `client gone before headers: <path>`.
+   - `ProbeUseTests.swift`: replace each bare `XCTAssertTrue(try await IosKtorProbe.shared.verifyXFailure(url:))` with `XCTAssertEqual(try await IosKtorProbe.shared.fixtureFailureCode(url:timeoutMillis:), "<CODE>", "<what>")`, using the same URL, the same timeout (5 000 ms, and 50 ms for `/slow`) and the code that `verifyXFailure` checks. This is the exact comparison `verifyFixtureFailure` already makes, so the test stays as strict while showing the actual code. Also print how long each probe call took.
+   - In the warm-up, print how many attempts it needed and how long they took.
+3. **Check locally** (Linux): `./gradlew :engine:desktopTest :desktop-consumer:installDist` and `python3 -m py_compile ci/fixture_server.py`. The Swift tests run only on the Apple CI job.
+4. **Push once** (no `[skip ci]`), then fix PR #20's description to the template headings (`## Task`, `## Model`, `## Summary`, `## Decisions`, `## Checks run`, `## Not run`, `## Limitations`, `## Sources consulted`). Otherwise the hygiene check fails. Keep the existing content under those headings.
+5. **If all 5 jobs pass:** record the root cause in the PR description: a stall in a fresh simulator process, fixed by the warm-up, plus the `localhost`-to-`::1` issue. Include the warm-up attempt count from the log and the run link. Done.
+6. **If Apple fails again,** read the new timestamps and codes, and pick the case that matches:
+   - *Warm-up needed many attempts, or never succeeded:* the stall is real and longer or permanent. Check the Ktor Darwin engine's documented configuration (`HttpClient(Darwin) { engine { configureSession { … } } }`) for `waitsForConnectivity` and the session's timeouts, and set them explicitly in `IosKtorProbe` so a refused or unreachable connection fails fast.
+   - *A call took much longer than its timeout:* `client.close()` or cancellation is slow on Darwin. Measure the time with and without `close()`, and fix the cause in `IosKtorProbe`/`FixtureHttpProbe`.
+   - *The server logged the request late:* the problem is in the fixture server. Fix it there.
+   - Run CI again after one fix.
+7. **Stop rules:** never skip, disable or weaken a test, and never raise a timeout just to get green. After two failed diagnoses (two red Apple runs after step 4), stop and hand the task to **[Opus]** with both runs' evidence. If a fix would change public M0.2 types, cancellation semantics or storage behaviour, stop and hand it to Opus.
+
+### 3. Dependency diagram
+- **Do:** on a new branch from `main`, write `docs/evidence/M0.2-dependency-report/DIAGRAM.md` from the files already in that folder. Show that the engine depends on no Solstice code, UI framework, hosted service or AI. Add a short table of Android, iOS and JVM interop limits taken from the M0.1 results in `docs/evidence/MER-0.1-platform-validation.md`.
+- **Done when:** the doc is merged and every arrow in it matches the generated report.
+- Can run any time.
+
+### 4. Freshness and offline behaviour
+- **Needs:** tasks 1 and 2.
+- **Do:** on PR #20, implement O2 design sections 6a (freshness and expiry), 6b (`StorageOption.none()` and `inMemory()`), 6d (stale limit measured from expiry, clock rule) and 6e (R1: report every storage problem; R2: normalise cache coordinates). Add tests F1–F11 from O2 design section 7, keeping and adapting the existing tests as that table says.
+- **Done when:** all 5 CI jobs pass, and test F8 (offline through the public API) runs in the JVM, Android and Swift consumers.
+
+### 5. Engine lifecycle, concurrency and errors
+- **Needs:** task 4.
+- **Do:** on PR #20, implement O2 design sections 1 (close), 2 (features fetched concurrently), 4 (all-or-nothing writes), 5 (timeouts and the new error codes) and 6c (make `WeatherSource` and `WeatherClock` internal, and add `MeridianFixtures`). Add tests L1–L14.
+- **Done when:** all 5 CI jobs pass, and no consumer uses `WeatherSource` directly.
+
+### 6. Java and Android cancellation
+- **Needs:** task 5.
+- **Do:** on PR #20, add `fetchAsync(): CompletableFuture<WeatherResult>` for JVM and Android callers (O2 design section 3). Add tests L15 (desktop consumer) and L16 (Android consumer).
+- **Done when:** both tests pass in CI.
+
+### 7. Swift cancellation facade
+- **Needs:** task 5. Can run in parallel with task 6.
+- **Do:** on PR #20, build the Meridian-owned cancellable handle (O2 design section 3.1, option C): a small Kotlin `iosMain` function returning a `Cancellable`, plus a Swift `async throws` wrapper. Add test L17, modelled on PR #24's cancellation test.
+- **If L17 fails twice:** stop. **[Opus]** diagnoses. If it still fails, ask the owner in plain language whether to add the KMP-NativeCoroutines library (proven in PR #24). It is a new dependency.
+- **Done when:** L17 passes on the Apple CI job.
+
+### 8. Per-sample time and provenance
+- **Needs:** tasks 1 and 5.
+- **Do:** on PR #20, replace `WeatherFeatureData` with the approved shape from the O1 design (feature → series → sample with shared provenance). Update the fixtures and all three consumers. Add tests 1–9 from O1 design section 10.
+- **Done when:** all 5 CI jobs pass, and no public `data class` remains in the contract.
+
+### 9. Update the spec to match what was built
+- **Needs:** task 8.
+- **Do:** on PR #20, update `docs/specs/M0_2_PUBLIC_API_STORAGE.md` and `docs/recommendations/M0_2_PUBLIC_API_STORAGE_PROPOSAL.md` to the approved designs, including the public type sketch. Update `PLAN.md` section 16. Documentation only.
+- **Done when:** the spec, proposal and code describe the same types and behaviour.
+
+### 10. [Opus] Decision register
+- **Needs:** task 9.
+- **Do:** on a new branch from `main`, write `docs/decisions/M0_2_DECISION_REGISTER.md`. It covers the six M0.2 decisions (spec section 8): request/result shape, error and partial-result boundary, cache/history categories and retention defaults (one per category, no single global value), pre-1.0 API versioning, persistence-schema versioning, and the Swift facade. Decide each technical item and record the reason; mark the ones already settled by tasks 1 and 7. Bring the owner only the product items (how long each kind of data is kept on the device), in plain language with pros, cons and a recommendation.
+- **Done when:** the register is merged with the owner's answers to the product items.
+
+### 11. [Opus] Final review of PR #20
+- **Needs:** tasks 2–10.
+- **Do:** review PR #20's whole diff for correctness, hidden assumptions, missing boundary tests, privacy (no coordinates or secrets in problems or logs) and compatibility. Post findings as one PR review.
+- **Done when:** the review is posted.
+
+### 12. Fix the review findings
+- **Needs:** task 11.
+- **Do:** on PR #20, fix or answer every finding from task 11. Run the full CI and add the per-target results table that `AGENTS.md` requires to the PR description.
+- **Done when:** every finding is fixed or answered, and CI is fully green.
+
+### 13. Owner: approve M0.2
+- **Do:** the agent gives the owner a plain-language summary of what M0.2 delivers and its known limits. The owner says yes or no; on yes, the agent merges PR #20.
+- **Done when:** M0.2 is marked complete in `PLAN.md`.
+
+## M0.3 tasks (after M0.2)
+
+The detail comes from the draft M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`. Each task below gets its full definition here once task 14 approves the spec.
+
+14. **Owner:** approve the M0.3 plan from a plain-language summary that the agent writes from the draft spec. On yes, the agent marks the spec approved.
+15. **[Opus]** Recommend the sample forecast and observation datasets and check their licences. Ask the owner before using any dataset, explaining its terms in plain language.
+16. Build a versioned sample dataset with provenance and an integrity manifest.
+17. Store issued forecast snapshots that keep their original issue, valid and lead times, using the task 8 shape.
+18. Observation quality control and forecast–observation matching: deterministic, versioned, and explaining accepted, rejected and unmatched cases.
+19. **[Opus]** Design chronological splits and "as of issue time" rules that prevent data leakage.
+20. Implement and test task 19's rules.
+21. Run one offline baseline evaluation and report the metrics, sample counts, exclusions, coverage and uncertainty.
+22. **[Opus]** Reproduce task 21's report independently from its documented inputs.
+23. **Owner:** approve M0.3 from a plain-language summary. Then M1's first provider can be planned.
+
+## Product goal after M0.3 (owner, 2026-11-28)
+
+- Ship a **command-line tool (CLI)** with **Open-Meteo** working as the first weather source.
+- Add a **second free source** early (AccuWeather or another free one), because blending can only be tested with at least two real sources.
+- Meridian is **open source and free only**: no paid product, paid tiers or paid services. Sources need terms that allow free, non-commercial, open-source use.
+- Before either source is used, check its licence, terms and free-tier limits, and explain them to the owner in plain language for a yes or no.
+- The full task list for this (M1 onward) is written here once M0.3 is approved.

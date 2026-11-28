@@ -2,7 +2,7 @@
 
 **Scope:** Practical guidance for contributors using Claude Code, including the Code experience in Claude Desktop and the terminal/IDE integrations.  
 **Status:** Optional provider-specific supplement; it does not make Claude Code or any Claude model mandatory for Meridian.  
-**Last reviewed:** 2026-11-26  
+**Last reviewed:** 2026-11-28  
 **Authority:** PLAN.md, AGENTS.md, RULES.md, AI_POLICY.md, and AI_COST_POLICY.md remain authoritative. This guide cannot override them.  
 **Model note:** Claude Opus 5.5 is one supported model option, not the project's required default.
 
@@ -34,7 +34,7 @@ For API-key, Console, Bedrock, Vertex, or Microsoft Foundry access, the billing 
 A productive session should have one clear objective: an issue, one coherent PR, or a bounded milestone task.
 
 1. Start with the approved task, its acceptance criteria, the active branch, and the current commit.
-2. Reuse a concise handoff from ChatGPT, a human reviewer, or an earlier session. Do not ask Claude Code to re-read and re-investigate the entire repository when the code state and evidence have not changed.
+2. Reuse a concise handoff from `continue.md`, a human reviewer, or an earlier session. Do not ask Claude Code to re-read and re-investigate the entire repository when the code state and evidence have not changed.
 3. Search first; open only relevant files and line ranges. Avoid whole-repository dumps, huge generated files, repeated copies of the same instructions, and full build logs when a focused excerpt is enough.
 4. Finish the current scoped task and verify its changed surface before starting unrelated work.
 5. At the end, save durable decisions and progress in the PR, issue, specification, or task notes—not only in the chat transcript.
@@ -61,9 +61,9 @@ The right rule is: **compact to continue the same task; clear and hand off to st
 - Do not ask multiple assistants to perform the same repository audit or produce duplicate plans. Use one assistant for planning/review and another for a well-scoped execution handoff when that division is useful.
 - Prefer deterministic scripts, formatters, compilers, and test runners for mechanical work rather than asking the model to reason through output that a tool can verify.
 
-## 5. Work with ChatGPT and Claude Code without duplicating effort
+## 5. Hand off between sessions without duplicating effort
 
-When ChatGPT or another assistant helps plan a task and Claude Code performs repository work, use a short handoff rather than duplicating the full research:
+When one session (for example an Opus design task) prepares work that another session (for example a Sonnet coding task) carries out, use a short handoff rather than duplicating the full research:
 
 **Planning/review handoff should contain:**
 - Repository and branch/base commit.
@@ -81,7 +81,7 @@ When ChatGPT or another assistant helps plan a task and Claude Code performs rep
 - New dependencies, external calls, costs or quota limitations, if any.
 - Remaining risks and the next action.
 
-Do not make either assistant re-read the same large files or repeat the same web/repository research unless new commits or evidence justify it. ChatGPT can review the handoff and PR diff without duplicating Claude Code's implementation exploration.
+Do not make the next session re-read the same large files or repeat the same web/repository research unless new commits or evidence justify it.
 
 ## 6. Model choice and Opus 5.5
 
@@ -89,12 +89,12 @@ Claude Opus 5.5 is designed for demanding, long-running agentic coding and knowl
 
 Recommended approach:
 
-- Anthropic's current guidance positions Sonnet for most coding work, Opus for difficult debugging, broad refactors, and architectural reasoning, and Haiku for quick mechanical tasks. For Meridian, we narrow Opus's role further: keep initial implementation on the suitable available model, then use Opus as an optional advanced second review when that review is likely to reduce meaningful risk. This follows the project's AI_COST_POLICY and does not make Opus a default coding model. Anthropic also notes that Opus uses significantly more of a subscription quota than Sonnet, which is another reason to reserve this second pass for changes where it can materially reduce risk.
+- Meridian uses only Sonnet and Opus (`AI_COST_POLICY.md` section 6). Sonnet does all coding. Opus is used for tasks marked **[Opus]** in `continue.md` (public-contract design, cross-platform cancellation and concurrency, decision registers, final review of high-risk diffs) and for failures that survive two diagnoses. Opus uses significantly more of a subscription quota than Sonnet.
 - Use the model and effort that can complete the current task reliably; do not select Opus 5.5 for every small edit or simple documentation change merely because it is available.
 - Medium/default effort is a sensible starting point for ordinary coding and review. Increase effort for difficult debugging, security-sensitive work, high-impact architecture analysis, or scientific reasoning when the task warrants it.
 - Do not confuse model effort with a guaranteed quota cost or a quality guarantee. The provider's actual usage meter is authoritative.
 - Do not change the model mid-task without a reason. Claude Code documentation notes that changing models can affect prompt-cache reuse and cause the conversation to be read again under the new model.
-- Never set Opus 5.5 as a repository-wide required model. Contributors may use another suitable model or coding tool.
+- Never set Opus 5.5 as a repository-wide default model; Sonnet is the default.
 
 ### Prompt caching
 
@@ -126,11 +126,9 @@ Before ending or switching tasks:
 - [Models, usage, and limits in Claude Code](https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code)
 - [Usage limit best practices](https://support.claude.com/en/articles/9797557-usage-limit-best-practices)
 - [How usage and length limits work](https://support.claude.com/en/articles/11647753-how-usage-and-length-limits-work)
-- [Claude Code usage limit best practices](https://support.claude.com/en/articles/9797557-usage-limit-best-practices)
 - [Explore the Claude Code context window](https://code.claude.com/docs/en/context-window)
 - [Manage Claude Code sessions](https://code.claude.com/docs/en/sessions)
 - [Claude Code troubleshooting](https://code.claude.com/docs/en/troubleshooting)
-- [Claude Code context window](https://code.claude.com/docs/en/context-window)
 - [Claude Opus 5.5 model overview](https://platform.claude.com/docs/en/models/opus-5-5/overview)
 - [Claude Code cheatsheet](https://support.claude.com/en/articles/14553413-claude-code-cheatsheet)
 

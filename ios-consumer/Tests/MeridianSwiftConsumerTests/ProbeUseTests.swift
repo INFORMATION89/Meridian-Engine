@@ -4,25 +4,55 @@ import MeridianShared
 
 final class ProbeUseTests: XCTestCase {
 
-    private static var fixtureWarmedUp = false
+    // XCTest runs this class's tests one at a time, so this flag is never accessed
+    // concurrently. Swift 6 needs that stated explicitly.
+    nonisolated(unsafe) private static var fixtureWarmedUp = false
 
-    /// CI evidence (run 46088942543): the first Darwin requests in a fresh simulator
-    /// test process intermittently stalled until their timeouts even though the fixture
-    /// server had answered. Wait once, with a bound, for a known-good fixture request so
-    /// that real assertions measure engine behaviour rather than network start-up.
-    /// This does not change or relax any assertion.
+    /// CI evidence: the first Darwin request in a fresh simulator test process takes
+    /// seconds, and in some runs stalled past its timeout, while later requests take
+    /// milliseconds. Wait once, with a bound, for a known-good fixture request so that
+    /// the assertions measure engine behaviour. Timings are printed so a red run explains
+    /// itself. This does not change or relax any assertion.
     override func setUp() async throws {
         guard !Self.fixtureWarmedUp else { return }
-        let deadline = Date().addingTimeInterval(60)
+        let start = Date()
+        let deadline = start.addingTimeInterval(60)
+        var attempt = 0
         while Date() < deadline {
-            if let body = try? await IosKtorProbe.shared.fetchFixture(
-                url: "http://127.0.0.1:8765/probe.json",
-                timeoutMillis: 3_000
-            ), body.contains("local-fixture") {
+            attempt += 1
+            let attemptStart = Date()
+            do {
+                let timing = try await IosKtorProbe.shared.timedFetchFixture(
+                    url: "http://127.0.0.1:8765/probe.json",
+                    timeoutMillis: 3_000
+                )
+                print("warm-up attempt \(attempt) ok after \(elapsedMillis(since: attemptStart))ms (\(timing)); total \(elapsedMillis(since: start))ms")
                 break
+            } catch {
+                print("warm-up attempt \(attempt) failed after \(elapsedMillis(since: attemptStart))ms: \(error)")
             }
         }
         Self.fixtureWarmedUp = true
+    }
+
+    private func elapsedMillis(since start: Date) -> Int {
+        Int(Date().timeIntervalSince(start) * 1000)
+    }
+
+    /// Same strictness as the Kotlin `verifyXFailure` helpers (same URL, same timeout, same
+    /// expected code), but a failure reports the actual mapped code and the elapsed time.
+    private func assertFailureCode(
+        _ expected: String,
+        url: String,
+        timeoutMillis: Int64 = 5_000,
+        _ message: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        let start = Date()
+        let actual = try await IosKtorProbe.shared.fixtureFailureCode(url: url, timeoutMillis: timeoutMillis)
+        print("probe \(url) -> \(actual) in \(elapsedMillis(since: start))ms")
+        XCTAssertEqual(actual, expected, message, file: file, line: line)
     }
 
     func testSwiftConsumesM02WeatherContractWithoutSolstice() async throws {
@@ -77,27 +107,30 @@ final class ProbeUseTests: XCTestCase {
     }
 
     func testDarwinEngineMapsHttpAndMalformedResponses() async throws {
-        let status = try await IosKtorProbe.shared.verifyHttpStatusFailure(
-            url: "http://127.0.0.1:8765/status/503"
+        try await assertFailureCode(
+            "HTTP_STATUS",
+            url: "http://127.0.0.1:8765/status/503",
+            "Unexpected mapping for an HTTP 503 response"
         )
-        XCTAssertTrue(status.boolValue)
-
-        let malformed = try await IosKtorProbe.shared.verifyMalformedResponseFailure(
-            url: "http://127.0.0.1:8765/malformed.json"
+        try await assertFailureCode(
+            "MALFORMED_RESPONSE",
+            url: "http://127.0.0.1:8765/malformed.json",
+            "Unexpected mapping for a malformed body"
         )
-        XCTAssertTrue(malformed.boolValue)
     }
 
     func testDarwinEngineMapsTimeoutAndTransportFailures() async throws {
-        let timeout = try await IosKtorProbe.shared.verifyTimeoutFailure(
-            url: "http://127.0.0.1:8765/slow"
+        try await assertFailureCode(
+            "TIMEOUT",
+            url: "http://127.0.0.1:8765/slow",
+            timeoutMillis: 50,
+            "Unexpected mapping for a slow response"
         )
-        XCTAssertTrue(timeout.boolValue)
-
-        let transport = try await IosKtorProbe.shared.verifyTransportFailure(
-            url: "http://127.0.0.1:8766/offline"
+        try await assertFailureCode(
+            "TRANSPORT",
+            url: "http://127.0.0.1:8766/offline",
+            "Unexpected mapping for an unreachable port"
         )
-        XCTAssertTrue(transport.boolValue)
     }
 
     func testDarwinEngineMapsEmptyAndPartialResponses() async throws {

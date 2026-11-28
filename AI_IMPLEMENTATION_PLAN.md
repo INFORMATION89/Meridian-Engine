@@ -333,7 +333,7 @@ AI_COST_POLICY.md is mandatory and governs AI-model use, context, repository/sea
 - Keep sessions bounded to a coherent task. Use concise handoffs with the current commit, objective, decisions, files changed, verification, limitations, and next action; start a fresh session for an independent task when prior context is no longer needed.
 - For subscription-based tools, monitor the actual plan usage meter and preserve the included allowance. Do not mistake a large context window for unlimited plan usage or activate paid overages without owner approval.
 - Use provider-supported context inspection, compaction, and reset controls when needed. Cached input may lower API billing but still occupies context; large context can also harm retrieval quality.
-- When ChatGPT or another reviewer has already planned the task, give the coding agent the handoff rather than asking it to repeat full-repository exploration unless the code state changed.
+- When an earlier session or reviewer has already planned the task, give the coding agent the handoff rather than asking it to repeat full-repository exploration unless the code state changed.
 - Avoid large file reads, repetitive polling, redundant searches, unnecessary agent fan-out, and repeated CI runs.
 - Prefer deterministic scripts, local fixtures, and cached approved artifacts.
 - Never use live weather-provider requests in routine automated tests.
@@ -381,16 +381,28 @@ At the latest recorded review on 2026-11-26:
 - No production weather provider, production forecast pipeline, stable public API, or production storage contract is authorized merely by the current platform proof.
 - Root LICENSE/README bootstrap and complete direct/transitive licensing/NOTICE decisions remain part of M0.
 
-### Next bounded task
+### Status update (2026-11-28)
 
-Continue the preserved MER-0.1 source branch and open/recreate its PR when the evidence and review package are ready. Finish the outstanding evidence on the exact current branch head:
+M0.1 is complete, and PRs #17, #18 and #19 are merged. The earlier MER-0.1 "next bounded task" list is superseded. M0.2 work happens on [PR #20](https://github.com/INFORMATION89/Meridian-Engine/pull/20) (contract prototype) and draft [PR #24](https://github.com/INFORMATION89/Meridian-Engine/pull/24) (Swift cancellation bridge). See `PLAN.md` section 16 for repository status.
 
-1. Confirm latest checks still match the exact head SHA.
-2. Exercise actual Android, Darwin, and JVM Ktor engines using deterministic fixtures.
-3. Verify timeout, transport/parse errors, cancellation, cleanup, and consumer-boundary behaviour.
-4. Verify the approved SQLDelight/SQLite implementation boundary only as needed to design the M0.2 contract; do not build the production schema during M0.2.
-5. Complete direct/transitive licence inventory and NOTICE decision.
-6. Record package/runtime implications and the exact compatibility matrix.
-7. Record the approved KMP baseline and defer Rust/UniFFI unless concrete consumer evidence exposes a KMP/JVM blocker.
+Do not begin M1 production weather providers or forecast algorithms until the M0.2 and M0.3 gates are completed and approved.
 
-Do not begin M1 production weather providers or forecast algorithms until M0.2 and M0.3 gates have been completed and approved; M0.1 and the production technology decision are complete.
+### M0.2 remaining work and models
+
+The ordered task list, with what each task must do and when it is done, is in `continue.md`. Only two models are used:
+
+- **Sonnet** does all coding, tests, CI fixes and documentation. It is the default.
+- **Opus** is used where `continue.md` marks a task **[Opus]**: public-contract design, cross-platform cancellation or concurrency, owner decision registers, final review of high-risk diffs, and failures that survive two evidence-based diagnoses by Sonnet. It may plan, implement or review in those areas.
+
+A Sonnet task moves to Opus when it turns out to change a public type, cancellation or concurrency semantics, or persistence atomicity, or when a failure survives two diagnoses. Record the reason in the PR. One task has one agent at a time. No routing here authorizes paid overages, extra credits or an API fallback.
+
+**Repository guardrails** (from the 2026-11-26/27 review; the CI-skip rule and the PR template are enforced by `.github/workflows/pr-hygiene.yml`):
+
+1. Plan a change fully, then push it in few commits.
+2. Never tag a commit that changes non-documentation files with a CI-skip marker.
+3. Never hand-edit lockfiles, verification metadata or generated output; regenerate them with Gradle.
+4. Never stack a PR on another unmerged PR's commits while targeting `main`.
+5. Open a PR for every pushed branch, or delete the branch.
+6. Fill in every section of the PR template.
+
+**Owner-only decisions (no agent decides):** final public API approval, adopting KMP-NativeCoroutines or any other new production dependency, retention defaults, the versioning policy, and merging any PR.
