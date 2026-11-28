@@ -68,7 +68,7 @@ Options:
 |---|---|---|---|
 | A. Direct generated bridge | Not propagated | None | Fails the requirement |
 | B. KMP-NativeCoroutines | Propagated | New production dependency and compiler plugin; every Kotlin upgrade waits for a matching plugin release | Proven in CI (PR #24) |
-| **C. Meridian-owned cancellable handle (recommended to prove next)** | Propagated by design | About 30 lines of Kotlin in `iosMain` and about 30 lines of Swift shipped with the facade. No dependency | **Not yet proven**; S3 must prove it with PR #24's test |
+| **C. Meridian-owned cancellable handle (recommended to prove next)** | Propagated by design | About 30 lines of Kotlin in `iosMain` and about 30 lines of Swift shipped with the facade. No dependency | **Not yet proven**; task 7 must prove it with PR #24's test |
 | D. SKIE | Propagated | Plugin; not compatible with the baseline | Blocked |
 
 Option C works like this:
