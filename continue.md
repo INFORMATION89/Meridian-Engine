@@ -78,7 +78,8 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 ### 3. Dependency diagram — done 2026-11-28
 - **Result:** `docs/evidence/M0.2-dependency-report/DEPENDENCY_BOUNDARIES.md` (on `main`). It covers both points: the engine depends on no Solstice code, UI framework, hosted service or AI (boundary-check table, from `engine-dependencies.txt`), and a table of Android, iOS and JVM interop limits from `docs/evidence/MER-0.1-platform-validation.md`. Its limits are stated there: 1,396 unresolved nodes in the Linux report, and `dependencyInsight` run for the desktop runtime classpath only.
 
-### 4. Freshness and offline behaviour
+### 4. Freshness and offline behaviour — done 2026-11-28
+- **Result:** all 5 jobs green on `d6464fd`: [run 46177063391](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46177063391). F8 passed in the desktop consumer (Linux job), the Android emulator (10 tests) and Swift (12 tests, 0 failures). Cache coordinates round to 2 decimals (about 1.1 km) from `b7f1cbe`; that commit is not yet in a CI run. The Apple warm-up needed 5 attempts and 23 s in this run (1 attempt in run 46173922879, 3 in 46175663626), so the first-request delay varies a lot; the warm-up is bounded at 60 s.
 - **Needs:** tasks 1 and 2.
 - **Do:** on PR #20, implement O2 design sections 6a (freshness and expiry), 6b (`StorageOption.none()` and `inMemory()`), 6d (stale limit measured from expiry, clock rule) and 6e (R1: report every storage problem; R2: normalise cache coordinates). Add tests F1–F11 from O2 design section 7, keeping and adapting the existing tests as that table says.
 - **Done when:** all 5 CI jobs pass, and test F8 (offline through the public API) runs in the JVM, Android and Swift consumers.
