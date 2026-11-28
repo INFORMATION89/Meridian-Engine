@@ -1,7 +1,7 @@
 # Meridian — continuation state
 
 **Recorded:** 2026-11-28  
-**Base:** `main` at `86bc39e` (PR #27 merged)  
+**Base:** `main` at `0558cb7` (PRs #27, #29, #30, #31 and #22 merged)  
 **Active milestone:** M0.2 public API and storage contracts  
 **Authority:** this file is a working handoff. It is subordinate to `PLAN.md`, `AGENTS.md` and `AI_IMPLEMENTATION_PLAN.md` section 13, which defines the tasks, tiers and guardrails. Live GitHub state wins over the status below.
 
@@ -23,26 +23,27 @@ Task <ID> (tier O). Opus is not available, so you are running it on Sonnet under
 
 | Task | What | Model | Status | Where |
 |---|---|---|---|---|
-| H2 | Gradle dependency reports | Haiku | Done; awaiting merge | [PR #29](https://github.com/INFORMATION89/Meridian-Engine/pull/29) |
+| H2 | Gradle dependency reports | Haiku | Done; merged | [PR #29](https://github.com/INFORMATION89/Meridian-Engine/pull/29) |
 | H5 | Clean M0.3 spec; inventory of old branch | Haiku | Done; awaiting review. Close PR #25 once PR #28 is accepted | [PR #28](https://github.com/INFORMATION89/Meridian-Engine/pull/28) |
-| H3 | Link and format check of PRs #28 and #29 | Haiku | To do (round 1) | — |
-| S1 | Fix PR #20 Apple/iOS CI failure | Sonnet | To do (round 1) | [PR #20](https://github.com/INFORMATION89/Meridian-Engine/pull/20) |
+| H3 | Link and format check of PRs #28 and #29 | Haiku | Done (no findings; PR #29 has since merged) | — |
+| S1 | Fix PR #20 Apple/iOS CI failure | Sonnet | Fix pushed (`ffae2e6`: Darwin warm-up, IPv4 loopback); **no CI run seen yet**; re-run or approve the workflow, then check `apple-and-ios` | [PR #20](https://github.com/INFORMATION89/Meridian-Engine/pull/20) |
 | O1 | Per-sample time and provenance design | Sonnet (fallback) | To do (round 1) | new branch `docs/m0-2-sample-provenance-design` |
 | O2 | Lifecycle, cancellation and open PR #20 contract questions | Sonnet (fallback) | To do (round 1) | new branch `docs/m0-2-lifecycle-cancellation-design` |
-| S5 | Dependency diagram from H2 output | Sonnet | To do (round 2; may start in round 1) | new branch |
+| S5 | Dependency diagram from H2 output | Sonnet | Done: `docs/evidence/M0.2-dependency-report/DEPENDENCY_BOUNDARIES.md` | this PR |
+| H1 | Status sync (PLAN.md section 16) | Haiku | Done after PR #30; repeat after later merges | — |
 | Owner | Approve or adjust the O1 and O2 designs | — | Waiting on O1, O2 | O1/O2 PRs |
 | S4 | Freshness and offline contract tests | Sonnet | Blocked on S1 and an approved O2 | PR #20 |
 | S3 | Lifecycle and cancellation implementation and tests | Sonnet | Blocked on S4 and an approved O2 | PR #20 |
 | S2 | Per-sample time and provenance implementation | Sonnet | Blocked on S3 and an approved O1 | PR #20 |
 | O3 | Owner decision register | Sonnet (fallback) | Blocked on S2–S4 | new branch |
 | O4 | Final review of PR #20 | Opus preferred | Blocked on S1–S5 | PR #20 |
-| H1 / H4 | Status sync; CI result tables | Haiku | As needed | — |
+| H4 | CI result tables | Haiku | As needed | — |
 
 Order: **round 1** (S1, O1, O2, H3 in parallel) → **round 2** (owner approves O1/O2; S5) → **round 3** (S4, then S3, then S2, sequential on PR #20) → **round 4** (O3, H1/H4, then O4, then owner review of PR #20).
 
 ## Known facts the next session needs
 
-- **PR #20 Apple/iOS job:** fails on head `d138dca` (run 46088942543); the last fully green run was CI #266. The fixture log shows BrokenPipe errors around `/empty` and `/cancel`, and the partial-response fixture still uses `localhost`.
+- **PR #20 Apple/iOS job:** failed on head `d138dca` (run 46088942543) in "Run native Swift consumer tests": the first three Darwin tests stalled to their timeouts (35 s, 10 s, 38 s) while the fixture server answered, then the other 8 passed. The same job failed on other heads and passed on retry (run #268 attempt 2), and M0.1 evidence records an earlier Darwin flake (run #221). Fix `ffae2e6` is unverified. The last fully green run was CI #266. The fixture log shows BrokenPipe errors around `/empty` and `/cancel`, and the partial-response fixture still uses `localhost`.
 - **Open contract gaps in PR #20** (decided by O1/O2, implemented by S2–S4):
   - freshness has only `FRESH`/`STALE`; the spec needs expired and unavailable too;
   - the public engine takes no store, so the public cache policies never take effect;
