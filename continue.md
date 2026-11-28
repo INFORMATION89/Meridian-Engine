@@ -91,10 +91,10 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **Do:** on PR #20, implement O2 design sections 1 (close), 2 (features fetched concurrently), 4 (all-or-nothing writes), 5 (timeouts and the new error codes) and 6c (make `WeatherSource` and `WeatherClock` internal, and add `MeridianFixtures`). Add tests L1–L14.
 - **Done when:** all 5 CI jobs pass, and no consumer uses `WeatherSource` directly.
 
-### 5b. Darwin warm-up: try the documented session settings, and fail loudly — done 2026-11-28, one more measurement still to take
+### 5b. Darwin warm-up: try the documented session settings, and fail loudly — done 2026-11-28
 - **Result (run 1 of 2):** setting `waitsForConnectivity = false` and an empty `connectionProxyDictionary` in the probe client changed the numbers a lot. Warm-up needed 1 attempt in 142 ms (earlier runs: 1 to 5 attempts, 1.2 s to 23.3 s). A refused connection reached the client immediately (it took about 15 s before, run 46181727364). The whole Swift suite ran in 0.33 s (earlier 11 s to 70 s). All 5 jobs green: [run 46182928247](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46182928247). The warm-up now `XCTFail`s with attempt timings after 60 s.
 - **Likely cause (not proven):** system proxy discovery or waiting for connectivity on the CI simulator. The loopback fixtures never need either. Only the settings are changed together, so which one matters is unknown.
-- **Still to do:** take the measurement of a second CI run (the next push to PR #20 will provide it) and record the warm-up numbers here. If the delay returns, the cause is not these settings.
+- **Run 2 of 2:** [run 46184658210](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46184658210): warm-up 1 attempt in 264 ms, whole suite (15 tests) in 0.8 s. Both runs with the new settings agree (142 ms and 264 ms, against 1.2 s to 23 s before). Task 5b is done. Which of the two settings matters is still unknown (they were changed together); only worth testing if the proxy setting ever needs to be dropped from the probe.
 - **Original text:**
 - **Needs:** task 5.
 - **Do:** (a) in `IosKtorProbe`, try the documented Darwin engine session settings (`HttpClient(Darwin) { engine { configureSession { ... } } }`): set `waitsForConnectivity = false` explicitly and check `timeoutIntervalForRequest`. Measure the warm-up attempts over 2 CI runs against today's baseline (1, 3 and 5 attempts; up to 23.3 s of the 60 s bound). (b) Whatever the outcome, make the warm-up fail loudly: if 60 s pass without a good response, `XCTFail` with the attempt timings, instead of carrying on into confusing test failures. (c) If the cause is still unexplained after (a), record it in the PR and here as a known CI limitation of the simulator, with the measured numbers. That is acceptable; do not spend more time on it.
@@ -113,7 +113,8 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **If L17 fails twice:** stop. **[Opus]** diagnoses. If it still fails, ask the owner in plain language whether to add the KMP-NativeCoroutines library (proven in PR #24). It is a new dependency.
 - **Done when:** L17 passes on the Apple CI job.
 
-### 8. Per-sample time and provenance
+### 8. Per-sample time and provenance — done 2026-11-28
+- **Result:** all 5 jobs green on the first run of `fd3714b`: [run 46184658210](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46184658210). `WeatherFeatureData` is replaced by feature, series and sample with shared provenance (`SampleModel.kt`); no public `data class` remains (only the internal `FeatureCacheKey`). O1 tests 1 to 8 are in `SampleModelTest.kt`; test 9 (read one sample's valid time, value and provider id) runs in the desktop consumer, the Android instrumentation test and Swift. Apple suite: 15 tests, 0 failures.
 - **Needs:** tasks 1 and 5.
 - **Do:** on PR #20, replace `WeatherFeatureData` with the approved shape from the O1 design (feature → series → sample with shared provenance). Update the fixtures and all three consumers. Add tests 1–9 from O1 design section 10.
 - **Done when:** all 5 CI jobs pass, and no public `data class` remains in the contract.
