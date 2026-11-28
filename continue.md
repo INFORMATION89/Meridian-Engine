@@ -165,7 +165,9 @@ The detail comes from the approved M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUN
 ### 15. [Opus] Choose the datasets — done 2026-11-28
 - **Result:** `docs/decisions/M0_3_DATASET_ADMISSION.md`. Forecasts: Open-Meteo Single Runs (ECMWF IFS, from 2024-03-14; CC BY 4.0, credit "Weather data by Open-Meteo.com"; a small extract may be committed). Observations: NOAA ISD Mexican stations (current records end August 2025). By owner decision these are **never committed**: they are downloaded by a documented step and pinned by an integrity manifest, and CI tests use synthetic observation fixtures.
 
-### 16. Build the sample dataset
+### 16. Build the sample dataset — done 2026-11-28 (PR pending)
+- **Result:** `datasets/m0_3_mexico_sample/` (README, `manifest.json`, `fetch.py`, offline tests). Issued forecasts: seven 00Z ECMWF IFS HRES single runs (14 to 20 July 2025), three points (Mexico City, Guadalajara, Veracruz), committed with the Open-Meteo credit. Observations: NCEI ISD data service files for the same stations, never committed, pinned by hash in the manifest (`fetch.py build` re-creates them; `verify` checks them offline). Synthetic observation fixture for tests. A CI job verifies the manifest offline.
+- **Notes for later tasks:** the legacy path `www.ncei.noaa.gov/data/global-hourly/access/` now redirects to an AWS bucket that the environment does not allow; the NCEI data service API (`/access/services/data/v1`) on the allowed host is used instead. `single-runs-api.open-meteo.com` had to be added to the environment allowlist (done, with approval). ISD precipitation (`AA1`) appears only on some reports.
 - **Needs:** task 15 and the owner's yes to the dataset's licence.
 - **Do:** build a versioned sample of issued forecasts and observations for Mexico, with provenance and an integrity manifest (file hashes, dataset and schema versions, source and licence, retrieval date, row counts). Keep large or restricted files outside Git; commit only a fixture the licence allows.
 - **Done when:** the manifest verifies offline, the licence and provenance are recorded, and a test fails if any file is changed.

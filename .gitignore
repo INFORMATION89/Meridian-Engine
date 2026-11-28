@@ -37,3 +37,10 @@ xcuserdata/
 *.aab
 *.ipa
 *.hprof
+
+# M0.3 sample dataset: real observations are never committed (no redistribution statement)
+datasets/**/local/
+
+# Python bytecode
+__pycache__/
+*.pyc

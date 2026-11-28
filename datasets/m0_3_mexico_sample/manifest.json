@@ -1,0 +1,349 @@
+{
+  "access_date_utc": "2026-11-28",
+  "dataset": "m0_3_mexico_sample",
+  "dataset_version": "0.1.0",
+  "evaluation_window": {
+    "forecast_hours_per_run": 72,
+    "forecast_runs_utc": [
+      "2025-07-14T00:00:00Z",
+      "2025-07-15T00:00:00Z",
+      "2025-07-16T00:00:00Z",
+      "2025-07-17T00:00:00Z",
+      "2025-07-18T00:00:00Z",
+      "2025-07-19T00:00:00Z",
+      "2025-07-20T00:00:00Z"
+    ],
+    "note": "Rainy season (July). ISD records for these stations end in August 2025.",
+    "observation_end_utc": "2025-07-23T23:59:59Z",
+    "observation_start_utc": "2025-07-14T00:00:00Z"
+  },
+  "files": [
+    {
+      "bytes": 7218,
+      "committed": true,
+      "grid_points": [
+        {
+          "elevation_m": 2223.0,
+          "latitude": 19.437609,
+          "longitude": -99.10715
+        },
+        {
+          "elevation_m": 1528.0,
+          "latitude": 20.49209,
+          "longitude": -103.32327
+        },
+        {
+          "elevation_m": 21.0,
+          "latitude": 19.156414,
+          "longitude": -96.22531
+        }
+      ],
+      "hourly_steps": 72,
+      "model": "ecmwf_ifs",
+      "path": "forecasts/ecmwf_ifs_run_2025-07-14T0000Z.json",
+      "points": 3,
+      "request_url": "https://single-runs-api.open-meteo.com/v1/forecast?latitude=19.436,20.522,19.146&longitude=-99.072,-103.311,-96.187&hourly=temperature_2m,precipitation&models=ecmwf_ifs&run=2025-07-14T00:00&forecast_days=3&timezone=UTC",
+      "role": "issued_forecast",
+      "run_utc": "2025-07-14T00:00:00Z",
+      "sha256": "4b3853c097bd79dbfec2f16a38d9364fdeeb37927e48143c40f34dab3e7115ee",
+      "variables": [
+        "temperature_2m",
+        "precipitation"
+      ]
+    },
+    {
+      "bytes": 7221,
+      "committed": true,
+      "grid_points": [
+        {
+          "elevation_m": 2223.0,
+          "latitude": 19.437609,
+          "longitude": -99.10715
+        },
+        {
+          "elevation_m": 1528.0,
+          "latitude": 20.49209,
+          "longitude": -103.32327
+        },
+        {
+          "elevation_m": 21.0,
+          "latitude": 19.156414,
+          "longitude": -96.22531
+        }
+      ],
+      "hourly_steps": 72,
+      "model": "ecmwf_ifs",
+      "path": "forecasts/ecmwf_ifs_run_2025-07-15T0000Z.json",
+      "points": 3,
+      "request_url": "https://single-runs-api.open-meteo.com/v1/forecast?latitude=19.436,20.522,19.146&longitude=-99.072,-103.311,-96.187&hourly=temperature_2m,precipitation&models=ecmwf_ifs&run=2025-07-15T00:00&forecast_days=3&timezone=UTC",
+      "role": "issued_forecast",
+      "run_utc": "2025-07-15T00:00:00Z",
+      "sha256": "df318a1ed4de8745b43d36eedc827dd122bb87f9770f083c8ff5d95fa80699a2",
+      "variables": [
+        "temperature_2m",
+        "precipitation"
+      ]
+    },
+    {
+      "bytes": 7221,
+      "committed": true,
+      "grid_points": [
+        {
+          "elevation_m": 2223.0,
+          "latitude": 19.437609,
+          "longitude": -99.10715
+        },
+        {
+          "elevation_m": 1528.0,
+          "latitude": 20.49209,
+          "longitude": -103.32327
+        },
+        {
+          "elevation_m": 21.0,
+          "latitude": 19.156414,
+          "longitude": -96.22531
+        }
+      ],
+      "hourly_steps": 72,
+      "model": "ecmwf_ifs",
+      "path": "forecasts/ecmwf_ifs_run_2025-07-16T0000Z.json",
+      "points": 3,
+      "request_url": "https://single-runs-api.open-meteo.com/v1/forecast?latitude=19.436,20.522,19.146&longitude=-99.072,-103.311,-96.187&hourly=temperature_2m,precipitation&models=ecmwf_ifs&run=2025-07-16T00:00&forecast_days=3&timezone=UTC",
+      "role": "issued_forecast",
+      "run_utc": "2025-07-16T00:00:00Z",
+      "sha256": "139cd6012ad0a1df9f247f5631c487e5a496eff5a6dd71cd90d78d5a77306945",
+      "variables": [
+        "temperature_2m",
+        "precipitation"
+      ]
+    },
+    {
+      "bytes": 7220,
+      "committed": true,
+      "grid_points": [
+        {
+          "elevation_m": 2223.0,
+          "latitude": 19.437609,
+          "longitude": -99.10715
+        },
+        {
+          "elevation_m": 1528.0,
+          "latitude": 20.49209,
+          "longitude": -103.32327
+        },
+        {
+          "elevation_m": 21.0,
+          "latitude": 19.156414,
+          "longitude": -96.22531
+        }
+      ],
+      "hourly_steps": 72,
+      "model": "ecmwf_ifs",
+      "path": "forecasts/ecmwf_ifs_run_2025-07-17T0000Z.json",
+      "points": 3,
+      "request_url": "https://single-runs-api.open-meteo.com/v1/forecast?latitude=19.436,20.522,19.146&longitude=-99.072,-103.311,-96.187&hourly=temperature_2m,precipitation&models=ecmwf_ifs&run=2025-07-17T00:00&forecast_days=3&timezone=UTC",
+      "role": "issued_forecast",
+      "run_utc": "2025-07-17T00:00:00Z",
+      "sha256": "4790cb63ad66a3336759754807afaa124f86beda2ce96f8c724ce7057fa8ae5e",
+      "variables": [
+        "temperature_2m",
+        "precipitation"
+      ]
+    },
+    {
+      "bytes": 7220,
+      "committed": true,
+      "grid_points": [
+        {
+          "elevation_m": 2223.0,
+          "latitude": 19.437609,
+          "longitude": -99.10715
+        },
+        {
+          "elevation_m": 1528.0,
+          "latitude": 20.49209,
+          "longitude": -103.32327
+        },
+        {
+          "elevation_m": 21.0,
+          "latitude": 19.156414,
+          "longitude": -96.22531
+        }
+      ],
+      "hourly_steps": 72,
+      "model": "ecmwf_ifs",
+      "path": "forecasts/ecmwf_ifs_run_2025-07-18T0000Z.json",
+      "points": 3,
+      "request_url": "https://single-runs-api.open-meteo.com/v1/forecast?latitude=19.436,20.522,19.146&longitude=-99.072,-103.311,-96.187&hourly=temperature_2m,precipitation&models=ecmwf_ifs&run=2025-07-18T00:00&forecast_days=3&timezone=UTC",
+      "role": "issued_forecast",
+      "run_utc": "2025-07-18T00:00:00Z",
+      "sha256": "878bcfa2941a49c1edae56867773717898a399b4fa77404adfb5cb5b70a6b0fd",
+      "variables": [
+        "temperature_2m",
+        "precipitation"
+      ]
+    },
+    {
+      "bytes": 7220,
+      "committed": true,
+      "grid_points": [
+        {
+          "elevation_m": 2223.0,
+          "latitude": 19.437609,
+          "longitude": -99.10715
+        },
+        {
+          "elevation_m": 1528.0,
+          "latitude": 20.49209,
+          "longitude": -103.32327
+        },
+        {
+          "elevation_m": 21.0,
+          "latitude": 19.156414,
+          "longitude": -96.22531
+        }
+      ],
+      "hourly_steps": 72,
+      "model": "ecmwf_ifs",
+      "path": "forecasts/ecmwf_ifs_run_2025-07-19T0000Z.json",
+      "points": 3,
+      "request_url": "https://single-runs-api.open-meteo.com/v1/forecast?latitude=19.436,20.522,19.146&longitude=-99.072,-103.311,-96.187&hourly=temperature_2m,precipitation&models=ecmwf_ifs&run=2025-07-19T00:00&forecast_days=3&timezone=UTC",
+      "role": "issued_forecast",
+      "run_utc": "2025-07-19T00:00:00Z",
+      "sha256": "b642260236d7d2e0628111e8decc1f4da92c3d8d51a2717c7b18d722262e8f3c",
+      "variables": [
+        "temperature_2m",
+        "precipitation"
+      ]
+    },
+    {
+      "bytes": 7219,
+      "committed": true,
+      "grid_points": [
+        {
+          "elevation_m": 2223.0,
+          "latitude": 19.437609,
+          "longitude": -99.10715
+        },
+        {
+          "elevation_m": 1528.0,
+          "latitude": 20.49209,
+          "longitude": -103.32327
+        },
+        {
+          "elevation_m": 21.0,
+          "latitude": 19.156414,
+          "longitude": -96.22531
+        }
+      ],
+      "hourly_steps": 72,
+      "model": "ecmwf_ifs",
+      "path": "forecasts/ecmwf_ifs_run_2025-07-20T0000Z.json",
+      "points": 3,
+      "request_url": "https://single-runs-api.open-meteo.com/v1/forecast?latitude=19.436,20.522,19.146&longitude=-99.072,-103.311,-96.187&hourly=temperature_2m,precipitation&models=ecmwf_ifs&run=2025-07-20T00:00&forecast_days=3&timezone=UTC",
+      "role": "issued_forecast",
+      "run_utc": "2025-07-20T00:00:00Z",
+      "sha256": "ddb1e456529a9d101162c14cd3f1c779573118cedd2202836a2fecdd86e3617d",
+      "variables": [
+        "temperature_2m",
+        "precipitation"
+      ]
+    },
+    {
+      "bytes": 221796,
+      "committed": false,
+      "note": "Not committed: no redistribution statement was found. Re-create it with `fetch.py build`.",
+      "path": "local/observations/ncei_global_hourly_766133-99999_20250714_20250723.csv",
+      "request_url": "https://www.ncei.noaa.gov/access/services/data/v1?dataset=global-hourly&stations=76613399999&startDate=2025-07-14T00:00:00&endDate=2025-07-23T23:59:59&format=csv&includeStationName=true&units=metric",
+      "role": "observation",
+      "rows": 282,
+      "sha256": "7276a39e7eb580f9e99f3cc7213a8c6b69ac4facfc584944bdfc0260f91b3f87",
+      "station_id": "766133-99999"
+    },
+    {
+      "bytes": 258829,
+      "committed": false,
+      "note": "Not committed: no redistribution statement was found. Re-create it with `fetch.py build`.",
+      "path": "local/observations/ncei_global_hourly_766793-99999_20250714_20250723.csv",
+      "request_url": "https://www.ncei.noaa.gov/access/services/data/v1?dataset=global-hourly&stations=76679399999&startDate=2025-07-14T00:00:00&endDate=2025-07-23T23:59:59&format=csv&includeStationName=true&units=metric",
+      "role": "observation",
+      "rows": 327,
+      "sha256": "4b55df51f7086652e2e605c951d96cb639ba450ea3ef1206045b0096fc17f7e0",
+      "station_id": "766793-99999"
+    },
+    {
+      "bytes": 134889,
+      "committed": false,
+      "note": "Not committed: no redistribution statement was found. Re-create it with `fetch.py build`.",
+      "path": "local/observations/ncei_global_hourly_766913-99999_20250714_20250723.csv",
+      "request_url": "https://www.ncei.noaa.gov/access/services/data/v1?dataset=global-hourly&stations=76691399999&startDate=2025-07-14T00:00:00&endDate=2025-07-23T23:59:59&format=csv&includeStationName=true&units=metric",
+      "role": "observation",
+      "rows": 180,
+      "sha256": "6aaeca8cbeb903d13f0482d9524cc1ec84d9180735378a32c5e30eb1b00ecd95",
+      "station_id": "766913-99999"
+    },
+    {
+      "bytes": 3594,
+      "committed": true,
+      "note": "Generated by fetch.py (synthetic_bytes); contains no real data.",
+      "path": "synthetic_observations/synthetic_station.csv",
+      "role": "synthetic_test_fixture",
+      "rows": 72,
+      "sha256": "9504afd677e74fa2c5c9cd17072f181871f5eb5bdc8c37c9fd592006b8fafe61",
+      "synthetic": true
+    }
+  ],
+  "forecast_source": {
+    "api": "Single Runs API",
+    "credit": "Weather data by Open-Meteo.com",
+    "credit_url": "https://open-meteo.com/",
+    "issued_forecast": true,
+    "licence": "CC BY 4.0",
+    "licence_url": "https://open-meteo.com/en/licence",
+    "model": "ecmwf_ifs",
+    "operator": "Open-Meteo",
+    "terms_url": "https://open-meteo.com/en/terms"
+  },
+  "generated_by": "datasets/m0_3_mexico_sample/fetch.py build",
+  "known_limits": [
+    "Observations from only three stations; Veracruz has fewer hourly reports than the other two.",
+    "ISD precipitation (AA1) is reported only on some observations, so absent precipitation is not zero.",
+    "One 00Z run per day; one model (ECMWF IFS HRES) accessed through Open-Meteo.",
+    "The NCEI data service can revise records; a changed hash means the data was revised."
+  ],
+  "observation_source": {
+    "citation": "NOAA National Centers for Environmental Information (2001): Global Surface Hourly [Mexican stations 766793, 766133, 766913, 2025-07-14 to 2025-07-23]. NOAA National Centers for Environmental Information. [accessed 2026-11-28]",
+    "operator": "NOAA National Centers for Environmental Information",
+    "product": "Integrated Surface Database (Global Hourly)",
+    "product_url": "https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database",
+    "redistribution": "No explicit statement found; observations are never committed to Git."
+  },
+  "region": "Mexico",
+  "schema_version": 1,
+  "stations": [
+    {
+      "elevation_m": 2229.9,
+      "latitude": 19.436,
+      "longitude": -99.072,
+      "station_id": "766793-99999",
+      "usaf": "766793",
+      "wban": "99999"
+    },
+    {
+      "elevation_m": 1528.9,
+      "latitude": 20.522,
+      "longitude": -103.311,
+      "station_id": "766133-99999",
+      "usaf": "766133",
+      "wban": "99999"
+    },
+    {
+      "elevation_m": 27.4,
+      "latitude": 19.146,
+      "longitude": -96.187,
+      "station_id": "766913-99999",
+      "usaf": "766913",
+      "wban": "99999"
+    }
+  ]
+}
