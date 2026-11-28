@@ -139,7 +139,8 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **Do:** review PR #20's whole diff for correctness, hidden assumptions, missing boundary tests, privacy (no coordinates or secrets in problems or logs) and compatibility. Post findings as one PR review.
 - **Done when:** the review is posted.
 
-### 12. Fix the review findings
+### 12. Fix the review findings — done 2026-11-28
+- **Result:** all 5 jobs and the `changes` job green on `acb5d09`: [run 46199345067](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46199345067). Fixes: cancellation rule (a `CancellationException` from a source or store is rethrown only when the request itself was cancelled), `MeridianSwift.fetch` catches `Throwable`, `timeoutMillis` wording. L7 and L8 now cancel the caller for real (agreed with Opus). The per-target table is in the PR #20 description.
 - **Needs:** task 11.
 - **Do:** on PR #20, fix or answer every finding from task 11. Run the full CI and add the per-target results table that `AGENTS.md` requires to the PR description.
 - **Done when:** every finding is fixed or answered, and CI is fully green.
