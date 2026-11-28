@@ -1,10 +1,9 @@
 # M0.2 design: sample-level time and provenance (O1)
 
 **Status:** design proposal for owner review. Not an approved public API.  
-**Task:** O1 in `AI_IMPLEMENTATION_PLAN.md` section 13.  
 **Date:** 2026-11-28  
 **Inputs:** `PLAN.md` sections 7, 8 and 10; `docs/specs/M0_2_PUBLIC_API_STORAGE.md` sections 3–5 (as on PR #20's branch); `AI_IMPLEMENTATION_PLAN.md` section 6; `docs/research/WEATHER_DATA_MODEL.md` (research context only); the PR #20 prototype `WeatherContractSpike.kt` at `ffae2e6`.  
-**Implemented by:** S2, after owner approval. Lifecycle, cancellation and freshness rules are in the companion O2 design (`docs/design/M0_2_LIFECYCLE_CANCELLATION.md`).
+**Implemented by:** `continue.md` task 8, after owner approval. Lifecycle, cancellation and freshness rules are in the companion O2 design (`docs/design/M0_2_LIFECYCLE_CANCELLATION.md`).
 
 ## 1. Problem
 
@@ -30,7 +29,7 @@ The spec (section 3, "Temporal series and per-value provenance") already require
 
 ## 3. Proposed types (Kotlin sketch)
 
-Names describe responsibilities. Final names are an owner decision (O3). Constructors are `internal` unless stated. Types are plain `class`, not `data class` (section 8). Equality is by value, written explicitly.
+Names describe responsibilities. Final names are an owner decision (`continue.md` task 10). Constructors are `internal` unless stated. Types are plain `class`, not `data class` (section 8). Equality is by value, written explicitly.
 
 ```kotlin
 // ---- Feature result -------------------------------------------------------
@@ -367,7 +366,7 @@ Option A gives option C's compactness in memory without making consumers resolve
 | A public `Uncertainty` placeholder now | A promise without semantics. It can be added compatibly later (section 3.5) |
 | `Instant`/`LocalDate` from kotlinx-datetime in the public API | Ties the public compatibility promise to a pre-1.0 dependency (section 6) |
 
-## 10. What S2 must prove (input for the S2 prompt)
+## 10. Tests for `continue.md` task 8
 
 Deterministic contract tests, one per behaviour:
 
