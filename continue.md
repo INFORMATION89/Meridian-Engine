@@ -137,3 +137,10 @@ The detail comes from the draft M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUNDAT
 21. Run one offline baseline evaluation and report the metrics, sample counts, exclusions, coverage and uncertainty.
 22. **[Opus]** Reproduce task 21's report independently from its documented inputs.
 23. **Owner:** approve M0.3 from a plain-language summary. Then M1's first provider can be planned.
+
+## Product goal after M0.3 (owner, 2026-11-28)
+
+- Ship a **command-line tool (CLI)** with **Open-Meteo** working as the first weather source.
+- Add a **second free source** early (AccuWeather or another free one), because blending can only be tested with at least two real sources.
+- Before either source is used, check its licence, terms and free-tier limits, and explain them to the owner in plain language for a yes or no.
+- The full task list for this (M1 onward) is written here once M0.3 is approved.
