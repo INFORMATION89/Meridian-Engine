@@ -3,6 +3,28 @@ import MeridianShared
 @testable import MeridianSwiftConsumer
 
 final class ProbeUseTests: XCTestCase {
+
+    private static var fixtureWarmedUp = false
+
+    /// CI evidence (run 46088942543): the first Darwin requests in a fresh simulator
+    /// test process intermittently stalled until their timeouts even though the fixture
+    /// server had answered. Wait once, with a bound, for a known-good fixture request so
+    /// that real assertions measure engine behaviour rather than network start-up.
+    /// This does not change or relax any assertion.
+    override func setUp() async throws {
+        guard !Self.fixtureWarmedUp else { return }
+        let deadline = Date().addingTimeInterval(60)
+        while Date() < deadline {
+            if let body = try? await IosKtorProbe.shared.fetchFixture(
+                url: "http://127.0.0.1:8765/probe.json",
+                timeoutMillis: 3_000
+            ), body.contains("local-fixture") {
+                break
+            }
+        }
+        Self.fixtureWarmedUp = true
+    }
+
     func testSwiftCanCallSharedKotlinFramework() {
         XCTAssertEqual(ProbeUse.run(), "meridian:13")
         XCTAssertEqual(MeridianProbe().version, "0.1.0")
