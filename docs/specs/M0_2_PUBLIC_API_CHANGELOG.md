@@ -14,7 +14,7 @@
 
 - `FeatureOutcome.Unavailable` and `FeatureOutcome.Failed` hold a list of `problems`; `problem` returns the first. Every storage problem during a request is now reported next to the source outcome.
 - New `WeatherProblemCode` values: `CACHE_EXPIRED`, `TIMEOUT`, `SOURCE_RESPONSE_INVALID`, `INTERNAL_ERROR`. An unexpected exception from a source is now `INTERNAL_ERROR` (it was `TRANSPORT_FAILURE`) and carries no message.
-- `WeatherRequest` gains an optional `timeoutMillis` (per-source-call budget).
+- `WeatherRequest` gains an optional `timeoutMillis`: a deadline for each source call that can only shorten the 15 s default.
 - `EngineClosedException` is new; `fetch` declares it with `@Throws` so Swift receives an error.
 
 ## Freshness and storage (task 4)

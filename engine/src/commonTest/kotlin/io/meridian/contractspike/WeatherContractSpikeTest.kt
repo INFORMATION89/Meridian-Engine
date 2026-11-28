@@ -7,7 +7,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -210,19 +212,24 @@ class WeatherContractSpikeTest {
 
     @Test
     fun cancellationIsNotConvertedIntoFeatureFailure() = runBlocking {
+        // L7: cancelling the caller while a source call runs propagates as a cancellation.
+        val started = CompletableDeferred<Unit>()
         val engine = WeatherContractEngine(
             source = object : WeatherSource {
                 override suspend fun fetchFeature(request: WeatherRequest, feature: WeatherFeature): FeatureOutcome {
-                    throw CancellationException("cancelled by caller")
+                    started.complete(Unit)
+                    awaitCancellation()
                 }
             },
-            clock = object : WeatherClock {
-                override fun nowEpochMillis(): Long = 1_500
-            },
+            clock = fixedClock(1_500),
         )
-        assertFailsWith<CancellationException> {
-            engine.fetch(WeatherContractDemo.sampleRequest())
-        }
+        val caller = async { engine.fetch(currentRequest()) }
+        started.await()
+
+        caller.cancel()
+
+        assertFailsWith<CancellationException> { caller.await() }
+        assertTrue(caller.isCancelled)
         Unit
     }
 
@@ -711,10 +718,13 @@ class WeatherContractSpikeTest {
 
     @Test
     fun cancellationDuringCacheReadPropagatesUnchanged() = runBlocking {
-        val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
+        // L8: cancelling the caller during a cache read propagates; the source never runs.
+        val started = CompletableDeferred<Unit>()
         val store = object : WeatherStore {
-            override suspend fun read(key: FeatureCacheKey): FeatureData? =
-                throw CancellationException("cancelled during cache read")
+            override suspend fun read(key: FeatureCacheKey): FeatureData? {
+                started.complete(Unit)
+                awaitCancellation()
+            }
 
             override suspend fun write(key: FeatureCacheKey, data: FeatureData) = Unit
             override suspend fun clear() = Unit
@@ -729,20 +739,25 @@ class WeatherContractSpikeTest {
             clock = fixedClock(1_500),
             store = store,
         )
+        val caller = async { engine.fetch(currentRequest()) }
+        started.await()
 
-        assertFailsWith<CancellationException> { engine.fetch(request) }
+        caller.cancel()
+
+        assertFailsWith<CancellationException> { caller.await() }
         Unit
     }
 
     @Test
     fun cancellationDuringCacheWritePropagatesUnchanged() = runBlocking {
-        val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
-            .copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
+        // L8: cancelling the caller during a cache write propagates.
+        val started = CompletableDeferred<Unit>()
         val store = object : WeatherStore {
             override suspend fun read(key: FeatureCacheKey): FeatureData? = null
 
             override suspend fun write(key: FeatureCacheKey, data: FeatureData) {
-                throw CancellationException("cancelled during cache write")
+                started.complete(Unit)
+                awaitCancellation()
             }
 
             override suspend fun clear() = Unit
@@ -763,8 +778,12 @@ class WeatherContractSpikeTest {
             clock = fixedClock(1_500),
             store = store,
         )
+        val caller = async { engine.fetch(currentRequest()) }
+        started.await()
 
-        assertFailsWith<CancellationException> { engine.fetch(request) }
+        caller.cancel()
+
+        assertFailsWith<CancellationException> { caller.await() }
         Unit
     }
 
@@ -839,6 +858,90 @@ class WeatherContractSpikeTest {
     private fun currentRequest(): WeatherRequest =
         WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
             .copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
+
+    @Test
+    fun aSourceThatTimesOutOnItsOwnFailsOnlyThatFeature() = runBlocking {
+        // A TimeoutCancellationException is a CancellationException; it must not cancel the request.
+        val engine = WeatherContractEngine(
+            source = object : WeatherSource {
+                override suspend fun fetchFeature(request: WeatherRequest, feature: WeatherFeature): FeatureOutcome {
+                    if (feature == WeatherFeature.CURRENT_CONDITIONS) {
+                        withTimeout(10) { awaitCancellation() }
+                    }
+                    return FeatureOutcome.Unavailable(WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE))
+                }
+            },
+            clock = fixedClock(1_500),
+        )
+
+        val outcomes = engine.fetch(WeatherContractDemo.sampleRequest()).outcomes
+
+        val timedOut = assertIs<FeatureOutcome.Failed>(outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS))
+        assertEquals(WeatherProblemCode.TIMEOUT, timedOut.problem.code)
+        assertIs<FeatureOutcome.Unavailable>(outcomes.getValue(WeatherFeature.HOURLY_FORECAST))
+        // The caller stays active: the timeout was a failure of one source call, not a cancellation.
+        assertTrue(isActive)
+    }
+
+    @Test
+    fun aPlainCancellationExceptionFromASourceIsAnInternalError() = runBlocking {
+        val engine = WeatherContractEngine(
+            source = object : WeatherSource {
+                override suspend fun fetchFeature(request: WeatherRequest, feature: WeatherFeature): FeatureOutcome {
+                    if (feature == WeatherFeature.CURRENT_CONDITIONS) {
+                        throw CancellationException("token=secret-value")
+                    }
+                    return FeatureOutcome.Unavailable(WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE))
+                }
+            },
+            clock = fixedClock(1_500),
+        )
+
+        val outcomes = engine.fetch(WeatherContractDemo.sampleRequest()).outcomes
+
+        val failed = assertIs<FeatureOutcome.Failed>(outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS))
+        assertEquals(WeatherProblemCode.INTERNAL_ERROR, failed.problem.code)
+        assertEquals(null, failed.problem.detail)
+        assertIs<FeatureOutcome.Unavailable>(outcomes.getValue(WeatherFeature.HOURLY_FORECAST))
+        assertTrue(isActive)
+    }
+
+    @Test
+    fun aCancellationExceptionFromTheStoreIsAStorageFailureNotACancellation() = runBlocking {
+        fun engineWith(store: WeatherStore) = WeatherContractEngine(
+            source = object : WeatherSource {
+                override suspend fun fetchFeature(request: WeatherRequest, feature: WeatherFeature): FeatureOutcome =
+                    FeatureOutcome.Available(cachedCurrent(fetchedAt = 1_500, expiresAt = 3_000, sourceId = "fixture-network"))
+            },
+            clock = fixedClock(1_500),
+            store = store,
+        )
+        val failingRead = object : WeatherStore {
+            override suspend fun read(key: FeatureCacheKey): FeatureData? = throw CancellationException("store read")
+            override suspend fun write(key: FeatureCacheKey, data: FeatureData) = Unit
+            override suspend fun clear() = Unit
+        }
+        val failingWrite = object : WeatherStore {
+            override suspend fun read(key: FeatureCacheKey): FeatureData? = null
+            override suspend fun write(key: FeatureCacheKey, data: FeatureData) {
+                throw CancellationException("store write")
+            }
+            override suspend fun clear() = Unit
+        }
+
+        val read = engineWith(failingRead).fetch(currentRequest()).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
+        val write = engineWith(failingWrite).fetch(currentRequest()).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
+
+        assertEquals(
+            listOf(WeatherProblemCode.STORAGE_READ_FAILED),
+            assertIs<FeatureOutcome.Partial>(read).problems.map { it.code },
+        )
+        assertEquals(
+            listOf(WeatherProblemCode.STORAGE_WRITE_FAILED),
+            assertIs<FeatureOutcome.Partial>(write).problems.map { it.code },
+        )
+        assertTrue(isActive)
+    }
 
     @Test
     fun closeTwiceDoesNotThrow() {

@@ -23,6 +23,8 @@ Open the PR with .github/pull_request_template.md, push in 1-3 commits, and fini
 
 Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, and every PR fills in the `## Model` section.
 
+**Guardrail:** do not push to a pull request while a platform CI run is in progress, unless the push fixes that run. Every push to PR #20, even a documentation-only one, starts a full run and cancels the one in progress, because GitHub checks the markdown-only path filter against the whole pull request. Plan changes, then push code and docs together in one push.
+
 ## Where things stand
 
 - `main` has the M0.1 platform proof only.
@@ -125,12 +127,14 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **Do:** on PR #20, update `docs/specs/M0_2_PUBLIC_API_STORAGE.md` and `docs/recommendations/M0_2_PUBLIC_API_STORAGE_PROPOSAL.md` to the approved designs, including the public type sketch. Update `PLAN.md` section 16. Documentation only.
 - **Done when:** the spec, proposal and code describe the same types and behaviour.
 
-### 10. [Opus] Decision register
+### 10. [Opus] Decision register — done 2026-11-28
+- **Result:** merged as [PR #37](https://github.com/INFORMATION89/Meridian-Engine/pull/37): `docs/decisions/M0_2_DECISION_REGISTER.md`. The owner chose 30 days of forecast, observation and learning history.
 - **Needs:** task 9.
 - **Do:** on a new branch from `main`, write `docs/decisions/M0_2_DECISION_REGISTER.md`. It covers the six M0.2 decisions (spec section 8): request/result shape, error and partial-result boundary, cache/history categories and retention defaults (one per category, no single global value), pre-1.0 API versioning, persistence-schema versioning, and the Swift facade. Decide each technical item and record the reason; mark the ones already settled by tasks 1 and 7. Bring the owner only the product items (how long each kind of data is kept on the device), in plain language with pros, cons and a recommendation.
 - **Done when:** the register is merged with the owner's answers to the product items.
 
-### 11. [Opus] Final review of PR #20
+### 11. [Opus] Final review of PR #20 — done 2026-11-28
+- **Result:** the review is posted on [PR #20](https://github.com/INFORMATION89/Meridian-Engine/pull/20) (at `f49833b`). Task 12 fixes its findings.
 - **Needs:** tasks 2–10.
 - **Do:** review PR #20's whole diff for correctness, hidden assumptions, missing boundary tests, privacy (no coordinates or secrets in problems or logs) and compatibility. Post findings as one PR review.
 - **Done when:** the review is posted.

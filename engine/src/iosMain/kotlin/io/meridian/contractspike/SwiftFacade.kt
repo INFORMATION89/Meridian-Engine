@@ -48,7 +48,9 @@ object MeridianSwift {
                 result = engine.fetch(request)
             } catch (cancelled: CancellationException) {
                 // Neither result nor failure: reported as cancelled below.
-            } catch (error: Exception) {
+            } catch (error: Throwable) {
+                // Every other failure, including an Error, is reported, so exactly one
+                // callback always fires.
                 failure = error
             }
             // The callbacks run outside the try, so an exception they throw can never

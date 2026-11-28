@@ -102,9 +102,9 @@ Further rules:
 
 **Timeouts**
 
-- Each source call gets a deadline from internal configuration, with a fixed default in M0.2. A request may carry an optional `timeoutMillis` budget for the whole batch. Each feature's effective deadline is whichever ends first.
+- Each source call gets a deadline from internal configuration, with a fixed default in M0.2. A request may carry an optional `timeoutMillis` deadline for each source call; it can only shorten the default, never extend it, so the effective deadline of a source call is whichever is shorter (as built: per source call, capped at the 15 s default; there is no budget for the whole batch).
 - Deadlines use a monotonic time source (coroutine `withTimeoutOrNull`), never the wall clock (R4).
-- A timeout becomes the feature outcome `Failed(TIMEOUT)`. It must never escape as cancellation. `withTimeout` throws `TimeoutCancellationException`, which kotlinx.coroutines defines as a subclass of `CancellationException`. The engine's existing `catch (CancellationException) { throw }` would therefore rethrow a timeout and cancel the whole request. Use `withTimeoutOrNull`, or catch `TimeoutCancellationException` before the general cancellation catch. A test must show that a source timeout leaves the other features unaffected.
+- A timeout becomes the feature outcome `Failed(TIMEOUT)`. It must never escape as cancellation. `withTimeout` throws `TimeoutCancellationException`, which kotlinx.coroutines defines as a subclass of `CancellationException`. The engine's existing `catch (CancellationException) { throw }` would therefore rethrow a timeout and cancel the whole request. Use `withTimeoutOrNull`, or catch `TimeoutCancellationException` before the general cancellation catch. A test must show that a source timeout leaves the other features unaffected. As built, a `CancellationException` from a source or store is rethrown only when the request itself was cancelled; otherwise a `TimeoutCancellationException` from the source becomes `Failed(TIMEOUT)`, any other source `CancellationException` becomes `Failed(INTERNAL_ERROR)`, and a store one becomes `STORAGE_READ_FAILED` or `STORAGE_WRITE_FAILED`.
 
 **Problem codes** (feature-level unless marked; the prototype codes are kept and the new ones are marked "new")
 

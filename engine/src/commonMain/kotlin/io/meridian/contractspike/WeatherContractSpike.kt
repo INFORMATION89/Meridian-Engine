@@ -7,6 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -79,7 +80,10 @@ class WeatherRequest(
     val features: Set<WeatherFeature>,
     val cachePolicy: CachePolicy = CachePolicy.NETWORK_ONLY,
     val maxStaleAgeMillis: Long = 0,
-    /** Optional budget for each source call of this request; null uses the engine default. */
+    /**
+     * Optional deadline in milliseconds for each source call of this request. It can only
+     * shorten the engine's default of 15 s, never extend it; null uses the default.
+     */
     val timeoutMillis: Long? = null,
 ) : ValueObject() {
     init {
@@ -381,7 +385,10 @@ class WeatherContractEngine private constructor(
                     cached = cacheEntry
                 }
             } catch (cancelled: CancellationException) {
-                throw cancelled
+                // Only cancelling this request is a cancellation. A CancellationException the
+                // store throws on its own is a storage failure.
+                if (!currentCoroutineContext().isActive) throw cancelled
+                storageProblems += WeatherProblem(WeatherProblemCode.STORAGE_READ_FAILED)
             } catch (failure: Exception) {
                 storageProblems += WeatherProblem(WeatherProblemCode.STORAGE_READ_FAILED)
             }
@@ -410,7 +417,15 @@ class WeatherContractEngine private constructor(
                 validateSourceOutcome(feature, raw)
             }
         } catch (cancelled: CancellationException) {
-            throw cancelled
+            // Only cancelling this request is a cancellation. A source that times out on its own
+            // (TimeoutCancellationException) fails that feature with TIMEOUT; any other
+            // CancellationException from a source is a bug in the source.
+            if (!currentCoroutineContext().isActive) throw cancelled
+            if (cancelled is TimeoutCancellationException) {
+                FeatureOutcome.Failed(WeatherProblem(WeatherProblemCode.TIMEOUT))
+            } else {
+                FeatureOutcome.Failed(WeatherProblem(WeatherProblemCode.INTERNAL_ERROR))
+            }
         } catch (failure: TransportException) {
             FeatureOutcome.Failed(WeatherProblem(WeatherProblemCode.TRANSPORT_FAILURE))
         } catch (failure: SourceResponseInvalidException) {
@@ -428,7 +443,8 @@ class WeatherContractEngine private constructor(
             try {
                 store.write(key, sourceOutcome.data)
             } catch (cancelled: CancellationException) {
-                throw cancelled
+                if (!currentCoroutineContext().isActive) throw cancelled
+                storageProblems += WeatherProblem(WeatherProblemCode.STORAGE_WRITE_FAILED)
             } catch (failure: Exception) {
                 storageProblems += WeatherProblem(WeatherProblemCode.STORAGE_WRITE_FAILED)
             }
