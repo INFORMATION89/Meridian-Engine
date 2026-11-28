@@ -120,7 +120,7 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **Done when:** all 5 CI jobs pass, and no public `data class` remains in the contract.
 
 ### 9. Update the spec to match what was built — done 2026-11-28
-- **Result:** `docs/specs/M0_2_PUBLIC_API_STORAGE.md`, `docs/recommendations/M0_2_PUBLIC_API_STORAGE_PROPOSAL.md` and `PLAN.md` section 16 now describe the built result model, freshness states, lifecycle, errors, `StorageOption`, the Java and Swift cancellation facades and the evidence runs. Not done yet: a changelog of the public API changes (CACHE_EXPIRED, StorageOption, lists of problems, EngineClosedException, AutoCloseable engine, timeoutMillis, the new problem codes, the internal constructors, the new result model); the Opus session said it will list them for the decision register in task 10.
+- **Result:** `docs/specs/M0_2_PUBLIC_API_STORAGE.md`, `docs/recommendations/M0_2_PUBLIC_API_STORAGE_PROPOSAL.md` and `PLAN.md` section 16 now describe the built result model, freshness states, lifecycle, errors, `StorageOption`, the Java and Swift cancellation facades and the evidence runs. The public API changelog is `docs/specs/M0_2_PUBLIC_API_CHANGELOG.md` (it includes the CI `changes` job).
 - **Needs:** task 8.
 - **Do:** on PR #20, update `docs/specs/M0_2_PUBLIC_API_STORAGE.md` and `docs/recommendations/M0_2_PUBLIC_API_STORAGE_PROPOSAL.md` to the approved designs, including the public type sketch. Update `PLAN.md` section 16. Documentation only.
 - **Done when:** the spec, proposal and code describe the same types and behaviour.
