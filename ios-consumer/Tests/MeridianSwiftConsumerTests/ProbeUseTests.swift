@@ -4,7 +4,9 @@ import MeridianShared
 
 final class ProbeUseTests: XCTestCase {
 
-    private static var fixtureWarmedUp = false
+    // XCTest runs this class's tests one at a time, so this flag is never accessed
+    // concurrently. Swift 6 needs that stated explicitly.
+    nonisolated(unsafe) private static var fixtureWarmedUp = false
 
     /// CI evidence (run 46088942543): the first Darwin requests in a fresh simulator
     /// test process intermittently stalled until their timeouts even though the fixture
@@ -13,13 +15,22 @@ final class ProbeUseTests: XCTestCase {
     /// This does not change or relax any assertion.
     override func setUp() async throws {
         guard !Self.fixtureWarmedUp else { return }
-        let deadline = Date().addingTimeInterval(60)
+        let start = Date()
+        let deadline = start.addingTimeInterval(60)
+        var attempt = 0
         while Date() < deadline {
-            if let body = try? await IosKtorProbe.shared.fetchFixture(
-                url: "http://127.0.0.1:8765/probe.json",
-                timeoutMillis: 3_000
-            ), body.contains("local-fixture") {
+            attempt += 1
+            let attemptStart = Date()
+            do {
+                // Timing evidence for the first-request stall: client construction vs request.
+                let timing = try await IosKtorProbe.shared.timedFetchFixture(
+                    url: "http://127.0.0.1:8765/probe.json",
+                    timeoutMillis: 3_000
+                )
+                print("warm-up attempt \(attempt) ok after \(Int(Date().timeIntervalSince(attemptStart) * 1000))ms (\(timing)); total \(Int(Date().timeIntervalSince(start) * 1000))ms")
                 break
+            } catch {
+                print("warm-up attempt \(attempt) failed after \(Int(Date().timeIntervalSince(attemptStart) * 1000))ms: \(error)")
             }
         }
         Self.fixtureWarmedUp = true

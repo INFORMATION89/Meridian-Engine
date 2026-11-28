@@ -52,7 +52,10 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - Two tests took far longer than their 5 s `withTimeout` budgets. That suggests the Darwin request or `client.close()` does not end promptly after a timeout. This is a second suspect; it is not yet proven.
 - Commit `ffae2e6` (already on the branch, never run in CI) adds a bounded 60 s warm-up in `setUp()` and switches `partial.json` to `127.0.0.1`.
 
-**Update (2026-11-28):** on `main`, changing the Swift probe URLs from `localhost` to `127.0.0.1` turned the Apple job green (run 46158043170, all 5 jobs; PR #34). That is strong evidence that `localhost` resolving to `::1` was the root cause. After the merge in step 1, PR #20's test file will match. Keep the diagnostics in step 2 anyway, so any remaining failure explains itself.
+**Update (2026-11-28), from fixing the same tests on `main` (PRs #34 and #35):**
+- There were two causes. (1) `localhost` resolved to `::1`, which the IPv4-only fixture server refuses; switching to `127.0.0.1` fixed that (run 46158043170 was green). (2) Even with IPv4, the first Darwin request in a fresh simulator test process sometimes stalls past its timeout while later ones pass (run 46159079112). `main` now has the bounded one-time warm-up for this.
+- PR #20's warm-up (`ffae2e6`) **does not compile**. The package uses Swift 6, which rejects `private static var fixtureWarmedUp`. `main` fixes it with `nonisolated(unsafe)` (PR #35). When you merge `main` in step 1, keep main's version of that line.
+- Keep the diagnostics in step 2 anyway, so any remaining failure explains itself.
 
 **Steps:**
 1. **Merge.** `git fetch origin main docs/m0-2-api-storage-proposal && git checkout docs/m0-2-api-storage-proposal && git merge origin/main`. The only conflict is the `PLAN.md` section 16 status list: take main's side of that hunk completely (PR #20's old bullets there are out of date). Check that `grep -rn '<<<<<<<\|>>>>>>>' .` finds nothing.
