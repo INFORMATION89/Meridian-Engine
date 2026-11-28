@@ -8,6 +8,7 @@ This file is the task list. Do the tasks in order unless a task says it can run 
 
 - **Sonnet** does every task unless it is marked **[Opus]**.
 - **[Opus]** tasks need Opus. If Opus is unavailable, Sonnet may do it and the PR title says "Opus review pending".
+- Implementing an approved design is Sonnet work, even when it touches cancellation or concurrency; escalate only for changes beyond the approved design.
 - A Sonnet task switches to Opus if it turns out to change a public type, cancellation or concurrency rules, or storage atomicity, or if a failure survives two diagnoses. Say so in the PR.
 - **Owner** tasks are product decisions only you make. The owner doesn't code: the agent makes every technical decision itself and records why. It asks the owner only big product, privacy, legal or cost questions, in plain language with pros, cons and a recommendation. No agent merges or adds a new dependency without the owner's OK.
 
@@ -22,10 +23,12 @@ Open the PR with .github/pull_request_template.md, push in 1-3 commits, and fini
 
 Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, and every PR fills in the `## Model` section.
 
+**Guardrail:** do not push to a pull request while a platform CI run is in progress, unless the push fixes that run. Every push to PR #20, even a documentation-only one, starts a full run and cancels the one in progress, because GitHub checks the markdown-only path filter against the whole pull request. Plan changes, then push code and docs together in one push.
+
 ## Where things stand
 
 - `main` has the M0.1 platform proof only.
-- **PR #20** holds all M0.2 code (`engine/.../contractspike/WeatherContractSpike.kt` and tests). It has a merge conflict in `PLAN.md`, so CI has not run on its latest fix (`ffae2e6`).
+- **PR #20** holds all M0.2 code (`engine/.../contractspike/WeatherContractSpike.kt` and tests). It is up to date with `main` and green as of `161bcd6`; task 4 is in progress on it.
 - **PR #20 is the only open PR.** Everything else was merged or closed on 2026-11-28.
 - The two M0.2 designs are approved: `docs/design/M0_2_SAMPLE_PROVENANCE.md` (O1) and `docs/design/M0_2_LIFECYCLE_CANCELLATION.md` (O2). Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on.
 - The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`.
@@ -37,7 +40,9 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 ### 1. Decide the two designs — done 2026-11-28
 - Recorded in O1 design section 11 and O2 design section 8.
 
-### 2. Get PR #20 building again
+### 2. Get PR #20 building again — done 2026-11-28
+- **Result:** all 5 jobs green on `161bcd6`: [run 46175663626](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46175663626). Root cause: `localhost` resolving to `::1` (the fixture server is IPv4-only), plus a first-request delay of 2.5 s or more in a fresh simulator process (the warm-up needed 3 attempts, 9.7 s), absorbed by the bounded warm-up. The reason for the delay is not explained.
+- The notes below are kept as history.
 - **Needs:** PR #34 merged first (it changes `PLAN.md` again; merging `main` before it means resolving twice).
 - **Done when:** one fully green 5-job CI run on PR #20's head, and the PR description follows the template and gives the root cause with the run link.
 
@@ -73,53 +78,69 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
    - Run CI again after one fix.
 7. **Stop rules:** never skip, disable or weaken a test, and never raise a timeout just to get green. After two failed diagnoses (two red Apple runs after step 4), stop and hand the task to **[Opus]** with both runs' evidence. If a fix would change public M0.2 types, cancellation semantics or storage behaviour, stop and hand it to Opus.
 
-### 3. Dependency diagram
-- **Do:** on a new branch from `main`, write `docs/evidence/M0.2-dependency-report/DIAGRAM.md` from the files already in that folder. Show that the engine depends on no Solstice code, UI framework, hosted service or AI. Add a short table of Android, iOS and JVM interop limits taken from the M0.1 results in `docs/evidence/MER-0.1-platform-validation.md`.
-- **Done when:** the doc is merged and every arrow in it matches the generated report.
-- Can run any time.
+### 3. Dependency diagram — done 2026-11-28
+- **Result:** `docs/evidence/M0.2-dependency-report/DEPENDENCY_BOUNDARIES.md` (on `main`). It covers both points: the engine depends on no Solstice code, UI framework, hosted service or AI (boundary-check table, from `engine-dependencies.txt`), and a table of Android, iOS and JVM interop limits from `docs/evidence/MER-0.1-platform-validation.md`. Its limits are stated there: 1,396 unresolved nodes in the Linux report, and `dependencyInsight` run for the desktop runtime classpath only.
 
-### 4. Freshness and offline behaviour
+### 4. Freshness and offline behaviour — done 2026-11-28
+- **Result:** all 5 jobs green on `d6464fd`: [run 46177063391](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46177063391). F8 passed in the desktop consumer (Linux job), the Android emulator (10 tests) and Swift (12 tests, 0 failures). Cache coordinates round to 2 decimals (about 1.1 km) from `b7f1cbe`; that commit is not yet in a CI run. The Apple warm-up needed 5 attempts and 23 s in this run (1 attempt in run 46173922879, 3 in 46175663626), so the first-request delay varies a lot; the warm-up is bounded at 60 s.
 - **Needs:** tasks 1 and 2.
 - **Do:** on PR #20, implement O2 design sections 6a (freshness and expiry), 6b (`StorageOption.none()` and `inMemory()`), 6d (stale limit measured from expiry, clock rule) and 6e (R1: report every storage problem; R2: normalise cache coordinates). Add tests F1–F11 from O2 design section 7, keeping and adapting the existing tests as that table says.
 - **Done when:** all 5 CI jobs pass, and test F8 (offline through the public API) runs in the JVM, Android and Swift consumers.
 
-### 5. Engine lifecycle, concurrency and errors
+### 5. Engine lifecycle, concurrency and errors — done 2026-11-28
+- **Result:** all 5 jobs green on `a470ef7`: [run 46179492566](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46179492566). Tests L1 to L6 and L9 to L13 are new; L7, L8 and L14 are the kept tests; L12 adapts the redaction test (unexpected exceptions are now `INTERNAL_ERROR`). `WeatherSource` and `WeatherClock` are internal and no consumer uses them. The engine has no public constructor now; consumers get engines from `WeatherContractDemo.createEngine()` and `MeridianFixtures.engine(...)`. The fixture source is not yet closed by consumers' calls beyond `close()`; the real HTTP client ownership comes with M1.
 - **Needs:** task 4.
 - **Do:** on PR #20, implement O2 design sections 1 (close), 2 (features fetched concurrently), 4 (all-or-nothing writes), 5 (timeouts and the new error codes) and 6c (make `WeatherSource` and `WeatherClock` internal, and add `MeridianFixtures`). Add tests L1–L14.
 - **Done when:** all 5 CI jobs pass, and no consumer uses `WeatherSource` directly.
 
-### 6. Java and Android cancellation
+### 5b. Darwin warm-up: try the documented session settings, and fail loudly — done 2026-11-28
+- **Result (run 1 of 2):** setting `waitsForConnectivity = false` and an empty `connectionProxyDictionary` in the probe client changed the numbers a lot. Warm-up needed 1 attempt in 142 ms (earlier runs: 1 to 5 attempts, 1.2 s to 23.3 s). A refused connection reached the client immediately (it took about 15 s before, run 46181727364). The whole Swift suite ran in 0.33 s (earlier 11 s to 70 s). All 5 jobs green: [run 46182928247](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46182928247). The warm-up now `XCTFail`s with attempt timings after 60 s.
+- **Likely cause (not proven):** system proxy discovery or waiting for connectivity on the CI simulator. The loopback fixtures never need either. Only the settings are changed together, so which one matters is unknown.
+- **Run 2 of 2:** [run 46184658210](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46184658210): warm-up 1 attempt in 264 ms, whole suite (15 tests) in 0.8 s. Both runs with the new settings agree (142 ms and 264 ms, against 1.2 s to 23 s before). Task 5b is done. Which of the two settings matters is still unknown (they were changed together); only worth testing if the proxy setting ever needs to be dropped from the probe.
+- **Original text:**
+- **Needs:** task 5.
+- **Do:** (a) in `IosKtorProbe`, try the documented Darwin engine session settings (`HttpClient(Darwin) { engine { configureSession { ... } } }`): set `waitsForConnectivity = false` explicitly and check `timeoutIntervalForRequest`. Measure the warm-up attempts over 2 CI runs against today's baseline (1, 3 and 5 attempts; up to 23.3 s of the 60 s bound). (b) Whatever the outcome, make the warm-up fail loudly: if 60 s pass without a good response, `XCTFail` with the attempt timings, instead of carrying on into confusing test failures. (c) If the cause is still unexplained after (a), record it in the PR and here as a known CI limitation of the simulator, with the measured numbers. That is acceptable; do not spend more time on it.
+- **Done when:** the warm-up fails loudly, and the measured attempts are recorded.
+
+### 6. Java and Android cancellation — done 2026-11-28
+- **Result:** all 5 jobs green on `4c26b3d`: [run 46180687652](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46180687652). L15 runs in the desktop consumer (Linux and Windows jobs) and L16 in the Android instrumentation test. `fetchAsync(engine, request)` is in `FetchAsync.kt`, duplicated in the desktop and Android source sets because the two JVM targets share no intermediate source set. Consumers observe a source call through the new `FixtureObserver` and the `SOURCE_WAITS_UNTIL_CANCELLED` scenario.
 - **Needs:** task 5.
 - **Do:** on PR #20, add `fetchAsync(): CompletableFuture<WeatherResult>` for JVM and Android callers (O2 design section 3). Add tests L15 (desktop consumer) and L16 (Android consumer).
 - **Done when:** both tests pass in CI.
 
-### 7. Swift cancellation facade
+### 7. Swift cancellation facade — done 2026-11-28
+- **Result:** option C works, no new dependency. All 5 jobs green on `b2f43c8`: [run 46182928247](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46182928247); L17 (`testSwiftTaskCancellationReachesTheKotlinSourceCall`) and the closed-engine test passed. The run before it ([46181727364](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46181727364), head `2894b48`) was red only because of two M0.1 Darwin probe tests (see 5b), while L17 passed there too. Swift side: `fetchWeather(engine:request:)` in `ios-consumer/Sources/MeridianSwiftConsumer/MeridianFetch.swift`; Kotlin side: `MeridianSwift.fetch` in `engine/src/iosMain/.../SwiftFacade.kt`.
 - **Needs:** task 5. Can run in parallel with task 6.
 - **Do:** on PR #20, build the Meridian-owned cancellable handle (O2 design section 3.1, option C): a small Kotlin `iosMain` function returning a `Cancellable`, plus a Swift `async throws` wrapper. Add test L17, modelled on PR #24's cancellation test.
 - **If L17 fails twice:** stop. **[Opus]** diagnoses. If it still fails, ask the owner in plain language whether to add the KMP-NativeCoroutines library (proven in PR #24). It is a new dependency.
 - **Done when:** L17 passes on the Apple CI job.
 
-### 8. Per-sample time and provenance
+### 8. Per-sample time and provenance — done 2026-11-28
+- **Result:** all 5 jobs green on the first run of `fd3714b`: [run 46184658210](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46184658210). `WeatherFeatureData` is replaced by feature, series and sample with shared provenance (`SampleModel.kt`); no public `data class` remains (only the internal `FeatureCacheKey`). O1 tests 1 to 8 are in `SampleModelTest.kt`; test 9 (read one sample's valid time, value and provider id) runs in the desktop consumer, the Android instrumentation test and Swift. Apple suite: 15 tests, 0 failures.
 - **Needs:** tasks 1 and 5.
 - **Do:** on PR #20, replace `WeatherFeatureData` with the approved shape from the O1 design (feature → series → sample with shared provenance). Update the fixtures and all three consumers. Add tests 1–9 from O1 design section 10.
 - **Done when:** all 5 CI jobs pass, and no public `data class` remains in the contract.
 
-### 9. Update the spec to match what was built
+### 9. Update the spec to match what was built — done 2026-11-28
+- **Result:** `docs/specs/M0_2_PUBLIC_API_STORAGE.md`, `docs/recommendations/M0_2_PUBLIC_API_STORAGE_PROPOSAL.md` and `PLAN.md` section 16 now describe the built result model, freshness states, lifecycle, errors, `StorageOption`, the Java and Swift cancellation facades and the evidence runs. The public API changelog is `docs/specs/M0_2_PUBLIC_API_CHANGELOG.md` (it includes the CI `changes` job).
 - **Needs:** task 8.
 - **Do:** on PR #20, update `docs/specs/M0_2_PUBLIC_API_STORAGE.md` and `docs/recommendations/M0_2_PUBLIC_API_STORAGE_PROPOSAL.md` to the approved designs, including the public type sketch. Update `PLAN.md` section 16. Documentation only.
 - **Done when:** the spec, proposal and code describe the same types and behaviour.
 
-### 10. [Opus] Decision register
+### 10. [Opus] Decision register — done 2026-11-28
+- **Result:** merged as [PR #37](https://github.com/INFORMATION89/Meridian-Engine/pull/37): `docs/decisions/M0_2_DECISION_REGISTER.md`. The owner chose 30 days of forecast, observation and learning history.
 - **Needs:** task 9.
 - **Do:** on a new branch from `main`, write `docs/decisions/M0_2_DECISION_REGISTER.md`. It covers the six M0.2 decisions (spec section 8): request/result shape, error and partial-result boundary, cache/history categories and retention defaults (one per category, no single global value), pre-1.0 API versioning, persistence-schema versioning, and the Swift facade. Decide each technical item and record the reason; mark the ones already settled by tasks 1 and 7. Bring the owner only the product items (how long each kind of data is kept on the device), in plain language with pros, cons and a recommendation.
 - **Done when:** the register is merged with the owner's answers to the product items.
 
-### 11. [Opus] Final review of PR #20
+### 11. [Opus] Final review of PR #20 — done 2026-11-28
+- **Result:** the review is posted on [PR #20](https://github.com/INFORMATION89/Meridian-Engine/pull/20) (at `f49833b`). Task 12 fixes its findings.
 - **Needs:** tasks 2–10.
 - **Do:** review PR #20's whole diff for correctness, hidden assumptions, missing boundary tests, privacy (no coordinates or secrets in problems or logs) and compatibility. Post findings as one PR review.
 - **Done when:** the review is posted.
 
-### 12. Fix the review findings
+### 12. Fix the review findings — done 2026-11-28
+- **Result:** all 5 jobs and the `changes` job green on `acb5d09`: [run 46199345067](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46199345067). Fixes: cancellation rule (a `CancellationException` from a source or store is rethrown only when the request itself was cancelled), `MeridianSwift.fetch` catches `Throwable`, `timeoutMillis` wording. L7 and L8 now cancel the caller for real (agreed with Opus). The per-target table is in the PR #20 description.
 - **Needs:** task 11.
 - **Do:** on PR #20, fix or answer every finding from task 11. Run the full CI and add the per-target results table that `AGENTS.md` requires to the PR description.
 - **Done when:** every finding is fixed or answered, and CI is fully green.
@@ -150,3 +171,4 @@ The detail comes from the draft M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUNDAT
 - Meridian is **open source and free only**: no paid product, paid tiers or paid services. Sources need terms that allow free, non-commercial, open-source use.
 - Before either source is used, check its licence, terms and free-tier limits, and explain them to the owner in plain language for a yes or no.
 - The full task list for this (M1 onward) is written here once M0.3 is approved.
+- **HTTP client rule for M1 (decided 2026-11-28 by Opus):** the real HTTP client keeps using the system proxy settings, because users behind a proxy would otherwise get no weather. Copy only `waitsForConnectivity = false` from the Darwin probe (fail fast when offline; Meridian's own cache handles offline). The empty `connectionProxyDictionary` stays in the test probe client only.

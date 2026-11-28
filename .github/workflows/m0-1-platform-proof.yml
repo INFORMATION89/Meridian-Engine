@@ -212,7 +212,42 @@ jobs:
             desktop-consumer/build/install/
             desktop-consumer/build/jpackage/
 
+  # The macOS job is the slowest and most expensive. Skip it only when the whole pull request
+  # (not just the last push) touches nothing but Android, desktop or documentation files, so a
+  # skipped run can never hide a change that reaches iOS. Anything else, including common code,
+  # build files and CI scripts, runs it. Manual runs always run it.
+  changes:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      apple: ${{ steps.filter.outputs.apple }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          apple=true
+          if [ -n "${BASE_SHA:-}" ]; then
+            apple=false
+            while IFS= read -r file; do
+              case "$file" in
+                android-consumer/*|desktop-consumer/*|engine/src/androidMain/*|engine/src/desktopMain/*|engine/src/desktopTest/*|docs/*|*.md) ;;
+                *) apple=true ;;
+              esac
+            done < <(git diff --name-only "$BASE_SHA"...HEAD)
+          fi
+          echo "Apple job needed: $apple"
+          echo "apple=$apple" >> "$GITHUB_OUTPUT"
+
   apple-and-ios:
+    needs: changes
+    if: needs.changes.outputs.apple == 'true'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -7,6 +7,24 @@ import static org.junit.Assert.assertTrue;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import io.meridian.probe.AndroidStorageProbe;
+import io.meridian.contractspike.AndroidContractSpike;
+import io.meridian.contractspike.CachePolicy;
+import io.meridian.contractspike.FetchAsync;
+import io.meridian.contractspike.FixtureClock;
+import io.meridian.contractspike.FixtureObserver;
+import io.meridian.contractspike.FixtureScenario;
+import io.meridian.contractspike.MeridianFixtures;
+import io.meridian.contractspike.StorageOption;
+import io.meridian.contractspike.WeatherContractDemo;
+import io.meridian.contractspike.WeatherContractEngine;
+import io.meridian.contractspike.WeatherResult;
+import io.meridian.contractspike.FeatureOutcome;
+import io.meridian.contractspike.Sample;
+import io.meridian.contractspike.SampleValue;
+import io.meridian.contractspike.ValidTime;
+import io.meridian.contractspike.WeatherFeature;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import io.meridian.probe.MeridianProbe;
 import io.meridian.probe.ProbeErrorCode;
 import io.meridian.probe.ProbeFailure;
@@ -16,6 +34,73 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class AndroidProbeTest {
     private static final long DEFAULT_TIMEOUT_MILLIS = 5_000L;
+
+
+    @Test
+    public void consumesM02WeatherContractWithoutSolstice() {
+        assertEquals(
+            "current=available;hourly=unavailable;air=18.0C;apparent=21.0C",
+            AndroidContractSpike.verifySampleRequest()
+        );
+    }
+
+    @Test
+    public void readsOneSampleThroughThePublicApi() throws Exception {
+        // Test 9: valid time, value and provider id read from Java through the public API.
+        WeatherContractEngine engine = WeatherContractDemo.INSTANCE.createEngine();
+        try {
+            WeatherResult result = FetchAsync.fetchAsync(
+                engine,
+                WeatherContractDemo.INSTANCE.sampleRequest(CachePolicy.NETWORK_ONLY, 0L)
+            ).get(5, TimeUnit.SECONDS);
+            FeatureOutcome.Available available = (FeatureOutcome.Available)
+                result.getOutcomes().get(WeatherFeature.CURRENT_CONDITIONS);
+            Sample sample = available.getData().getSeries().get(0).getSamples().get(0);
+            assertEquals(950L, ((ValidTime.At) sample.getValidTime()).getEpochMillis());
+            assertEquals(18.0, ((SampleValue.Present) sample.getValue()).getValue(), 0.0);
+            assertEquals("fixture-local", sample.getProvenance().getSource().getProviderId());
+        } finally {
+            engine.close();
+        }
+    }
+
+    @Test
+    public void servesStaleCachedDataOfflineThroughPublicApi() {
+        assertEquals(
+            "online=available;offline=stale;fetchedAt=1000;"
+                + "problems=SOURCE_UNAVAILABLE,STALE_CACHE_USED",
+            AndroidContractSpike.verifyOfflineCache()
+        );
+    }
+
+    @Test
+    public void cancellingTheFetchAsyncFutureCancelsTheSourceCall() throws Exception {
+        // L16: the same check as the desktop consumer, through the Android consumer.
+        FixtureObserver observer = new FixtureObserver();
+        try (WeatherContractEngine engine = MeridianFixtures.INSTANCE.engine(
+            FixtureScenario.SOURCE_WAITS_UNTIL_CANCELLED,
+            new FixtureClock(1_000L),
+            StorageOption.Companion.none(),
+            observer
+        )) {
+            CompletableFuture<WeatherResult> future = FetchAsync.fetchAsync(
+                engine,
+                WeatherContractDemo.INSTANCE.sampleRequest(CachePolicy.NETWORK_ONLY, 0L)
+            );
+            awaitTrue(observer::getStarted);
+            assertTrue(future.cancel(true));
+            awaitTrue(observer::getCancelled);
+            assertTrue(future.isCancelled());
+        }
+    }
+
+    private static void awaitTrue(java.util.function.BooleanSupplier condition) throws InterruptedException {
+        long deadline = System.nanoTime() + DEFAULT_TIMEOUT_MILLIS * 1_000_000L;
+        while (!condition.getAsBoolean()) {
+            assertTrue("Timed out waiting for the source call", System.nanoTime() < deadline);
+            Thread.sleep(10);
+        }
+    }
 
     @Test
     public void loadsSharedProbeAndMapsTypedFailure() {
