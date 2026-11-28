@@ -18,6 +18,8 @@ final class ProbeUseTests: XCTestCase {
         let start = Date()
         let deadline = start.addingTimeInterval(60)
         var attempt = 0
+        var timings: [String] = []
+        var succeeded = false
         while Date() < deadline {
             attempt += 1
             let attemptStart = Date()
@@ -28,12 +30,19 @@ final class ProbeUseTests: XCTestCase {
                     timeoutMillis: 3_000
                 )
                 print("warm-up attempt \(attempt) ok after \(Int(Date().timeIntervalSince(attemptStart) * 1000))ms (\(timing)); total \(Int(Date().timeIntervalSince(start) * 1000))ms")
+                succeeded = true
                 break
             } catch {
-                print("warm-up attempt \(attempt) failed after \(Int(Date().timeIntervalSince(attemptStart) * 1000))ms: \(error)")
+                let line = "attempt \(attempt) failed after \(Int(Date().timeIntervalSince(attemptStart) * 1000))ms"
+                timings.append(line)
+                print("warm-up \(line): \(error)")
             }
         }
         Self.fixtureWarmedUp = true
+        if !succeeded {
+            // Fail loudly with the evidence instead of letting later tests fail confusingly.
+            XCTFail("Darwin warm-up got no good fixture response within 60 s. \(timings.joined(separator: "; "))")
+        }
     }
 
     func testSwiftConsumesM02WeatherContractWithoutSolstice() async throws {
