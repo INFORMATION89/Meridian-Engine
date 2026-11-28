@@ -184,12 +184,20 @@ internal data class FeatureCacheKey(
     val feature: WeatherFeature,
 ) {
     companion object {
-        private const val COORDINATE_SCALE = 10_000.0
+        /**
+         * Cache coordinates are rounded to 2 decimal places (about 1.1 km of latitude). This is
+         * a privacy and data-minimisation decision: the cache must never hold a position more
+         * precise than needed (PLAN.md section 7), and no weather model in scope resolves finer
+         * than about 1 km. The grid is fixed, so two points that straddle a rounding boundary
+         * can still get different entries even when they are close. Per-source precision is
+         * M1 adapter work; it may be coarser, never finer than the source's native resolution.
+         */
+        private const val CACHE_COORDINATE_DECIMALS = 2
+        private const val CACHE_COORDINATE_SCALE = 100.0 // 10^CACHE_COORDINATE_DECIMALS
 
         /**
          * Builds the cache identity from normalised coordinates: `-0.0` becomes `0.0`, and
-         * coordinates are rounded so the cache never keeps a position more precise than
-         * needed. The per-source precision is M1 adapter work; M0.2 fixes the rule.
+         * coordinates are rounded to [CACHE_COORDINATE_DECIMALS] decimal places.
          */
         fun of(location: GeoCoordinates, feature: WeatherFeature): FeatureCacheKey =
             FeatureCacheKey(
@@ -199,7 +207,7 @@ internal data class FeatureCacheKey(
             )
 
         internal fun normalise(value: Double): Double {
-            val rounded = round(value * COORDINATE_SCALE) / COORDINATE_SCALE
+            val rounded = round(value * CACHE_COORDINATE_SCALE) / CACHE_COORDINATE_SCALE
             return if (rounded == 0.0) 0.0 else rounded
         }
     }

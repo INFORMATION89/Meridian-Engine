@@ -27,11 +27,7 @@ class WeatherContractSpikeTest {
     fun freshCachedFeatureDoesNotCallSource() = runBlocking {
         val store = InMemoryWeatherStore()
         val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
-        val key = FeatureCacheKey(
-            request.location.latitude,
-            request.location.longitude,
-            WeatherFeature.CURRENT_CONDITIONS,
-        )
+        val key = FeatureCacheKey.of(request.location, WeatherFeature.CURRENT_CONDITIONS)
         val cached = WeatherFeatureData(
             feature = WeatherFeature.CURRENT_CONDITIONS,
             values = listOf(WeatherValue(WeatherVariable.AIR_TEMPERATURE, 18.0, WeatherUnit.CELSIUS)),
@@ -194,11 +190,7 @@ class WeatherContractSpikeTest {
             // from the 500 ms fetch time it would be 1_000 ms and rejected.
             maxStaleAgeMillis = 600,
         )
-        val key = FeatureCacheKey(
-            request.location.latitude,
-            request.location.longitude,
-            WeatherFeature.CURRENT_CONDITIONS,
-        )
+        val key = FeatureCacheKey.of(request.location, WeatherFeature.CURRENT_CONDITIONS)
         store.write(
             key,
             WeatherFeatureData(
@@ -472,8 +464,8 @@ class WeatherContractSpikeTest {
     }
 
     @Test
-    fun negativeZeroAndZeroLatitudeShareOneCacheEntry() = runBlocking {
-        // F11 (R2)
+    fun cacheKeysAreNormalisedAndCoarseEnoughToProtectPrivacy() = runBlocking {
+        // F11 (R2): -0.0 and 0.0 share an entry.
         assertEquals(
             FeatureCacheKey.of(GeoCoordinates(0.0, 10.0), WeatherFeature.CURRENT_CONDITIONS),
             FeatureCacheKey.of(GeoCoordinates(-0.0, 10.0), WeatherFeature.CURRENT_CONDITIONS),
@@ -497,8 +489,22 @@ class WeatherContractSpikeTest {
 
         engine.fetch(base.copy(location = GeoCoordinates(0.0, 10.0)))
         engine.fetch(base.copy(location = GeoCoordinates(-0.0, 10.0)))
-
         assertEquals(1, sourceCalls)
+
+        // Two requests about 250 m apart inside one 2-decimal cell share an entry.
+        engine.fetch(base.copy(location = GeoCoordinates(19.4326, -99.1332)))
+        engine.fetch(base.copy(location = GeoCoordinates(19.4348, -99.1332)))
+        assertEquals(2, sourceCalls)
+
+        // A request about 2.2 km away (0.02 degrees of latitude) gets its own entry.
+        engine.fetch(base.copy(location = GeoCoordinates(19.4526, -99.1332)))
+        assertEquals(3, sourceCalls)
+
+        // The stored key never carries more than 2 decimals.
+        assertEquals(
+            19.43,
+            FeatureCacheKey.of(GeoCoordinates(19.4326, -99.1332), WeatherFeature.CURRENT_CONDITIONS).latitude,
+        )
     }
 
     @Test
@@ -873,11 +879,8 @@ class WeatherContractSpikeTest {
         assertEquals(2, sourceCalls)
     }
 
-    private fun cacheKey(request: WeatherRequest) = FeatureCacheKey(
-        request.location.latitude,
-        request.location.longitude,
-        WeatherFeature.CURRENT_CONDITIONS,
-    )
+    private fun cacheKey(request: WeatherRequest) =
+        FeatureCacheKey.of(request.location, WeatherFeature.CURRENT_CONDITIONS)
 
     private fun cachedCurrent(
         fetchedAt: Long,
