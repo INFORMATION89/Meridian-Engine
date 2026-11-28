@@ -556,7 +556,7 @@ The responsible agent should research these, recommend a bounded solution, recor
 - Open [PR #28](https://github.com/INFORMATION89/Meridian-Engine/pull/28) (draft, M0.3 verification-foundation specification) supersedes draft [PR #25](https://github.com/INFORMATION89/Meridian-Engine/pull/25). Open [PR #29](https://github.com/INFORMATION89/Meridian-Engine/pull/29) adds the M0.2 Gradle dependency report evidence and is awaiting merge. Wiki drafts [PR #22](https://github.com/INFORMATION89/Meridian-Engine/pull/22) and [PR #26](https://github.com/INFORMATION89/Meridian-Engine/pull/26) are not M0.2 blockers. None of these is an M0.2 or M0.3 approval.
 - Live GitHub state takes precedence over this list; update it when a PR merges or closes.
 
-Task-level routing of the remaining M0.2 work across Opus, Sonnet, Haiku and ChatGPT Free is in `AI_IMPLEMENTATION_PLAN.md` section 13.
+The remaining tasks, in order, are in `continue.md`. Sonnet does the coding; tasks that need Opus are marked there.
 
 ### Active task: M0.2 public API and storage contracts
 

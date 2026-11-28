@@ -1,10 +1,10 @@
 <!-- Fill in every section. The PR hygiene check fails if a required section is missing or empty. Comments like this one do not count as content. -->
 
 ## Task
-<!-- Task ID from AI_IMPLEMENTATION_PLAN.md section 13 (for example S1, O2, H3, F2), the milestone, and the objective. -->
+<!-- Task number from continue.md, the milestone, and the objective. -->
 
-## Tool and tier
-<!-- Tool and model used (for example Claude Code with Sonnet, ChatGPT Free, Codex), and the tier the task is assigned to. If they differ, say why. -->
+## Model
+<!-- Sonnet or Opus. If continue.md marks the task Opus but Sonnet did it (or the reverse), say why. -->
 
 ## Summary
 <!-- What changed and why. -->
