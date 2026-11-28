@@ -27,12 +27,10 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 
 ## Where things stand
 
-- `main` has the M0.1 platform proof only.
-- **PR #20** holds all M0.2 code (`engine/.../contractspike/WeatherContractSpike.kt` and tests). It is up to date with `main` and green as of `161bcd6`; task 4 is in progress on it.
-- **PR #20 is the only open PR.** Everything else was merged or closed on 2026-11-28.
-- The two M0.2 designs are approved: `docs/design/M0_2_SAMPLE_PROVENANCE.md` (O1) and `docs/design/M0_2_LIFECYCLE_CANCELLATION.md` (O2). Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on.
-- The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`.
-- PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence for task 7.
+- **M0.2 is done.** The owner approved it on 2026-11-28 and PR #20 is merged into `main` as `e351be1`. `main` has the M0.1 platform proof, the M0.2 contract spike (`engine/.../contractspike/`, behind the `@ExperimentalWeatherContractSpike` marker), the O1 and O2 designs, the decision register ([PR #37](https://github.com/INFORMATION89/Meridian-Engine/pull/37)) and ADR-0004.
+- Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
+- **Next is M0.3** (verification foundation, task 14: the owner's approval of the M0.3 plan). The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`. No M1 work (providers, algorithms) before M0.3 is approved.
+- PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
 - Never verified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
 
 ## M0.2 tasks
@@ -145,7 +143,8 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **Do:** on PR #20, fix or answer every finding from task 11. Run the full CI and add the per-target results table that `AGENTS.md` requires to the PR description.
 - **Done when:** every finding is fixed or answered, and CI is fully green.
 
-### 13. Owner: approve M0.2
+### 13. Owner: approve M0.2 — done 2026-11-28
+- **Result:** the owner approved M0.2 on 2026-11-28; PR #20 is merged as `e351be1`; M0.2 is marked complete in `PLAN.md` (section 16 and the milestone table).
 - **Do:** the agent gives the owner a plain-language summary of what M0.2 delivers and its known limits. The owner says yes or no; on yes, the agent merges PR #20.
 - **Done when:** M0.2 is marked complete in `PLAN.md`.
 

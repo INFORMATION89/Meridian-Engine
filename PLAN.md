@@ -380,7 +380,7 @@ Every milestone follows the same cycle: **research → written specification →
 |---|---|---|
 | M0 — Repository foundation | Governance, Apache-2.0 licence and notices, README, CI, coding-agent instructions, documentation hierarchy | Repository identity, licence file, rules, and CI baseline are consistent and verifiable |
 | M0.1 — Platform proof | KMP five-OS proof, Ktor engines, SQLDelight drivers, consumer interoperability and packaging evidence | **Complete:** CI #224 passed all five jobs, limitations are documented, and the owner approved the production baseline in ADR-0003. Mobile release-package notices and untested device/ABI cells remain explicit pre-release or future validation items. |
-| M0.2 — Public API and storage | Consumer-neutral API for meteorological facts/events only (no application recommendations), storage boundary, caching, history, offline states, partial results, errors, cancellation, versioning | Independent consumer contract tests pass; API/storage decisions approved before weather-feature implementation |
+| M0.2 — Public API and storage | Consumer-neutral API for meteorological facts/events only (no application recommendations), storage boundary, caching, history, offline states, partial results, errors, cancellation, versioning | **Complete (owner approved 2026-11-28; merged as `e351be1`):** independent consumer contract tests pass on JVM, Android and Swift, and the API/storage decisions are approved before weather-feature implementation |
 | M0.3 — Verification foundation | Forecast/observation records, matching, data quality, archived datasets, metrics, leakage controls, reproducible reports and human-reviewed improvement workflow | A forecast evaluation can be reproduced from versioned data/code; AI is not required |
 | M1 — First forecast path | Normalized current, hourly, and daily forecast from one eligible provider; 10-day default where supported | CLI and independent consumer return correct units, time semantics, source, freshness, and typed problems |
 | M2 — Provenance and source resilience | Source catalog, eligibility, provider limits, request planning, cache/fallback, per-value provenance | Failure, stale data, rate limits, partial success, and source-selection reasons are correctly exposed |
@@ -550,15 +550,15 @@ The responsible agent should research these, recommend a bounded solution, recor
 - Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and final mobile release-package notice inclusion remain **NOT TESTED**. Mobile notice staging and verification are mandatory before public mobile distribution.
 - The probe app-image sizes (Linux 183.0 MiB, Windows 169.7 MiB, macOS 171.7 MiB) are not release-size guarantees.
 - [PR #17](https://github.com/INFORMATION89/Meridian-Engine/pull/17) (AI model routing) and [PR #18](https://github.com/INFORMATION89/Meridian-Engine/pull/18) (versioned Wiki publisher) are merged. [PR #27](https://github.com/INFORMATION89/Meridian-Engine/pull/27) (M0.2 status, tool routing, PR hygiene) and [PR #30](https://github.com/INFORMATION89/Meridian-Engine/pull/30) (`continue.md` coding task queue) are merged.
-- [PR #20](https://github.com/INFORMATION89/Meridian-Engine/pull/20) is the open M0.2 contract prototype. Its head `fd3714b` passed all five CI jobs ([run 46184658210](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46184658210)) and implements the approved O1 and O2 designs: sample-level time and provenance, freshness from expiry, `StorageOption`, an `AutoCloseable` engine with concurrent features, timeouts and typed errors, `fetchAsync` for Java and Android, and a Meridian-owned Swift cancellation facade (no new dependency). Its branch carries ADR-0004 (no host-supplied storage SPI in v1); that decision is not on `main` until PR #20 merges. Remaining before owner approval: the decision register, the independent Opus review and its fixes.
+- [PR #20](https://github.com/INFORMATION89/Meridian-Engine/pull/20) (merged 2026-11-28 as `e351be1`, owner-approved) is the M0.2 contract spike. It implements the approved O1 and O2 designs: sample-level time and provenance, freshness from expiry, `StorageOption`, an `AutoCloseable` engine with concurrent features, timeouts and typed errors, `fetchAsync` for Java and Android, and a Meridian-owned Swift cancellation facade (no new dependency). All five CI jobs passed on its reviewed head ([run 46199345067](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46199345067)). The M0.2 decision register is [PR #37](https://github.com/INFORMATION89/Meridian-Engine/pull/37); ADR-0004 (no host-supplied storage SPI in v1) is on `main`. The contract types stay under the `@ExperimentalWeatherContractSpike` marker until M1 hardens them.
 - [PR #21](https://github.com/INFORMATION89/Meridian-Engine/pull/21) is closed. Its evidence (CI #232) showed that direct Swift `async` over the generated completion-handler bridge does **not** propagate Swift Task cancellation into Kotlin.
 - [PR #24](https://github.com/INFORMATION89/Meridian-Engine/pull/24) (closed, kept as evidence) showed KMP-NativeCoroutines 1.0.7 propagating Swift Task cancellation (CI #251 attempt 3, 5/5 jobs). The O2 design recommends trying a Meridian-owned Swift facade first; adopting KMP-NativeCoroutines remains an owner decision.
-- Merged on 2026-11-28 as drafts or proposals, not approvals: the O1 and O2 M0.2 designs ([PR #32](https://github.com/INFORMATION89/Meridian-Engine/pull/32), [PR #33](https://github.com/INFORMATION89/Meridian-Engine/pull/33)), the M0.3 draft specification ([PR #28](https://github.com/INFORMATION89/Meridian-Engine/pull/28), which replaced the closed PR #25), the M0.2 dependency report ([PR #29](https://github.com/INFORMATION89/Meridian-Engine/pull/29)) and the Wiki changes (PRs #22 and #26). PR #20 is the only open M0.2 PR.
+- Merged on 2026-11-28 as drafts or proposals, not approvals: the O1 and O2 M0.2 designs ([PR #32](https://github.com/INFORMATION89/Meridian-Engine/pull/32), [PR #33](https://github.com/INFORMATION89/Meridian-Engine/pull/33)), the M0.3 draft specification ([PR #28](https://github.com/INFORMATION89/Meridian-Engine/pull/28), which replaced the closed PR #25), the M0.2 dependency report ([PR #29](https://github.com/INFORMATION89/Meridian-Engine/pull/29)) and the Wiki changes (PRs #22 and #26).
 - Live GitHub state takes precedence over this list; update it when a PR merges or closes.
 
 The remaining tasks, in order, are in `continue.md`. Sonnet does the coding; tasks that need Opus are marked there.
 
-### Active task: M0.2 public API and storage contracts
+### Completed milestone: M0.2 public API and storage contracts (owner approved 2026-11-28)
 
 1. Define a small, consumer-neutral batch request/result API. Keep provider DTOs, database rows, platform-specific types, and application advice out of public contracts.
 2. Specify request configuration, lifecycle ownership, cancellation propagation, typed errors, partial results, source diagnostics, and freshness semantics.
@@ -569,12 +569,12 @@ The remaining tasks, in order, are in `continue.md`. Sonnet does the coding; tas
 7. Run deterministic contract tests using fake clocks, fake transports, in-memory storage, and fixture sources. Verify offline, stale-age limits, expired-cache refresh, unavailable, partial failure, cache read/write faults, and cancellation behaviour.
 8. Prepare explicit recommendations for public API stability/versioning and retention defaults. Storage SPI visibility is decided: internal for v1 (ADR-0004). Request owner review only for remaining genuine contract decisions.
 
-M0.2 must not implement live weather providers, production forecast algorithms, source blending, official-alert ingestion, local learning, radar, remote services, telemetry, or UI.
+M0.2 did not implement, and M0.3 must not implement, live weather providers, production forecast algorithms, source blending, official-alert ingestion, local learning, radar, remote services, telemetry, or UI.
 
-### After M0.2
+### Next: M0.3 and after
 
-1. Complete M0.3 reproducible forecast/observation verification and scientific safeguards.
-2. Obtain the required M0.2 and M0.3 approvals before authorizing M1.
+1. M0.3 is next (`continue.md` task 14): reproducible forecast/observation verification and scientific safeguards.
+2. Obtain the M0.3 approval before authorizing M1 (M0.2 is approved).
 3. Implement the first forecast path only after its provider rights, credentials, API, source semantics, and acceptance criteria are approved.
 4. Add later capabilities through their own milestones and evidence gates.
 
