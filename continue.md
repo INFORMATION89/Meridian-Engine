@@ -75,10 +75,8 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
    - Run CI again after one fix.
 7. **Stop rules:** never skip, disable or weaken a test, and never raise a timeout just to get green. After two failed diagnoses (two red Apple runs after step 4), stop and hand the task to **[Opus]** with both runs' evidence. If a fix would change public M0.2 types, cancellation semantics or storage behaviour, stop and hand it to Opus.
 
-### 3. Dependency diagram
-- **Do:** on a new branch from `main`, write `docs/evidence/M0.2-dependency-report/DIAGRAM.md` from the files already in that folder. Show that the engine depends on no Solstice code, UI framework, hosted service or AI. Add a short table of Android, iOS and JVM interop limits taken from the M0.1 results in `docs/evidence/MER-0.1-platform-validation.md`.
-- **Done when:** the doc is merged and every arrow in it matches the generated report.
-- Can run any time.
+### 3. Dependency diagram — done 2026-11-28
+- **Result:** `docs/evidence/M0.2-dependency-report/DEPENDENCY_BOUNDARIES.md` (on `main`). It covers both points: the engine depends on no Solstice code, UI framework, hosted service or AI (boundary-check table, from `engine-dependencies.txt`), and a table of Android, iOS and JVM interop limits from `docs/evidence/MER-0.1-platform-validation.md`. Its limits are stated there: 1,396 unresolved nodes in the Linux report, and `dependencyInsight` run for the desktop runtime classpath only.
 
 ### 4. Freshness and offline behaviour
 - **Needs:** tasks 1 and 2.
