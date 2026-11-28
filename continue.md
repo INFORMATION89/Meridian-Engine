@@ -148,19 +148,58 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **Do:** the agent gives the owner a plain-language summary of what M0.2 delivers and its known limits. The owner says yes or no; on yes, the agent merges PR #20.
 - **Done when:** M0.2 is marked complete in `PLAN.md`.
 
-## M0.3 tasks (after M0.2)
+## M0.3 tasks (approved 2026-11-28; first region Mexico)
 
-The detail comes from the draft M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`. Each task below gets its full definition here once task 14 approves the spec.
+The detail comes from the approved M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUNDATION.md` (section 9 is the implementation sequence, section 10 the acceptance criteria). First variables: near-surface air temperature and precipitation, where the dataset supports compatible matching.
 
-14. **Owner:** approve the M0.3 plan from a plain-language summary that the agent writes from the draft spec. On yes, the agent marks the spec approved.
-15. **[Opus]** Recommend the sample forecast and observation datasets and check their licences. Ask the owner before using any dataset, explaining its terms in plain language.
-16. Build a versioned sample dataset with provenance and an integrity manifest.
-17. Store issued forecast snapshots that keep their original issue, valid and lead times, using the task 8 shape.
-18. Observation quality control and forecast–observation matching: deterministic, versioned, and explaining accepted, rejected and unmatched cases.
-19. **[Opus]** Design chronological splits and "as of issue time" rules that prevent data leakage.
-20. Implement and test task 19's rules.
-21. Run one offline baseline evaluation and report the metrics, sample counts, exclusions, coverage and uncertainty.
-22. **[Opus]** Reproduce task 21's report independently from its documented inputs.
+**Rules for every M0.3 task:**
+- Offline and deterministic: the same inputs and parameters give the same bytes. No network access in tests.
+- No live provider adapters and no general downloader. Only the one chosen sample is retrieved, by a short documented step.
+- Large or restricted data stays out of Git. Commit only a small fixture the licence permits, with its provenance and terms recorded.
+- Nothing adaptive is enabled: no blending, adaptive weights, corrections or local learning. AI is not needed to ingest, match, compute or reproduce.
+- Tasks 16 onward depend on task 15's dataset choice and on the owner's yes to that dataset's licence.
+
+### 14. Owner: approve the M0.3 plan — done 2026-11-28
+- **Result:** the owner approved the plan and chose Mexico as the first region. The spec status line says so.
+
+### 15. [Opus] Choose the datasets — done 2026-11-28
+- **Result:** `docs/decisions/M0_3_DATASET_ADMISSION.md`. Forecasts: Open-Meteo Single Runs (ECMWF IFS, from 2024-03-14; CC BY 4.0, credit "Weather data by Open-Meteo.com"; a small extract may be committed). Observations: NOAA ISD Mexican stations (current records end August 2025). By owner decision these are **never committed**: they are downloaded by a documented step and pinned by an integrity manifest, and CI tests use synthetic observation fixtures.
+
+### 16. Build the sample dataset
+- **Needs:** task 15 and the owner's yes to the dataset's licence.
+- **Do:** build a versioned sample of issued forecasts and observations for Mexico, with provenance and an integrity manifest (file hashes, dataset and schema versions, source and licence, retrieval date, row counts). Keep large or restricted files outside Git; commit only a fixture the licence allows.
+- **Done when:** the manifest verifies offline, the licence and provenance are recorded, and a test fails if any file is changed.
+
+### 17. Store issued forecast snapshots
+- **Needs:** task 16 and the M0.2 result shape (done).
+- **Do:** define the engine-neutral verification record contracts (spec section 9 step 1) and store issued forecast snapshots that keep their original issue, valid and lead times, using the M0.2 feature, series and sample shape. A stored snapshot is never silently replaced or revised, and a reanalysis or later forecast cannot stand in for it. Re-ingesting the same run is idempotent.
+- **Done when:** deterministic offline tests show the times survive a round trip, a second ingest of the same run changes nothing, and an attempt to replace a snapshot fails or creates a new versioned record.
+
+### 18. Observation quality control and matching
+- **Needs:** tasks 16 and 17.
+- **Do:** implement the observation records and quality controls (spec section 4.1) and the forecast–observation matching rules (section 4.2). Both are deterministic and versioned. Every accepted, rejected and unmatched case carries a machine-readable reason.
+- **Done when:** boundary and rejection-reason tests cover each rule, a rerun gives identical results, and the rule versions appear in the output.
+
+### 19. [Opus] Design the chronological splits and leakage rules
+- **Needs:** tasks 17 and 18.
+- **Do:** design the "as of issue time" information boundary (spec section 5.1), the chronological splits with an untouched held-out period (5.2) and the fair-comparison rules (5.3). Write the test cases task 20 must implement.
+- **Done when:** the design note is merged, with a test list for task 20.
+
+### 20. Implement and test the leakage rules
+- **Needs:** task 19.
+- **Do:** implement task 19's rules: the as-issued input boundary and the chronological splits.
+- **Done when:** offline tests prove that information after a forecast's issue time cannot enter its input set and that the held-out period stays untouched, and a deliberately leaking example is caught.
+
+### 21. Run one baseline evaluation
+- **Needs:** tasks 18 and 20.
+- **Do:** run one offline baseline evaluation with the metrics the spec defines (sections 6 and 7). Report the sample counts, exclusions, coverage, uncertainty and stratified results, plus what is not measured. Produce the report with one documented command and record the artefact manifest, parameters and versions. Keep every adaptive method disabled.
+- **Done when:** the report is reproducible from the documented inputs, code and parameters (a rerun gives identical output), and it states its limits plainly.
+
+### 22. [Opus] Reproduce the baseline independently
+- **Needs:** task 21.
+- **Do:** reproduce task 21's report from its documented inputs, code and parameters only.
+- **Done when:** the result matches, or every difference is explained and fixed.
+
 23. **Owner:** approve M0.3 from a plain-language summary. Then M1's first provider can be planned.
 
 ## Product goal after M0.3 (owner, 2026-11-28)
