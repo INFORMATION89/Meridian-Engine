@@ -212,9 +212,26 @@ jobs:
             desktop-consumer/build/install/
             desktop-consumer/build/jpackage/
 
+  # Offline integrity check of the M0.3 sample dataset: committed files match manifest.json, real
+  # observations are never committed. Standard library only; no network.
+  dataset-manifest:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify the dataset manifest and run the offline dataset tests
+        run: |
+          python3 --version
+          python3 datasets/m0_3_mexico_sample/fetch.py verify
+          python3 -m unittest discover -s datasets/m0_3_mexico_sample -v
+
   # The macOS job is the slowest and most expensive. Skip it only when the whole pull request
   # (not just the last push) touches nothing but Android, desktop or documentation files, so a
-  # skipped run can never hide a change that reaches iOS. Anything else, including common code,
+  # skipped run can never hide a change that reaches iOS (datasets/ holds offline Python data checks only).
+  # Anything else, including common code,
   # build files and CI scripts, runs it. Manual runs always run it.
   changes:
     runs-on: ubuntu-24.04
@@ -237,7 +254,7 @@ jobs:
             apple=false
             while IFS= read -r file; do
               case "$file" in
-                android-consumer/*|desktop-consumer/*|engine/src/androidMain/*|engine/src/desktopMain/*|engine/src/desktopTest/*|docs/*|*.md) ;;
+                android-consumer/*|desktop-consumer/*|engine/src/androidMain/*|engine/src/desktopMain/*|engine/src/desktopTest/*|datasets/*|docs/*|*.md) ;;
                 *) apple=true ;;
               esac
             done < <(git diff --name-only "$BASE_SHA"...HEAD)
