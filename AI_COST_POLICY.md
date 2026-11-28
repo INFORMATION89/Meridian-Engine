@@ -86,44 +86,27 @@ Context management is both a usage-control measure and a correctness measure. Mo
 - Do not fan out agents for a single task unless the subtasks are genuinely independent and the benefit outweighs the separate context and model usage of each agent.
 - Do not ask an AI to regenerate information already available in a trustworthy current source. Do not treat a model's confident answer as evidence.
 
-### Provider-aware model selection: ChatGPT and Claude
+### Model selection: Sonnet and Opus
 
-For standard engineering, **Claude Sonnet and a balanced ChatGPT coding model are interchangeable defaults**. Pick one primary agent based on repository/tool access, capability for the scoped task, and available usage. Do not run both in parallel on the same implementation. Use Opus only when the task's complexity or risk justifies escalation.
+Meridian uses two Claude models:
 
-Choose the least costly model that can reliably complete the task. Model names and availability change; the examples below describe the current selection strategy, not permanent version locks. Check the provider's current official model catalogue and pricing before configuring an API workflow.
+| Workload | Model |
+|---|---|
+| All coding: implementation, tests, CI diagnosis and fixes, scoped refactors, documentation, status updates | **Sonnet** (default) |
+| Public-contract and data-semantics design, cross-platform cancellation and concurrency, owner decision registers, final review of high-risk diffs, bugs that survive two diagnoses | **Opus**, only where `continue.md` marks the task **[Opus]** or a Sonnet task escalates |
+| Critical decisions: product architecture, privacy, legal, security, irreversible changes | Opus may prepare evidence and alternatives; owner approval remains mandatory |
 
-| Workload | ChatGPT guidance | Claude guidance |
-|---|---|---|
-| Routine, bounded work: formatting, extraction, short summaries, simple documentation or test edits | Use an efficient model available in the current ChatGPT model menu | Use Haiku-class models |
-| Standard coding: scoped implementation, ordinary debugging, focused code review | Balanced coding model | Sonnet-class models |
-| Routine coding: clear components, endpoints, tests, scoped refactors, standard docs, fast iteration | Interchangeable with Sonnet for this tier | Default model for this tier; interchangeable with balanced ChatGPT coding models |
-| Advanced engineering: complex architecture/trade-offs, cross-repository reasoning, long-context work, difficult concurrency/system bugs, complex specifications, stubborn failures | Use a suitable advanced reasoning model with effort matched to risk | Escalate to **Claude Opus** when its stronger reasoning materially reduces risk or rework; may plan, implement, or independently review as appropriate |
-| Critical decisions: product architecture, privacy, legal, security, or irreversible changes | Use an advanced model to prepare evidence and alternatives; owner approval remains mandatory | Opus may provide an independent review; it does not replace owner approval or authorize additional spend |
-
-#### ChatGPT-specific rules
-
-- ChatGPT/Codex can be the primary agent for advanced work and should not be blocked while waiting for another model. When the task would materially benefit from a stronger independent pass, label the handoff **“Opus review pending”** and schedule it at a useful checkpoint or before merge.
-- This is a recommendation, not a mandatory dependency or a guarantee that Opus must be used. If Opus is unavailable or would require unapproved paid usage, continue with ChatGPT/Codex and proportionate evidence-based review; record that the pending Opus review was deferred or not performed.
-
-- Distinguish ChatGPT web conversations, ChatGPT Work/Codex subscription usage, and OpenAI API-key billing. They have separate usage limits, credits, and pricing; API token rates must not be used to estimate subscription task allowances.
-- Use Work/Codex when repository-aware, terminal, or multi-step execution materially reduces handoffs. Do not start an autonomous workflow for a trivial deterministic edit.
-- Select reasoning effort proportionally. High effort is not the default for formatting, mechanical edits, or straightforward lookups.
-- Check current account entitlements and model availability; do not assume a particular plan, credit balance, or model access.
-- ChatGPT Free, including its GitHub repository access, is an approved no-cost option for bounded routine work: documentation, Wiki, explainers, PR descriptions and mechanical repository tasks. Start every session with `docs/agent-guides/CHATGPT_FREE_STARTER.md`. Do not use it for advanced-tier work, or for public-contract, dependency or CI-workflow changes, unless the owner assigns that explicitly. Share only content allowed under `AI_POLICY.md` section 5: never secrets, tokens, private data or precise personal locations. Check the account's current data-use settings before sharing anything non-public.
-
-#### Claude-specific rules
-
-- Use Haiku for routine extraction/classification when that is sufficient, and Sonnet for everyday coding, clear feature work, routine fixes, tests, scoped refactors, standard documentation, and fast iteration. Sonnet and balanced ChatGPT coding models are interchangeable execution choices for this tier. Escalate to Opus for complex architecture, cross-repository reasoning, difficult bugs that resist normal debugging, complex specifications, or high-value independent review.
-- Claude Code is appropriate when repository-aware execution is useful. Give it a bounded task, allowed scope, checkpoints, and a stop condition; do not leave it running indefinitely.
-- Do not block implementation while waiting for Opus. Start with the suitable available model, then request the optional Opus review at a useful checkpoint or before merge when it can change the decision.
-- Use adaptive thinking / effort controls proportionally. Do not request maximum effort by habit.
-- If using the API, verify the current model ID and pricing, including input, output, cache writes/reads, batch pricing, long-context tiers, and any fast-mode multiplier. Do not infer API cost from Claude subscription usage.
+- Choose Sonnet unless the task is marked Opus or meets an escalation rule. Opus uses much more of the subscription allowance.
+- Claude Code is the working environment. Give each session one bounded task, its allowed scope, and a stop condition; do not leave it running indefinitely.
+- Do not block work waiting for Opus. If Opus is unavailable, Sonnet may do an Opus task and the PR title says **"Opus review pending"** until Opus reviews it.
+- Use effort controls proportionally. Do not request maximum effort by habit.
+- If using the API, verify the current model ID and pricing, including cache and long-context pricing. Do not infer API cost from subscription usage.
 
 #### Multi-agent coordination
 
 - Assign one primary owner agent to each coherent task. That agent owns the plan, implementation, verification, diff review, and handoff.
 - Add a second model only for a genuinely independent contribution: adversarial design review, a separate debugging hypothesis, a focused security/privacy review, or a final diff review where the risk warrants it.
-- Do not ask ChatGPT and Claude to duplicate repository exploration, implement the same change independently, or run identical full test matrices by default.
+- Do not ask two agents to duplicate repository exploration, implement the same change independently, or run identical full test matrices by default.
 - Give a specialist a concise brief with the relevant files/diff, constraints, acceptance criteria, and exact question. Do not resend the full project history.
 - Resolve disagreements by checking code, official documentation, reproducible evidence, or a small discriminating test—not by model confidence or majority vote.
 - A second model's approval is not proof of correctness. The primary agent remains responsible for validating all suggestions.
@@ -133,9 +116,6 @@ Choose the least costly model that can reliably complete the task. Model names a
 The existing approval rule in section 2 applies: do not enable a paid API, paid model, credits, subscription, or higher-cost service tier without explicit owner approval. Existing subscription allowances must still be treated as finite resources. If a task approaches a usage limit, stop optional work and report it rather than silently switching to paid API billing.
 
 Official references:
-- [ChatGPT models](https://learn.chatgpt.com/docs/models)
-- [ChatGPT Work and Codex pricing / usage](https://learn.chatgpt.com/docs/pricing)
-- [OpenAI API pricing](https://platform.openai.com/pricing/)
 - [Claude Opus model overview](https://platform.claude.com/docs/en/about-claude/models/overview)
 - [Claude API pricing](https://platform.claude.com/docs/en/about-claude/pricing)
 - [Claude plans and pricing](https://claude.com/pricing)
