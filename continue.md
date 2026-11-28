@@ -85,7 +85,8 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **Do:** on PR #20, implement O2 design sections 6a (freshness and expiry), 6b (`StorageOption.none()` and `inMemory()`), 6d (stale limit measured from expiry, clock rule) and 6e (R1: report every storage problem; R2: normalise cache coordinates). Add tests F1–F11 from O2 design section 7, keeping and adapting the existing tests as that table says.
 - **Done when:** all 5 CI jobs pass, and test F8 (offline through the public API) runs in the JVM, Android and Swift consumers.
 
-### 5. Engine lifecycle, concurrency and errors
+### 5. Engine lifecycle, concurrency and errors — done 2026-11-28
+- **Result:** all 5 jobs green on `a470ef7`: [run 46179492566](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46179492566). Tests L1 to L6 and L9 to L13 are new; L7, L8 and L14 are the kept tests; L12 adapts the redaction test (unexpected exceptions are now `INTERNAL_ERROR`). `WeatherSource` and `WeatherClock` are internal and no consumer uses them. The engine has no public constructor now; consumers get engines from `WeatherContractDemo.createEngine()` and `MeridianFixtures.engine(...)`. The fixture source is not yet closed by consumers' calls beyond `close()`; the real HTTP client ownership comes with M1.
 - **Needs:** task 4.
 - **Do:** on PR #20, implement O2 design sections 1 (close), 2 (features fetched concurrently), 4 (all-or-nothing writes), 5 (timeouts and the new error codes) and 6c (make `WeatherSource` and `WeatherClock` internal, and add `MeridianFixtures`). Add tests L1–L14.
 - **Done when:** all 5 CI jobs pass, and no consumer uses `WeatherSource` directly.
