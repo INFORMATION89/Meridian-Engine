@@ -1,9 +1,9 @@
 # M0.2 design: sample-level time and provenance (O1)
 
-**Status:** design proposal for owner review. Not an approved public API.  
+**Status:** approved design for M0.2, 2026-11-28 (decisions in section 11). The public API is still pre-1.0 and becomes final only at M0.2 approval.  
 **Date:** 2026-11-28  
 **Inputs:** `PLAN.md` sections 7, 8 and 10; `docs/specs/M0_2_PUBLIC_API_STORAGE.md` sections 3–5 (as on PR #20's branch); `AI_IMPLEMENTATION_PLAN.md` section 6; `docs/research/WEATHER_DATA_MODEL.md` (research context only); the PR #20 prototype `WeatherContractSpike.kt` at `ffae2e6`.  
-**Implemented by:** `continue.md` task 8, after owner approval. Lifecycle, cancellation and freshness rules are in the companion O2 design (`docs/design/M0_2_LIFECYCLE_CANCELLATION.md`).
+**Implemented by:** `continue.md` task 8, following section 11. Lifecycle, cancellation and freshness rules are in the companion O2 design (`docs/design/M0_2_LIFECYCLE_CANCELLATION.md`).
 
 ## 1. Problem
 
@@ -29,7 +29,7 @@ The spec (section 3, "Temporal series and per-value provenance") already require
 
 ## 3. Proposed types (Kotlin sketch)
 
-Names describe responsibilities. Final names are an owner decision (`continue.md` task 10). Constructors are `internal` unless stated. Types are plain `class`, not `data class` (section 8). Equality is by value, written explicitly.
+Names describe responsibilities. Final names are settled when task 8 implements them. Constructors are `internal` unless stated. Types are plain `class`, not `data class` (section 8). Equality is by value, written explicitly.
 
 ```kotlin
 // ---- Feature result -------------------------------------------------------
@@ -332,7 +332,7 @@ Option A gives option C's compactness in memory without making consumers resolve
 
 **Recommendation:**
 - Public API: `Long` epoch milliseconds, named with an `EpochMillis` suffix, plus the Meridian-owned `CalendarDate` and `TimeZoneId` types. Millisecond precision is plenty for weather data. This matches the prototype, adds no dependency, and is the easiest form for Swift and Java.
-- Internal: computing `LocalDay` bounds needs the IANA time-zone database. kotlinx-datetime is the natural multiplatform choice (Apache-2.0, maintained by JetBrains). Its README shows 0.8.0 and says the library is experimental and its API may change. Keeping it internal means that API never becomes part of Meridian's public compatibility promise. **Adding it is an owner decision.** M0.2 fixtures can carry precomputed bounds, so task 8 does not need it.
+- Internal: computing `LocalDay` bounds needs the IANA time-zone database. kotlinx-datetime is the natural multiplatform choice (Apache-2.0, maintained by JetBrains). Its README shows 0.8.0 and says the library is experimental and its API may change. Keeping it internal means that API never becomes part of Meridian's public compatibility promise. It is approved for internal use from M1 (section 11). M0.2 fixtures carry precomputed bounds, so task 8 does not need it.
 - `kotlin.time.Instant` is in the standard library since Kotlin 2.3, and its current API page shows no opt-in marker, so it is available on Meridian's 2.4.21 baseline at no dependency cost. Its cost is Swift ergonomics (an opaque class instead of `Int64`). It is the main alternative for the owner to weigh. Switching a public time type is a breaking change, so decide before 1.0.
 
 ## 7. Consequences for cache and history records (spec section 4)
@@ -380,15 +380,17 @@ Deterministic contract tests, one per behaviour:
 8. Cache round-trip through the internal in-memory store keeps everything in tests 1–6 unchanged.
 9. JVM, Android and Swift consumers each read one sample's valid time, value and provider id through the public API.
 
-## 11. Owner decisions
+## 11. Decisions (2026-11-28)
 
-1. **Approve the shape:** feature, then series (one quantity and one statistic), then sample (own valid time), with samples referencing shared provenance records.
-2. **Observation time:** for observations, the sample's valid time is the measurement time; there is no separate `observedAt` field.
-3. **Time representation:** `Long` epoch millis in the public API now, with `kotlin.time.Instant` reconsidered before 1.0.
-4. **kotlinx-datetime** as an internal-only dependency, needed by M1 for daily bounds. It is a new dependency.
-5. **Plain classes with internal constructors** instead of public data classes, for all result types.
-6. **`Quantity` as an open id-based set** instead of an enum.
-7. **Defer uncertainty** to the milestone that defines a method for it.
+The owner asked Claude to make the technical decisions and to bring only product choices to them. All items below are technical, so they are decided here, with the reason for each.
+
+1. **Shape: approved.** Feature, then series (one quantity and one statistic), then sample with its own valid time, with samples referencing shared provenance records. It is the only option that keeps a blend's per-hour contributors correct without copying data (sections 4.5 and 5).
+2. **Observation time: approved.** For observations, the sample's valid time is the measurement time. One field for one fact means the two can never disagree.
+3. **Time representation: `Long` epoch millis in the public API.** It is the easiest form for Swift and Java and adds no dependency. Revisit `kotlin.time.Instant` before 1.0.
+4. **kotlinx-datetime: approved for internal use, but not added in M0.2.** M0.2 fixtures carry precomputed day bounds, so nothing needs it yet. M1 adds it when daily values are first computed, and that PR records its version and licence (Apache-2.0).
+5. **Plain classes with internal constructors: approved** for all result types. This keeps later additions compatible for consumers (section 8).
+6. **`Quantity` as an open, id-based set: approved.** New quantities can then be added without breaking apps.
+7. **Uncertainty: deferred** to the milestone that defines a method for it.
 
 ## 12. Sources consulted
 

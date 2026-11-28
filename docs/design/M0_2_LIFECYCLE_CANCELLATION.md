@@ -1,9 +1,9 @@
 # M0.2 design: engine lifecycle, cancellation and contract gaps (O2)
 
-**Status:** design proposal for owner review. Not an approved public API.  
+**Status:** approved design for M0.2, 2026-11-28 (decisions in section 8). The public API is still pre-1.0 and becomes final only at M0.2 approval.  
 **Date:** 2026-11-28  
-**Inputs:** `docs/specs/M0_2_PUBLIC_API_STORAGE.md` sections 3–5 and 7–8 and ADR-0004 (PR #20 branch at `ffae2e6`); `PLAN.md` section 16; ADR-0003; the PR #20 prototype `WeatherContractSpike.kt` and its tests; PR #21 (CI #232) and draft PR #24 (CI #251 attempt 3) evidence; review items R1–R4 in `continue.md`.  
-**Implemented by:** `continue.md` tasks 4 (freshness and offline), 5 (lifecycle, concurrency and errors), 6 (Java and Android cancellation) and 7 (Swift cancellation), after owner approval. The sample-level result shape is in the companion O1 design (`docs/design/M0_2_SAMPLE_PROVENANCE.md`).
+**Inputs:** `docs/specs/M0_2_PUBLIC_API_STORAGE.md` sections 3–5 and 7–8 and ADR-0004 (PR #20 branch at `ffae2e6`); `PLAN.md` section 16; ADR-0003; the PR #20 prototype `WeatherContractSpike.kt` and its tests; PR #21 (CI #232) and draft PR #24 (CI #251 attempt 3) evidence; review items R1–R4 (recorded in section 6e).  
+**Implemented by:** `continue.md` tasks 4 (freshness and offline), 5 (lifecycle, concurrency and errors), 6 (Java and Android cancellation) and 7 (Swift cancellation), following section 8. The sample-level result shape is in the companion O1 design (`docs/design/M0_2_SAMPLE_PROVENANCE.md`).
 
 Each section gives a recommendation, the alternatives and the consequences.
 
@@ -78,7 +78,7 @@ Option C works like this:
 
 **Why C over B:** the public async surface is a single method, `fetch`, because the API is batch-first with no streaming. Owning about 60 lines is cheaper than taking on a compiler plugin pinned to the Kotlin version for the life of the project. B stays the fallback if C fails its test, or if the async surface later grows past a few methods.
 
-**Consequences:** `continue.md` task 7 implements C and runs PR #24's Swift cancellation test against it. If C passes the full matrix, B's PR #24 can close as evidence. If C fails twice, the owner chooses B. **Adopting B is an owner decision.** C adds no dependency.
+**Consequences:** `continue.md` task 7 implements C and runs PR #24's Swift cancellation test against it. If C fails twice, B is the fallback, and adding it goes to the owner as a new dependency. C adds no dependency. PR #24 is closed and kept as evidence.
 
 ## 4. Write atomicity
 
@@ -240,16 +240,23 @@ One test per behaviour. "Keep" means an existing PR #20 test already covers it a
 | L16 | Android: the same as L15 through the Android consumer | New (instrumentation) |
 | L17 | Swift: cancelling a `Task` running the facade's `fetch` cancels the Kotlin source call within a bound, using PR #24's test design against option C | New (Swift consumer) |
 
-## 8. Owner decisions
+## 8. Decisions (2026-11-28)
 
-1. **Close semantics:** cancel in-flight work and report `EngineClosedException` to interrupted callers (no draining).
-2. **Swift facade:** prove the Meridian-owned cancellable handle (option C) first, with KMP-NativeCoroutines (option B) as the fallback. **Adopting KMP-NativeCoroutines as a production dependency is an owner decision** and is not needed if C passes.
-3. **No in-flight deduplication in M0.2**; deferred to M2.
-4. **Freshness model:** two freshness values on data; "expired" and "unavailable" are outcomes, and expired data is never returned.
-5. **`StorageOption`** as an opaque, consumer-selectable option (`none`, `inMemory`) instead of a public storage SPI.
-6. **`WeatherSource` and `WeatherClock` become internal**, with fixture factories for consumer tests.
-7. **The stale limit is measured from expiry.**
-8. **New problem codes** and `Failed(problems)` carrying a list. This is a public API change.
+**Owner (product) decisions,** asked in plain language:
+
+- **Weather sources come only from Meridian.** App makers choose among the sources Meridian ships; they cannot plug in their own in v1. Each source is checked for licence, terms and quality before it is added. This can be reopened later if a real app needs it. *Effect:* `WeatherSource` and `WeatherClock` are internal (item 6).
+- **Nothing is saved on the device unless the app turns it on.** The default is `StorageOption.none()`, and an app opts in to `inMemory()` (and later persistent storage). *Effect:* there is no offline cache or local history unless the app enables it, and nothing is stored silently.
+
+**Technical decisions,** made by Claude at the owner's request:
+
+1. **Close semantics: approved.** Closing cancels in-flight work, and interrupted callers get `EngineClosedException`. Draining would make `close()` hang on a stuck source.
+2. **Swift facade: try the Meridian-owned cancellable handle (option C) first.** KMP-NativeCoroutines (option B, proven in PR #24) is the fallback if option C fails `continue.md` task 7 twice. Adding that library would then be a new dependency, which goes to the owner with plain pros and cons.
+3. **No in-flight deduplication in M0.2;** deferred to M2 with rate limits.
+4. **Freshness model: approved.** Data is `FRESH` or `STALE`. "Expired" and "unavailable" are outcomes, and expired data is never returned.
+5. **`StorageOption` (`none`, `inMemory`): approved,** with `none` as the default (owner decision above).
+6. **`WeatherSource` and `WeatherClock` become internal,** with fixture factories for consumer tests (owner decision above).
+7. **The stale limit is measured from expiry: approved.**
+8. **New problem codes and `Failed(problems)` as a list: approved.** This is a pre-1.0 public API change, and the changelog in task 9 records it.
 
 ## 9. Sources consulted
 

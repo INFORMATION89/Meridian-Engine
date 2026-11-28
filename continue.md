@@ -9,7 +9,7 @@ This file is the task list. Do the tasks in order unless a task says it can run 
 - **Sonnet** does every task unless it is marked **[Opus]**.
 - **[Opus]** tasks need Opus. If Opus is unavailable, Sonnet may do it and the PR title says "Opus review pending".
 - A Sonnet task switches to Opus if it turns out to change a public type, cancellation or concurrency rules, or storage atomicity, or if a failure survives two diagnoses. Say so in the PR.
-- **Owner** tasks are decisions only you make. No agent approves, merges or adds a dependency.
+- **Owner** tasks are product decisions only you make. The owner doesn't code: the agent makes every technical decision itself and records why. It asks the owner only big product, privacy, legal or cost questions, in plain language with pros, cons and a recommendation. No agent merges or adds a new dependency without the owner's OK.
 
 ## How to start a session
 
@@ -27,17 +27,15 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - `main` has the M0.1 platform proof only.
 - **PR #20** holds all M0.2 code (`engine/.../contractspike/WeatherContractSpike.kt` and tests). It has a merge conflict in `PLAN.md`, so CI has not run on its latest fix (`ffae2e6`).
 - **PR #20 is the only open PR.** Everything else was merged or closed on 2026-11-28.
-- The two M0.2 designs are on `main` as proposals: `docs/design/M0_2_SAMPLE_PROVENANCE.md` (O1) and `docs/design/M0_2_LIFECYCLE_CANCELLATION.md` (O2). Their decisions still need your answers (task 1).
+- The two M0.2 designs are approved: `docs/design/M0_2_SAMPLE_PROVENANCE.md` (O1) and `docs/design/M0_2_LIFECYCLE_CANCELLATION.md` (O2). Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on.
 - The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence for task 7.
 - Never verified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
 
 ## M0.2 tasks
 
-### 1. Owner: decide the two designs
-- **Do:** answer the decision lists in `docs/design/M0_2_SAMPLE_PROVENANCE.md` section 11 and `docs/design/M0_2_LIFECYCLE_CANCELLATION.md` section 8: approve, change or reject each item. Tell a Sonnet session your answers; it records them in both docs, changes "Status: design proposal" to "Status: approved" with any changes, and opens one PR.
-- **Done when:** that PR is merged.
-- Can run in parallel with tasks 2 and 3.
+### 1. Decide the two designs — done 2026-11-28
+- Recorded in O1 design section 11 and O2 design section 8.
 
 ### 2. Get PR #20 building again
 - **Needs:** PR #34 merged first (it changes `PLAN.md` again; merging `main` before it means resolving twice).
@@ -93,7 +91,7 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 ### 7. Swift cancellation facade
 - **Needs:** task 5. Can run in parallel with task 6.
 - **Do:** on PR #20, build the Meridian-owned cancellable handle (O2 design section 3.1, option C): a small Kotlin `iosMain` function returning a `Cancellable`, plus a Swift `async throws` wrapper. Add test L17, modelled on PR #24's cancellation test.
-- **If L17 fails twice:** stop. **[Opus]** diagnoses. If it still fails, the owner decides whether to adopt KMP-NativeCoroutines (PR #24).
+- **If L17 fails twice:** stop. **[Opus]** diagnoses. If it still fails, ask the owner in plain language whether to add the KMP-NativeCoroutines library (proven in PR #24). It is a new dependency.
 - **Done when:** L17 passes on the Apple CI job.
 
 ### 8. Per-sample time and provenance
@@ -108,8 +106,8 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 
 ### 10. [Opus] Decision register
 - **Needs:** task 9.
-- **Do:** on a new branch from `main`, write `docs/decisions/M0_2_DECISION_REGISTER.md`. It lists the six M0.2 decisions (spec section 8): request/result shape, error and partial-result boundary, cache/history categories and retention defaults (one per category, no single global value), pre-1.0 API versioning, persistence-schema versioning, and the Swift facade. For each, give a recommendation, the alternatives and the consequences, and mark which are already settled by tasks 1 and 7.
-- **Done when:** the owner has answered every open item in the PR.
+- **Do:** on a new branch from `main`, write `docs/decisions/M0_2_DECISION_REGISTER.md`. It covers the six M0.2 decisions (spec section 8): request/result shape, error and partial-result boundary, cache/history categories and retention defaults (one per category, no single global value), pre-1.0 API versioning, persistence-schema versioning, and the Swift facade. Decide each technical item and record the reason; mark the ones already settled by tasks 1 and 7. Bring the owner only the product items (how long each kind of data is kept on the device), in plain language with pros, cons and a recommendation.
+- **Done when:** the register is merged with the owner's answers to the product items.
 
 ### 11. [Opus] Final review of PR #20
 - **Needs:** tasks 2–10.
@@ -122,15 +120,15 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **Done when:** every finding is fixed or answered, and CI is fully green.
 
 ### 13. Owner: approve M0.2
-- **Do:** approve and merge PR #20 and the task 10 register.
+- **Do:** the agent gives the owner a plain-language summary of what M0.2 delivers and its known limits. The owner says yes or no; on yes, the agent merges PR #20.
 - **Done when:** M0.2 is marked complete in `PLAN.md`.
 
 ## M0.3 tasks (after M0.2)
 
 The detail comes from the draft M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`. Each task below gets its full definition here once task 14 approves the spec.
 
-14. **Owner:** review the draft M0.3 spec and approve it (change its status line from "Draft" to "Approved").
-15. **[Opus]** Recommend the sample forecast and observation datasets and check their licences. Using a dataset is an owner decision.
+14. **Owner:** approve the M0.3 plan from a plain-language summary that the agent writes from the draft spec. On yes, the agent marks the spec approved.
+15. **[Opus]** Recommend the sample forecast and observation datasets and check their licences. Ask the owner before using any dataset, explaining its terms in plain language.
 16. Build a versioned sample dataset with provenance and an integrity manifest.
 17. Store issued forecast snapshots that keep their original issue, valid and lead times, using the task 8 shape.
 18. Observation quality control and forecast–observation matching: deterministic, versioned, and explaining accepted, rejected and unmatched cases.
@@ -138,4 +136,4 @@ The detail comes from the draft M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUNDAT
 20. Implement and test task 19's rules.
 21. Run one offline baseline evaluation and report the metrics, sample counts, exclusions, coverage and uncertainty.
 22. **[Opus]** Reproduce task 21's report independently from its documented inputs.
-23. **Owner:** approve M0.3. Then M1's first provider can be planned.
+23. **Owner:** approve M0.3 from a plain-language summary. Then M1's first provider can be planned.
