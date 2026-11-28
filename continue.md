@@ -142,5 +142,6 @@ The detail comes from the draft M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUNDAT
 
 - Ship a **command-line tool (CLI)** with **Open-Meteo** working as the first weather source.
 - Add a **second free source** early (AccuWeather or another free one), because blending can only be tested with at least two real sources.
+- Meridian is **open source and free only**: no paid product, paid tiers or paid services. Sources need terms that allow free, non-commercial, open-source use.
 - Before either source is used, check its licence, terms and free-tier limits, and explain them to the owner in plain language for a yes or no.
 - The full task list for this (M1 onward) is written here once M0.3 is approved.
