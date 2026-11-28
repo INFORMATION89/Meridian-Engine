@@ -1,6 +1,6 @@
 # M0.3 — Forecast and observation verification foundation
 
-**Status:** Draft specification for review; not implementation authorization.  
+**Status:** Approved 2026-11-28 (owner). First region: Mexico. First variables: near-surface air temperature and precipitation, where the dataset supports compatible matching.  
 **Parent plan:** `PLAN.md`, milestone M0.3 and scientific safeguards.  
 **Depends on:** M0.2 public API/storage decisions for the data contracts and retention boundaries.  
 **Purpose:** make forecast-quality claims reproducible and scientifically defensible before Meridian introduces adaptive weights, bias corrections, local learning, or production forecast improvements.
