@@ -25,7 +25,7 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 ## Where things stand
 
 - `main` has the M0.1 platform proof only.
-- **PR #20** holds all M0.2 code (`engine/.../contractspike/WeatherContractSpike.kt` and tests). It has a merge conflict in `PLAN.md`, so CI has not run on its latest fix (`ffae2e6`).
+- **PR #20** holds all M0.2 code (`engine/.../contractspike/WeatherContractSpike.kt` and tests). It is up to date with `main` and green as of `161bcd6`; task 4 is in progress on it.
 - **PR #20 is the only open PR.** Everything else was merged or closed on 2026-11-28.
 - The two M0.2 designs are approved: `docs/design/M0_2_SAMPLE_PROVENANCE.md` (O1) and `docs/design/M0_2_LIFECYCLE_CANCELLATION.md` (O2). Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on.
 - The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`.
@@ -37,7 +37,9 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 ### 1. Decide the two designs — done 2026-11-28
 - Recorded in O1 design section 11 and O2 design section 8.
 
-### 2. Get PR #20 building again
+### 2. Get PR #20 building again — done 2026-11-28
+- **Result:** all 5 jobs green on `161bcd6`: [run 46175663626](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46175663626). Root cause: `localhost` resolving to `::1` (the fixture server is IPv4-only), plus a first-request delay of 2.5 s or more in a fresh simulator process (the warm-up needed 3 attempts, 9.7 s), absorbed by the bounded warm-up. The reason for the delay is not explained.
+- The notes below are kept as history.
 - **Needs:** PR #34 merged first (it changes `PLAN.md` again; merging `main` before it means resolving twice).
 - **Done when:** one fully green 5-job CI run on PR #20's head, and the PR description follows the template and gives the root cause with the run link.
 

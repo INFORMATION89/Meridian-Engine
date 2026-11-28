@@ -13,4 +13,10 @@ object AndroidContractSpike {
     fun verifySampleRequest(): String = runBlocking {
         WeatherContractDemo.verifySampleRequest()
     }
+
+    /** F8: offline behaviour through the public API, run by the Android consumer. */
+    @JvmStatic
+    fun verifyOfflineCache(): String = runBlocking {
+        WeatherContractDemo.verifyOfflineCache()
+    }
 }

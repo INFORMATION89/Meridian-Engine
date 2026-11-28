@@ -56,6 +56,14 @@ final class ProbeUseTests: XCTestCase {
         operation.cancel()
     }
 
+    func testSwiftServesStaleCachedDataOfflineThroughPublicApi() async throws {
+        let summary = try await WeatherContractDemo.shared.verifyOfflineCache()
+        XCTAssertEqual(
+            summary,
+            "online=available;offline=stale;fetchedAt=1000;problems=SOURCE_UNAVAILABLE,STALE_CACHE_USED"
+        )
+    }
+
     func testSwiftCanCallSharedKotlinFramework() {
         XCTAssertEqual(ProbeUse.run(), "meridian:13")
         XCTAssertEqual(MeridianProbe().version, "0.1.0")

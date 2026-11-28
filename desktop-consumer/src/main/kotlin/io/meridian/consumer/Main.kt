@@ -17,6 +17,10 @@ suspend fun main() {
 
     val contractSummary = WeatherContractDemo.verifySampleRequest()
     check(contractSummary == "current=available;hourly=unavailable;air=18.0C;apparent=21.0C")
+    check(
+        WeatherContractDemo.verifyOfflineCache() ==
+            "online=available;offline=stale;fetchedAt=1000;problems=SOURCE_UNAVAILABLE,STALE_CACHE_USED"
+    )
     val probe = MeridianProbe()
     check(probe.transform(" Meridian ", 5) == "meridian:5")
     check(DesktopKtorProbe.verifyClientLifecycle())

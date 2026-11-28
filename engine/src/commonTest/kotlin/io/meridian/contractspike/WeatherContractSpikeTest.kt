@@ -190,7 +190,9 @@ class WeatherContractSpikeTest {
         val store = InMemoryWeatherStore()
         val request = WeatherContractDemo.sampleRequest(
             cachePolicy = CachePolicy.ALLOW_STALE,
-            maxStaleAgeMillis = 10_000,
+            // Expired at 1_000 and now 1_500: 500 ms past expiry is inside 600 ms. Measured
+            // from the 500 ms fetch time it would be 1_000 ms and rejected.
+            maxStaleAgeMillis = 600,
         )
         val key = FeatureCacheKey(
             request.location.latitude,
@@ -274,7 +276,7 @@ class WeatherContractSpikeTest {
     }
 
     @Test
-    fun staleCacheOlderThanTheExplicitLimitIsNotReturned() = runBlocking {
+    fun cacheBeyondTheStaleLimitIsReportedExpiredWithNoData() = runBlocking {
         val store = InMemoryWeatherStore()
         val request = WeatherContractDemo.sampleRequest(
             cachePolicy = CachePolicy.ALLOW_STALE,
@@ -303,7 +305,199 @@ class WeatherContractSpikeTest {
 
         val outcome = engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
 
-        assertIs<FeatureOutcome.Unavailable>(outcome)
+        // F3: exactly at expiresAt + maxStaleAge the record is expired, and no data comes back.
+        val unavailable = assertIs<FeatureOutcome.Unavailable>(outcome)
+        assertEquals(WeatherProblemCode.CACHE_EXPIRED, unavailable.problem.code)
+        assertTrue(unavailable.problems.any { it.code == WeatherProblemCode.SOURCE_UNAVAILABLE })
+        assertEquals(1, sourceCalls)
+    }
+
+    @Test
+    fun nothingCachedAndSourceUnavailableIsUnavailable() = runBlocking {
+        val request = WeatherContractDemo.sampleRequest(
+            cachePolicy = CachePolicy.ALLOW_STALE,
+            maxStaleAgeMillis = 10_000,
+        ).copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
+        val engine = WeatherContractEngine(
+            source = object : WeatherSource {
+                override suspend fun fetchFeature(
+                    request: WeatherRequest,
+                    feature: WeatherFeature,
+                ): FeatureOutcome = FeatureOutcome.Unavailable(
+                    WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE),
+                )
+            },
+            clock = fixedClock(1_500),
+            store = InMemoryWeatherStore(),
+        )
+
+        // F4
+        val outcome = engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
+
+        val unavailable = assertIs<FeatureOutcome.Unavailable>(outcome)
+        assertEquals(WeatherProblemCode.SOURCE_UNAVAILABLE, unavailable.problem.code)
+    }
+
+    @Test
+    fun recordIsStaleNotFreshExactlyAtExpiry() = runBlocking {
+        val store = InMemoryWeatherStore()
+        val request = WeatherContractDemo.sampleRequest(
+            cachePolicy = CachePolicy.ALLOW_STALE,
+            maxStaleAgeMillis = 100,
+        ).copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
+        store.write(cacheKey(request), cachedCurrent(fetchedAt = 500, expiresAt = 1_000))
+        var sourceCalls = 0
+        val engine = WeatherContractEngine(
+            source = object : WeatherSource {
+                override suspend fun fetchFeature(
+                    request: WeatherRequest,
+                    feature: WeatherFeature,
+                ): FeatureOutcome {
+                    sourceCalls += 1
+                    return FeatureOutcome.Unavailable(
+                        WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE),
+                    )
+                }
+            },
+            clock = fixedClock(1_000),
+            store = store,
+        )
+
+        // F5: now == expiresAt is stale, so the source is consulted and the stale record used.
+        val outcome = engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
+
+        val partial = assertIs<FeatureOutcome.Partial>(outcome)
+        assertEquals(DataFreshness.STALE, partial.data.freshness)
+        assertEquals(1, sourceCalls)
+    }
+
+    @Test
+    fun clockBehindFetchTimeStillCountsAsFreshBeforeExpiry() = runBlocking {
+        val store = InMemoryWeatherStore()
+        val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
+            .copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
+        store.write(cacheKey(request), cachedCurrent(fetchedAt = 1_000, expiresAt = 2_000))
+        var sourceCalls = 0
+        val engine = WeatherContractEngine(
+            source = object : WeatherSource {
+                override suspend fun fetchFeature(
+                    request: WeatherRequest,
+                    feature: WeatherFeature,
+                ): FeatureOutcome {
+                    sourceCalls += 1
+                    return FeatureOutcome.Unavailable(
+                        WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE),
+                    )
+                }
+            },
+            clock = fixedClock(500),
+            store = store,
+        )
+
+        // F6: the clock is behind fetchedAt (skew) but before expiresAt: still fresh.
+        val outcome = engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
+
+        val available = assertIs<FeatureOutcome.Available>(outcome)
+        assertEquals(DataFreshness.FRESH, available.data.freshness)
+        assertEquals(0, sourceCalls)
+    }
+
+    @Test
+    fun offlineCacheIsServedThroughThePublicApi() = runBlocking {
+        // F8 (common part; the JVM, Android and Swift consumers run the same check).
+        assertEquals(
+            "online=available;offline=stale;fetchedAt=1000;problems=SOURCE_UNAVAILABLE,STALE_CACHE_USED",
+            WeatherContractDemo.verifyOfflineCache(),
+        )
+    }
+
+    @Test
+    fun preferFreshWithNoStorageBehavesLikeNetworkOnly() = runBlocking {
+        var sourceCalls = 0
+        val engine = WeatherContractEngine(
+            source = object : WeatherSource {
+                override suspend fun fetchFeature(
+                    request: WeatherRequest,
+                    feature: WeatherFeature,
+                ): FeatureOutcome {
+                    sourceCalls += 1
+                    return FeatureOutcome.Available(cachedCurrent(fetchedAt = 1_500, expiresAt = 3_000))
+                }
+            },
+            clock = fixedClock(1_500),
+            storage = StorageOption.none(),
+        )
+        val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
+            .copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
+
+        // F9
+        engine.fetch(request)
+        val second = engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
+
+        assertIs<FeatureOutcome.Available>(second)
+        assertEquals(2, sourceCalls)
+    }
+
+    @Test
+    fun cacheReadFailureAndSourceFailureAreBothReported() = runBlocking {
+        val store = object : WeatherStore {
+            override suspend fun read(key: FeatureCacheKey): WeatherFeatureData? =
+                throw IllegalStateException("storage down")
+            override suspend fun write(key: FeatureCacheKey, data: WeatherFeatureData) = Unit
+            override suspend fun clear() = Unit
+        }
+        val engine = WeatherContractEngine(
+            source = object : WeatherSource {
+                override suspend fun fetchFeature(
+                    request: WeatherRequest,
+                    feature: WeatherFeature,
+                ): FeatureOutcome = FeatureOutcome.Failed(
+                    WeatherProblem(WeatherProblemCode.SOURCE_FAILURE),
+                )
+            },
+            clock = fixedClock(1_500),
+            store = store,
+        )
+        val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
+            .copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
+
+        // F10 (R1): no storage problem is lost behind a source failure.
+        val outcome = engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
+
+        val failed = assertIs<FeatureOutcome.Failed>(outcome)
+        assertEquals(
+            listOf(WeatherProblemCode.SOURCE_FAILURE, WeatherProblemCode.STORAGE_READ_FAILED),
+            failed.problems.map { it.code },
+        )
+    }
+
+    @Test
+    fun negativeZeroAndZeroLatitudeShareOneCacheEntry() = runBlocking {
+        // F11 (R2)
+        assertEquals(
+            FeatureCacheKey.of(GeoCoordinates(0.0, 10.0), WeatherFeature.CURRENT_CONDITIONS),
+            FeatureCacheKey.of(GeoCoordinates(-0.0, 10.0), WeatherFeature.CURRENT_CONDITIONS),
+        )
+        var sourceCalls = 0
+        val engine = WeatherContractEngine(
+            source = object : WeatherSource {
+                override suspend fun fetchFeature(
+                    request: WeatherRequest,
+                    feature: WeatherFeature,
+                ): FeatureOutcome {
+                    sourceCalls += 1
+                    return FeatureOutcome.Available(cachedCurrent(fetchedAt = 1_500, expiresAt = 3_000))
+                }
+            },
+            clock = fixedClock(1_500),
+            storage = StorageOption.inMemory(),
+        )
+        val features = setOf(WeatherFeature.CURRENT_CONDITIONS)
+        val base = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH).copy(features = features)
+
+        engine.fetch(base.copy(location = GeoCoordinates(0.0, 10.0)))
+        engine.fetch(base.copy(location = GeoCoordinates(-0.0, 10.0)))
+
         assertEquals(1, sourceCalls)
     }
 

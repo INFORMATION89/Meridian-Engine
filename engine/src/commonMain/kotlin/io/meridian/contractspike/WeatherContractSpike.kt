@@ -1,5 +1,6 @@
 package io.meridian.contractspike
 
+import kotlin.math.round
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -47,6 +48,7 @@ enum class WeatherProblemCode {
     STORAGE_READ_FAILED,
     STORAGE_WRITE_FAILED,
     STALE_CACHE_USED,
+    CACHE_EXPIRED,
 }
 
 @ExperimentalWeatherContractSpike
@@ -146,8 +148,27 @@ sealed interface FeatureOutcome {
         val data: WeatherFeatureData,
         val problems: List<WeatherProblem>,
     ) : FeatureOutcome
-    data class Unavailable(val problem: WeatherProblem) : FeatureOutcome
-    data class Failed(val problem: WeatherProblem) : FeatureOutcome
+    data class Unavailable(val problems: List<WeatherProblem>) : FeatureOutcome {
+        constructor(problem: WeatherProblem) : this(listOf(problem))
+
+        init {
+            require(problems.isNotEmpty()) { "An unavailable outcome must report at least one problem." }
+        }
+
+        /** The primary problem; further problems, such as storage failures, follow it. */
+        val problem: WeatherProblem get() = problems.first()
+    }
+
+    data class Failed(val problems: List<WeatherProblem>) : FeatureOutcome {
+        constructor(problem: WeatherProblem) : this(listOf(problem))
+
+        init {
+            require(problems.isNotEmpty()) { "A failed outcome must report at least one problem." }
+        }
+
+        /** The primary problem; further problems, such as storage failures, follow it. */
+        val problem: WeatherProblem get() = problems.first()
+    }
 }
 
 @ExperimentalWeatherContractSpike
@@ -161,7 +182,45 @@ internal data class FeatureCacheKey(
     val latitude: Double,
     val longitude: Double,
     val feature: WeatherFeature,
-)
+) {
+    companion object {
+        private const val COORDINATE_SCALE = 10_000.0
+
+        /**
+         * Builds the cache identity from normalised coordinates: `-0.0` becomes `0.0`, and
+         * coordinates are rounded so the cache never keeps a position more precise than
+         * needed. The per-source precision is M1 adapter work; M0.2 fixes the rule.
+         */
+        fun of(location: GeoCoordinates, feature: WeatherFeature): FeatureCacheKey =
+            FeatureCacheKey(
+                normalise(location.latitude),
+                normalise(location.longitude),
+                feature,
+            )
+
+        internal fun normalise(value: Double): Double {
+            val rounded = round(value * COORDINATE_SCALE) / COORDINATE_SCALE
+            return if (rounded == 0.0) 0.0 else rounded
+        }
+    }
+}
+
+/**
+ * Opaque storage choice. Its constructor is internal, so consumers can select an option
+ * but can never implement one (ADR-0004). The default is no persistence.
+ */
+@ExperimentalWeatherContractSpike
+class StorageOption internal constructor(internal val kind: Kind) {
+    internal enum class Kind { NONE, IN_MEMORY }
+
+    companion object {
+        /** No persistence. Cache policies other than NETWORK_ONLY then behave like NETWORK_ONLY. */
+        fun none(): StorageOption = StorageOption(Kind.NONE)
+
+        /** Ephemeral cache that lives as long as the engine. */
+        fun inMemory(): StorageOption = StorageOption(Kind.IN_MEMORY)
+    }
+}
 
 @ExperimentalWeatherContractSpike
 interface WeatherClock {
@@ -221,6 +280,18 @@ class WeatherContractEngine private constructor(
         clock: WeatherClock,
     ) : this(source, clock, null, Unit)
 
+    /** Public constructor with an explicit, opaque storage choice. */
+    constructor(
+        source: WeatherSource,
+        clock: WeatherClock,
+        storage: StorageOption,
+    ) : this(
+        source,
+        clock,
+        if (storage.kind == StorageOption.Kind.IN_MEMORY) InMemoryWeatherStore() else null,
+        Unit,
+    )
+
     /** Internal test/implementation constructor; not part of the consumer API. */
     internal constructor(
         source: WeatherSource,
@@ -239,32 +310,29 @@ class WeatherContractEngine private constructor(
         request: WeatherRequest,
         feature: WeatherFeature,
     ): FeatureOutcome {
-        val key = FeatureCacheKey(
-            request.location.latitude,
-            request.location.longitude,
-            feature,
-        )
+        val key = FeatureCacheKey.of(request.location, feature)
         var cached: WeatherFeatureData? = null
-        var cacheReadProblem: WeatherProblem? = null
+        // Every storage problem during this request is reported, whatever the source outcome.
+        val storageProblems = mutableListOf<WeatherProblem>()
 
         if (request.cachePolicy != CachePolicy.NETWORK_ONLY && store != null) {
             try {
                 val cacheEntry = store.read(key)
                 if (cacheEntry != null && cacheEntry.feature != feature) {
                     // A store must not satisfy one feature with another feature's record.
-                    cacheReadProblem = WeatherProblem(WeatherProblemCode.STORAGE_READ_FAILED)
+                    storageProblems += WeatherProblem(WeatherProblemCode.STORAGE_READ_FAILED)
                 } else {
                     cached = cacheEntry
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                cacheReadProblem = WeatherProblem(WeatherProblemCode.STORAGE_READ_FAILED)
+                storageProblems += WeatherProblem(WeatherProblemCode.STORAGE_READ_FAILED)
             }
+            // Freshness compares wall-clock times, so a clock that moves backwards still
+            // counts a record as fresh while now < expiresAt. A record is stale from expiry on.
             val now = clock.nowEpochMillis()
-            val fresh = cached?.takeIf {
-                now >= it.fetchedAtEpochMillis && now < it.expiresAtEpochMillis
-            }
+            val fresh = cached?.takeIf { now < it.expiresAtEpochMillis }
             if (fresh != null) {
                 return FeatureOutcome.Available(fresh.copy(freshness = DataFreshness.FRESH))
             }
@@ -280,13 +348,6 @@ class WeatherContractEngine private constructor(
             )
         }
 
-        val data = when (sourceOutcome) {
-            is FeatureOutcome.Available -> sourceOutcome.data
-            is FeatureOutcome.Partial -> sourceOutcome.data
-            is FeatureOutcome.Unavailable,
-            is FeatureOutcome.Failed -> null
-        }
-
         // Only complete outcomes are cached. Caching partial data would cause a
         // later fresh-cache read to be misreported as fully Available and lose diagnostics.
         if (sourceOutcome is FeatureOutcome.Available && store != null) {
@@ -295,41 +356,55 @@ class WeatherContractEngine private constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                val problem = WeatherProblem(WeatherProblemCode.STORAGE_WRITE_FAILED)
-                return FeatureOutcome.Partial(
-                    sourceOutcome.data,
-                    listOf(problem),
-                )
+                storageProblems += WeatherProblem(WeatherProblemCode.STORAGE_WRITE_FAILED)
             }
         }
 
-        if (cacheReadProblem != null && data != null) {
-            return FeatureOutcome.Partial(
-                data,
-                (sourceOutcome as? FeatureOutcome.Partial)?.problems.orEmpty() + listOfNotNull(cacheReadProblem),
-            )
-        }
-
-        if (request.cachePolicy == CachePolicy.ALLOW_STALE && cached != null) {
-            val now = clock.nowEpochMillis()
-            val staleAge = now - cached.fetchedAtEpochMillis
-            if (staleAge >= 0 && staleAge <= request.maxStaleAgeMillis &&
-                sourceOutcome !is FeatureOutcome.Available &&
-                sourceOutcome !is FeatureOutcome.Partial
-            ) {
-                return FeatureOutcome.Partial(
+        var outcome: FeatureOutcome = sourceOutcome
+        if (request.cachePolicy == CachePolicy.ALLOW_STALE && cached != null &&
+            sourceOutcome !is FeatureOutcome.Available &&
+            sourceOutcome !is FeatureOutcome.Partial
+        ) {
+            // The stale limit is measured from expiry: how far past its useful life the
+            // consumer accepts the data. Expired data is never returned as a value.
+            val pastExpiry = clock.nowEpochMillis() - cached.expiresAtEpochMillis
+            val sourceProblems = problemsOf(sourceOutcome)
+            outcome = if (pastExpiry < request.maxStaleAgeMillis) {
+                FeatureOutcome.Partial(
                     cached.copy(freshness = DataFreshness.STALE),
-                    listOf(
-                        (sourceOutcome as? FeatureOutcome.Unavailable)?.problem
-                            ?: (sourceOutcome as? FeatureOutcome.Failed)?.problem
-                            ?: WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE),
-                        WeatherProblem(WeatherProblemCode.STALE_CACHE_USED),
-                    ),
+                    sourceProblems + WeatherProblem(WeatherProblemCode.STALE_CACHE_USED),
+                )
+            } else {
+                FeatureOutcome.Unavailable(
+                    listOf(WeatherProblem(WeatherProblemCode.CACHE_EXPIRED)) + sourceProblems,
                 )
             }
         }
-        return sourceOutcome
+        return withProblems(outcome, storageProblems)
     }
+
+    private fun problemsOf(outcome: FeatureOutcome): List<WeatherProblem> =
+        when (outcome) {
+            is FeatureOutcome.Available -> emptyList()
+            is FeatureOutcome.Partial -> outcome.problems
+            is FeatureOutcome.Unavailable -> outcome.problems
+            is FeatureOutcome.Failed -> outcome.problems
+        }
+
+    private fun withProblems(
+        outcome: FeatureOutcome,
+        extra: List<WeatherProblem>,
+    ): FeatureOutcome =
+        if (extra.isEmpty()) {
+            outcome
+        } else {
+            when (outcome) {
+                is FeatureOutcome.Available -> FeatureOutcome.Partial(outcome.data, extra)
+                is FeatureOutcome.Partial -> outcome.copy(problems = outcome.problems + extra)
+                is FeatureOutcome.Unavailable -> outcome.copy(problems = outcome.problems + extra)
+                is FeatureOutcome.Failed -> outcome.copy(problems = outcome.problems + extra)
+            }
+        }
 
     private fun validateSourceOutcome(
         requestedFeature: WeatherFeature,
@@ -365,10 +440,10 @@ class WeatherContractEngine private constructor(
                 problems = outcome.problems.map { it.copy(detail = null) },
             )
             is FeatureOutcome.Unavailable -> outcome.copy(
-                problem = outcome.problem.copy(detail = null),
+                problems = outcome.problems.map { it.copy(detail = null) },
             )
             is FeatureOutcome.Failed -> outcome.copy(
-                problem = outcome.problem.copy(detail = null),
+                problems = outcome.problems.map { it.copy(detail = null) },
             )
         }
 }
@@ -426,6 +501,41 @@ object WeatherContractDemo {
         cachePolicy = cachePolicy,
         maxStaleAgeMillis = maxStaleAgeMillis,
     )
+
+    /**
+     * Offline behaviour through the public API: one fetch while online fills the in-memory
+     * cache, then the source fails and the consumer receives the cached data as STALE with
+     * its original times. Run by the JVM, Android and Swift consumers.
+     */
+    @Throws(IllegalStateException::class, CancellationException::class)
+    suspend fun verifyOfflineCache(): String {
+        val clock = FixtureClock(1_000)
+        val engine = MeridianFixtures.engine(
+            FixtureScenario.AVAILABLE_THEN_FAILS,
+            clock,
+            StorageOption.inMemory(),
+        )
+        val request = WeatherRequest(
+            location = GeoCoordinates(19.4326, -99.1332),
+            features = setOf(WeatherFeature.CURRENT_CONDITIONS),
+            cachePolicy = CachePolicy.ALLOW_STALE,
+            maxStaleAgeMillis = 60_000,
+        )
+        val online = engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
+        check(online is FeatureOutcome.Available)
+        check(online.data.freshness == DataFreshness.FRESH)
+
+        clock.advanceBy(1_500)
+        val offline = engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS)
+        check(offline is FeatureOutcome.Partial)
+        check(offline.data.freshness == DataFreshness.STALE)
+        check(offline.data.fetchedAtEpochMillis == online.data.fetchedAtEpochMillis)
+        check(offline.data.observedAtEpochMillis == online.data.observedAtEpochMillis)
+        val codes = offline.problems.map { it.code.name }
+        check(codes == listOf("SOURCE_UNAVAILABLE", "STALE_CACHE_USED"))
+        return "online=available;offline=stale;fetchedAt=${offline.data.fetchedAtEpochMillis};" +
+            "problems=${codes.joinToString(",")}"
+    }
 
     suspend fun verifySampleRequest(): String {
         val result = createEngine().fetch(sampleRequest())

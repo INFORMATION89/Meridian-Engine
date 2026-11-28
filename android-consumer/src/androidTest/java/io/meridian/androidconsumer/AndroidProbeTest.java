@@ -28,6 +28,15 @@ public class AndroidProbeTest {
     }
 
     @Test
+    public void servesStaleCachedDataOfflineThroughPublicApi() {
+        assertEquals(
+            "online=available;offline=stale;fetchedAt=1000;"
+                + "problems=SOURCE_UNAVAILABLE,STALE_CACHE_USED",
+            AndroidContractSpike.verifyOfflineCache()
+        );
+    }
+
+    @Test
     public void loadsSharedProbeAndMapsTypedFailure() {
         MeridianProbe probe = new MeridianProbe();
         assertEquals("meridian:11", probe.transform(" Meridian ", 11));
