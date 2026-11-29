@@ -1,0 +1,107 @@
+{
+  "report": "baseline-evaluation-v1",
+  "dataset_version": "0.1.0",
+  "period_start_utc": "2025-07-14T00:00:00Z",
+  "period_end_utc": "2025-07-21T00:00:00Z",
+  "period_kind": "DEVELOPMENT",
+  "final_evaluations_opened": 0,
+  "held_out": "sealed; not downloaded; not opened",
+  "adaptive_methods": "none; all disabled",
+  "splits_sha256": "77874de6cca8b5cb804f76a3fa5e0cb34832fec9316e6ed8a0398d653491f00d",
+  "code_commit": "adc7eb2",
+  "command": "./gradlew :engine:baselineEvaluation -Pout=docs/reports/m0_3_baseline",
+  "rule_versions": {
+    "split": "split-v1",
+    "matching": "match-v1",
+    "qc": "isd-qc-v2",
+    "persistence": "diurnal-persistence-v1",
+    "metrics": "metrics-v1",
+    "method": "baseline-ifs-vs-diurnal-persistence-v1"
+  },
+  "parameters": {
+    "forecast_method": "ecmwf_ifs",
+    "bootstrap_seed": 20250714,
+    "bootstrap_resamples": 2000,
+    "bootstrap_confidence": "0.95",
+    "min_runs_for_interval": 6,
+    "min_runs_for_ranking": 30,
+    "lead_bucket_hours": 24,
+    "valid_hour_block_hours": 6,
+    "persistence_tolerance_minutes": 30
+  },
+  "inputs": [
+    {
+      "path": "datasets/m0_3_mexico_sample/forecasts/ecmwf_ifs_run_2025-07-14T0000Z.json",
+      "role": "issued_forecast",
+      "sha256": "4b3853c097bd79dbfec2f16a38d9364fdeeb37927e48143c40f34dab3e7115ee",
+      "committed": true
+    },
+    {
+      "path": "datasets/m0_3_mexico_sample/forecasts/ecmwf_ifs_run_2025-07-15T0000Z.json",
+      "role": "issued_forecast",
+      "sha256": "df318a1ed4de8745b43d36eedc827dd122bb87f9770f083c8ff5d95fa80699a2",
+      "committed": true
+    },
+    {
+      "path": "datasets/m0_3_mexico_sample/forecasts/ecmwf_ifs_run_2025-07-16T0000Z.json",
+      "role": "issued_forecast",
+      "sha256": "139cd6012ad0a1df9f247f5631c487e5a496eff5a6dd71cd90d78d5a77306945",
+      "committed": true
+    },
+    {
+      "path": "datasets/m0_3_mexico_sample/forecasts/ecmwf_ifs_run_2025-07-17T0000Z.json",
+      "role": "issued_forecast",
+      "sha256": "4790cb63ad66a3336759754807afaa124f86beda2ce96f8c724ce7057fa8ae5e",
+      "committed": true
+    },
+    {
+      "path": "datasets/m0_3_mexico_sample/forecasts/ecmwf_ifs_run_2025-07-18T0000Z.json",
+      "role": "issued_forecast",
+      "sha256": "878bcfa2941a49c1edae56867773717898a399b4fa77404adfb5cb5b70a6b0fd",
+      "committed": true
+    },
+    {
+      "path": "datasets/m0_3_mexico_sample/forecasts/ecmwf_ifs_run_2025-07-19T0000Z.json",
+      "role": "issued_forecast",
+      "sha256": "b642260236d7d2e0628111e8decc1f4da92c3d8d51a2717c7b18d722262e8f3c",
+      "committed": true
+    },
+    {
+      "path": "datasets/m0_3_mexico_sample/forecasts/ecmwf_ifs_run_2025-07-20T0000Z.json",
+      "role": "issued_forecast",
+      "sha256": "ddb1e456529a9d101162c14cd3f1c779573118cedd2202836a2fecdd86e3617d",
+      "committed": true
+    },
+    {
+      "path": "datasets/m0_3_mexico_sample/local/observations/ncei_global_hourly_766133-99999_20250714_20250723.csv",
+      "role": "observation",
+      "sha256": "7276a39e7eb580f9e99f3cc7213a8c6b69ac4facfc584944bdfc0260f91b3f87",
+      "committed": false
+    },
+    {
+      "path": "datasets/m0_3_mexico_sample/local/observations/ncei_global_hourly_766793-99999_20250714_20250723.csv",
+      "role": "observation",
+      "sha256": "4b55df51f7086652e2e605c951d96cb639ba450ea3ef1206045b0096fc17f7e0",
+      "committed": false
+    },
+    {
+      "path": "datasets/m0_3_mexico_sample/local/observations/ncei_global_hourly_766913-99999_20250714_20250723.csv",
+      "role": "observation",
+      "sha256": "6aaeca8cbeb903d13f0482d9524cc1ec84d9180735378a32c5e30eb1b00ecd95",
+      "committed": false
+    },
+    {
+      "path": "datasets/m0_3_mexico_sample/splits.json",
+      "role": "split_manifest",
+      "sha256": "77874de6cca8b5cb804f76a3fa5e0cb34832fec9316e6ed8a0398d653491f00d",
+      "committed": true
+    }
+  ],
+  "toolchain": {
+    "java": "21.0.13.1",
+    "java_vendor": "Ubuntu",
+    "kotlin": "2.4.21"
+  },
+  "forecast_runs": 7,
+  "selected_cases": 3029
+}
