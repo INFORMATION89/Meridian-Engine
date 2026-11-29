@@ -5,5 +5,5 @@ Descriptive baseline on the DEVELOPMENT period only: `ecmwf_ifs` as issued versu
 - **Command:** `./gradlew :engine:baselineEvaluation -Pout=docs/reports/m0_3_baseline [-Pcommit=<hash>]`
 - **Needs:** the local observation CSVs (`python3 datasets/m0_3_mexico_sample/fetch.py build`; never committed). Committed inputs are hash-checked by `CommittedBaselineReportTest`; with the CSVs present the same test reruns the command and requires identical files.
 - **Outputs:** `report.md` (host-independent) and `manifest.json` (inputs and hashes, parameters, rule versions, toolchain, `code_commit` = the commit that holds the code).
-- **Note:** the first forecast run has no persistence reference (no earlier day), so paired temperature rows use 6 runs, not 7.
+- **Note:** the first forecast run has no persistence reference (no earlier day), so paired temperature rows use 6 runs, not 7; `report.md` Limits states the count.
 - Only aggregates are committed, no raw observation values.

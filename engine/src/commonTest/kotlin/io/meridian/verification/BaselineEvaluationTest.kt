@@ -216,4 +216,13 @@ class BaselineEvaluationTest {
         assertEquals(24, forecast.removed)
         assertEquals(6, r.paired.first { it.dimension == "all" }.clusters)
     }
+
+    @Test
+    fun theLimitsStateTheExactPairedRunCount() {
+        val context = ReportContext("synthetic-1", "abc", "start", "end", emptyList(), "cmd", "commit", emptyMap())
+        assertTrue(BaselineReport.markdown(evaluate(), context).contains("use 7 of 7 forecast runs"))
+        val obs = observations().filter { (it.validTime as ValidTime.At).epochMillis >= t0 }
+        val selection = SplitSelector(manifest(), "hash").select(PeriodKind.DEVELOPMENT, cases(obs))
+        assertTrue(BaselineReport.markdown(BaselineEvaluator().evaluate(selection, obs), context).contains("use 6 of 7 forecast runs"))
+    }
 }

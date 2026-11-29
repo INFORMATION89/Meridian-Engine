@@ -61,7 +61,7 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 
 ### 21. Run one baseline evaluation — done 2026-11-29
 - **Result:** `docs/reports/m0_3_baseline/` (`report.md`, `manifest.json`, `README.md`); command `./gradlew :engine:baselineEvaluation -Pout=docs/reports/m0_3_baseline`; code `BaselineMetrics.kt`, `BaselineEvaluation.kt`, `BaselineReport.kt`, desktop `BaselineEvaluationMain.kt`. Tests: `BaselineEvaluationTest` (commonTest), `CommittedBaselineReportTest` (desktopTest; reruns only where the local observations exist). Development period only, adaptive methods off, 7 runs so every row is INDICATIVE at best (no ranking). Opus task 22 reproduces it.
-- **Known gap (for task 22):** the first forecast run has no persistence reference, so paired temperature rows use 6 runs, not 7. This is noted in the report README but not in `report.md` Limits; adding it changes the code and regenerates the report.
+- **Follow-up (task 21 gap closed):** `report.md` Limits now states the paired-run count from the data (6 of 7 runs). `report.md` SHA-256: `25bfb660aa5735cb85504e4318192951cfb403df2c0dbd3b93d1bdee406cb74a` (task 22 reproduces this file).
 - **Needs:** tasks 18 and 20.
 - **Do:** run one offline baseline evaluation with the metrics the spec defines (sections 6 and 7). Report the sample counts, exclusions, coverage, uncertainty and stratified results, plus what is not measured. Produce the report with one documented command and record the artefact manifest, parameters and versions. Keep every adaptive method disabled.
 - **Done when:** the report is reproducible from the documented inputs, code and parameters (a rerun gives identical output), and it states its limits plainly.
