@@ -573,8 +573,8 @@ M0.2 did not implement, and M0.3 must not implement, live weather providers, pro
 
 ### Next: M0.3 and after
 
-1. M0.3 is next (`continue.md` task 14): reproducible forecast/observation verification and scientific safeguards.
-2. Obtain the M0.3 approval before authorizing M1 (M0.2 is approved).
+1. M0.3 (reproducible forecast/observation verification) is done; the owner approved it on 2026-11-29.
+2. The M1 spec (`docs/specs/M1_FORECAST.md`, Open-Meteo) was approved on 2026-11-29; implementation starts at `continue.md` task 25.
 3. Implement the first forecast path only after its provider rights, credentials, API, source semantics, and acceptance criteria are approved.
 4. Add later capabilities through their own milestones and evidence gates.
 
