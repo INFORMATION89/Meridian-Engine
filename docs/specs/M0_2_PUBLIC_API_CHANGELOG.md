@@ -32,6 +32,12 @@
 - **Added (Java and Android):** `FetchAsync.fetchAsync(engine, request)` returns a `CompletableFuture`; cancelling it cancels the source call.
 - **Added (Swift):** `MeridianSwift.fetch(...)` and `FetchHandle` in the framework, and the Swift package function `fetchWeather(engine:request:)` with `MeridianFetchError`. No new dependency.
 
+## Open-Meteo source (task 25)
+
+- **Added:** `WeatherFeature.DAILY_FORECAST`; `Quantity` and `WeatherUnit` values and `TimeStatistic` values needed by the M1 field table (spec section 6.3); public `WeatherCondition` and `WmoWeatherCode` (WMO code to condition).
+- **Doc change:** `FeatureData.timeZone` may be set on any feature when the source knows the zone; it is still required for `LocalDay` samples.
+- **Behaviour:** `MeridianFixtures` returns `Unavailable(SOURCE_UNAVAILABLE)` for `DAILY_FORECAST`. The Open-Meteo source is internal; consumers do not construct it. Access to it comes in task 27.
+
 ## Not API changes, recorded for completeness
 
 - **CI:** a `changes` job skips the macOS Apple/iOS job only when the whole pull request touches nothing but Android, desktop or documentation files (`android-consumer`, `desktop-consumer`, `engine/src/androidMain`, `desktopMain`, `desktopTest`, `docs`, `*.md`). Common code, build files, CI scripts, the workflow itself and manual runs always run it. The Opus review checks this rule in task 11.
