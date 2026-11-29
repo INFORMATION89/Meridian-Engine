@@ -117,7 +117,9 @@ class RecordedFixtureTest {
             val t = assertIs<ValidTime.At>(it.validTime).epochMillis
             t >= first.startEpochMillis && t < first.endEpochMillis
         }
-        assertEquals(25, hoursInFirstDay)
+        // The recording's hourly series starts at 01:00 local (Open-Meteo's fixed offset), so the
+        // 25-hour day holds 24 recorded hours: 01:00 CEST to 23:00 CET with 02:00 occurring twice.
+        assertEquals(24, hoursInFirstDay)
     }
 
     @Test
