@@ -210,8 +210,11 @@ final class ProbeUseTests: XCTestCase {
         )
         XCTAssertTrue(timeout.boolValue)
 
+        // The server accepts the request and closes the connection without a response. This
+        // replaces a refused port (127.0.0.1:8766), whose refusal NSURLSession sometimes delivered
+        // later than the 5 s probe timeout (CI runs 46181727364 and 46203234843).
         let transport = try await IosKtorProbe.shared.verifyTransportFailure(
-            url: "http://127.0.0.1:8766/offline"
+            url: "http://127.0.0.1:8765/drop"
         )
         XCTAssertTrue(transport.boolValue)
     }
