@@ -106,6 +106,7 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - **Done when:** all tests pass offline on the full CI matrix.
 
 ### 27. Public engine factory
+- **Status:** in review (CI is the first compile).
 - **Needs:** task 25.
 - **Do:** add the real way to create an engine (for example `MeridianEngine.create(config)`), with the configured sources and a `StorageOption`, replacing demo-only creation for real use. Keep the experimental marker and record the change in the API changelog.
 - **Done when:** JVM, Android and Swift consumers get an Open-Meteo forecast from fixtures through the public factory.

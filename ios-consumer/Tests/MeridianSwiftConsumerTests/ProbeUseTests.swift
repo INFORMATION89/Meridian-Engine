@@ -73,6 +73,26 @@ final class ProbeUseTests: XCTestCase {
         )
     }
 
+    func testSwiftGetsAnOpenMeteoForecastFromFixturesThroughTheFactoryPath() async throws {
+        // Task 27: the real Open-Meteo source, reading a fixed response instead of the network.
+        let engine = MeridianFixtures.shared.openMeteoEngine(
+            clock: FixtureClock(startEpochMillis: 1_700_000_000_000),
+            storage: StorageOption.companion.none()
+        )
+        let request = WeatherContractDemo.shared.sampleRequest(
+            cachePolicy: .networkOnly,
+            maxStaleAgeMillis: 0
+        )
+        let result = try await fetchWeather(engine: engine, request: request)
+        engine.close()
+        guard let current = result.outcomes[WeatherFeature.currentConditions] as? FeatureOutcomeAvailable else {
+            XCTFail("Expected current conditions to be available")
+            return
+        }
+        XCTAssertEqual(current.data.series[0].samples[0].provenance.source?.providerId, "open-meteo")
+        XCTAssertTrue(result.outcomes[WeatherFeature.hourlyForecast] is FeatureOutcomeAvailable)
+    }
+
     func testSwiftReadsOneSampleThroughThePublicApi() async throws {
         // Test 9: valid time, value and provider id read from Swift through the public API.
         let engine = WeatherContractDemo.shared.createEngine()

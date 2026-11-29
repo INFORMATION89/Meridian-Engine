@@ -65,6 +65,26 @@ public class AndroidProbeTest {
     }
 
     @Test
+    public void getsAnOpenMeteoForecastFromFixturesThroughTheFactoryPath() throws Exception {
+        // Task 27: the real Open-Meteo source, reading a fixed response instead of the network.
+        try (WeatherContractEngine engine = MeridianFixtures.INSTANCE.openMeteoEngine(
+            new FixtureClock(1_700_000_000_000L),
+            StorageOption.Companion.none()
+        )) {
+            WeatherResult result = FetchAsync.fetchAsync(
+                engine,
+                WeatherContractDemo.INSTANCE.sampleRequest(CachePolicy.NETWORK_ONLY, 0L)
+            ).get(5, TimeUnit.SECONDS);
+            FeatureOutcome.Available current = (FeatureOutcome.Available)
+                result.getOutcomes().get(WeatherFeature.CURRENT_CONDITIONS);
+            Sample sample = current.getData().getSeries().get(0).getSamples().get(0);
+            assertEquals("open-meteo", sample.getProvenance().getSource().getProviderId());
+            assertTrue(result.getOutcomes().get(WeatherFeature.HOURLY_FORECAST)
+                instanceof FeatureOutcome.Available);
+        }
+    }
+
+    @Test
     public void servesStaleCachedDataOfflineThroughPublicApi() {
         assertEquals(
             "online=available;offline=stale;fetchedAt=1000;"

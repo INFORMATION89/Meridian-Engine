@@ -36,7 +36,13 @@
 
 - **Added:** `WeatherFeature.DAILY_FORECAST`; `Quantity` and `WeatherUnit` values and `TimeStatistic` values needed by the M1 field table (spec section 6.3); public `WeatherCondition` and `WmoWeatherCode` (WMO code to condition).
 - **Doc change:** `FeatureData.timeZone` may be set on any feature when the source knows the zone; it is still required for `LocalDay` samples.
-- **Behaviour:** `MeridianFixtures` returns `Unavailable(SOURCE_UNAVAILABLE)` for `DAILY_FORECAST`. The Open-Meteo source is internal; consumers do not construct it. Access to it comes in task 27.
+- **Behaviour:** `MeridianFixtures` returns `Unavailable(SOURCE_UNAVAILABLE)` for `DAILY_FORECAST`. The Open-Meteo source is internal; consumers do not construct it. Access to it comes through the public factory (task 27).
+
+## Public engine factory (task 27)
+
+- **Added:** `MeridianEngine.create(config)`, `EngineConfig(sources, storage)` and `EngineSource.openMeteo()`. All are under the `ExperimentalWeatherContractSpike` marker, which stays.
+- **Behaviour:** v0.1 takes exactly one source per engine (more is rejected). Default storage is `StorageOption.none()`. The engine still has no public constructor and `WeatherSource` stays internal.
+- **Added for consumers' tests:** `MeridianFixtures.openMeteoEngine(clock, storage)`: the real Open-Meteo source reading a fixed, network-free response, built through the factory.
 
 ## Not API changes, recorded for completeness
 
