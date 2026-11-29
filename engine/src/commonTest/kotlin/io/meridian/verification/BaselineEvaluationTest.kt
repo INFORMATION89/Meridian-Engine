@@ -215,6 +215,7 @@ class BaselineEvaluationTest {
         assertEquals(144, forecast.kept)
         assertEquals(24, forecast.removed)
         assertEquals(6, r.paired.first { it.dimension == "all" }.clusters)
+        assertTrue(r.removals.all { it.methodId == "ecmwf_ifs" || it.removed == 0 })
     }
 
     @Test

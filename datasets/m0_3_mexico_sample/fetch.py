@@ -5,6 +5,9 @@ Standard library only. This is NOT a general downloader: it retrieves exactly th
 described in README.md and pins it in manifest.json.
 
   python3 fetch.py build     # network: fetch the sample, write fixtures and manifest.json
+  python3 fetch.py observations
+                             # network: fetch only the uncommitted NCEI files into local/ and check
+                             # them against the pinned hashes; never rewrites committed files
   python3 fetch.py verify    # offline: check committed files against manifest.json
   python3 fetch.py verify --require-observations
                              # offline: also check the locally retrieved NCEI files (local/)
@@ -222,6 +225,25 @@ def build() -> None:
     print(f"Wrote {MANIFEST.relative_to(ROOT.parent.parent)} with {len(files)} files.")
 
 
+def fetch_observations() -> list:
+    """Retrieve only the uncommitted observation files listed in manifest.json into local/. Network.
+
+    Unlike `build`, this never rewrites the manifest or any committed file, so it is the step for
+    reproducing a report from the pinned sample. Returns the problems found by `verify`.
+    """
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    LOCAL.mkdir(parents=True, exist_ok=True)
+    for entry in manifest["files"]:
+        if entry["committed"] or entry["role"] != "observation":
+            continue
+        path = ROOT / entry["path"]
+        if path.resolve().parent != LOCAL.resolve():
+            raise RuntimeError(f"Unexpected observation path {entry['path']}")
+        path.write_bytes(get(entry["request_url"]))
+        time.sleep(1)
+    return verify(require_observations=True)
+
+
 def verify(require_observations: bool = False) -> list:
     """Return a list of problems (empty means the dataset matches its manifest). Offline."""
     problems = []
@@ -237,7 +259,7 @@ def verify(require_observations: bool = False) -> list:
                 if sha256(path.read_bytes()) != entry["sha256"]:
                     problems.append(f"{entry['path']}: hash differs (NCEI may have revised the data)")
             elif require_observations:
-                problems.append(f"{entry['path']}: missing; run `python3 fetch.py build`")
+                problems.append(f"{entry['path']}: missing; run `python3 fetch.py observations`")
             continue
         if not path.exists():
             problems.append(f"{entry['path']}: committed file is missing")
@@ -265,13 +287,14 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("build")
+    sub.add_parser("observations")
     check = sub.add_parser("verify")
     check.add_argument("--require-observations", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "build":
         build()
         return 0
-    problems = verify(args.require_observations)
+    problems = fetch_observations() if args.command == "observations" else verify(args.require_observations)
     for problem in problems:
         print("PROBLEM:", problem)
     print("OK" if not problems else f"{len(problems)} problem(s)")

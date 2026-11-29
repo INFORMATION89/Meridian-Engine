@@ -107,6 +107,10 @@ internal class BaselineEvaluator(private val parameters: BaselineParameters = Ba
         val persistence = DiurnalPersistence(parameters.persistenceToleranceMillis).methodFor(cases, observations)
         val forecast = MethodCases(parameters.forecastMethodId, cases)
         val common = FairComparison.intersect(listOf(forecast, persistence))
+        // The removal table describes the paired comparison only, so it counts the quantities the reference applies to.
+        val removals = FairComparison.intersect(
+            listOf(MethodCases(forecast.methodId, cases.filter { persistence.applies(it.decision.quantity) }), persistence),
+        ).removals
         val reference = common.perMethod.getValue(persistence.methodId).associateBy { it.caseKey }
         val scored = common.perMethod.getValue(forecast.methodId).map { case ->
             val decision = case.decision
@@ -140,7 +144,7 @@ internal class BaselineEvaluator(private val parameters: BaselineParameters = Ba
             cases.size,
             countRows(cases),
             stationRows(cases),
-            common.removals,
+            removals,
             versions,
             strata,
             paired,

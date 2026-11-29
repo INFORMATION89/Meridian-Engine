@@ -29,7 +29,7 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 
 - **M0.2 is done.** The owner approved it on 2026-11-28 and PR #20 is merged into `main` as `e351be1`. `main` has the M0.1 platform proof, the M0.2 contract spike (`engine/.../contractspike/`, behind the `@ExperimentalWeatherContractSpike` marker), the O1 and O2 designs, the decision register ([PR #37](https://github.com/INFORMATION89/Meridian-Engine/pull/37)) and ADR-0004.
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
-- **Next is M0.3** (verification foundation; tasks 14-21 done). The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`. No M1 work (providers, algorithms) before M0.3 is approved.
+- **Next is M0.3** (verification foundation; tasks 14-22 done). The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`. No M1 work (providers, algorithms) before M0.3 is approved.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
 - Never verified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
 
@@ -61,15 +61,13 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 
 ### 21. Run one baseline evaluation — done 2026-11-29
 - **Result:** `docs/reports/m0_3_baseline/` (`report.md`, `manifest.json`, `README.md`); command `./gradlew :engine:baselineEvaluation -Pout=docs/reports/m0_3_baseline`; code `BaselineMetrics.kt`, `BaselineEvaluation.kt`, `BaselineReport.kt`, desktop `BaselineEvaluationMain.kt`. Tests: `BaselineEvaluationTest` (commonTest), `CommittedBaselineReportTest` (desktopTest; reruns only where the local observations exist). Development period only, adaptive methods off, 7 runs so every row is INDICATIVE at best (no ranking). Opus task 22 reproduces it.
-- **Follow-up (task 21 gap closed):** `report.md` Limits now states the paired-run count from the data (6 of 7 runs). `report.md` SHA-256: `25bfb660aa5735cb85504e4318192951cfb403df2c0dbd3b93d1bdee406cb74a` (task 22 reproduces this file).
 - **Needs:** tasks 18 and 20.
 - **Do:** run one offline baseline evaluation with the metrics the spec defines (sections 6 and 7). Report the sample counts, exclusions, coverage, uncertainty and stratified results, plus what is not measured. Produce the report with one documented command and record the artefact manifest, parameters and versions. Keep every adaptive method disabled.
 - **Done when:** the report is reproducible from the documented inputs, code and parameters (a rerun gives identical output), and it states its limits plainly.
 
-### 22. [Opus] Reproduce the baseline independently
-- **Needs:** task 21.
-- **Do:** reproduce task 21's report from its documented inputs, code and parameters only.
-- **Done when:** the result matches, or every difference is explained and fixed.
+### 22. [Opus] Reproduce the baseline independently — done 2026-11-29
+- **Result:** a fresh-container rerun from the pinned inputs was byte-identical. Review fixed three differences (no metric changed): the fair-comparison table counted precipitation in the forecast totals; Limits now states that 1 of 7 runs has no persistence reference; new `fetch.py observations` retrieves the local NCEI files without rewriting committed files. Details: `docs/reports/m0_3_baseline/REPRODUCTION.md`.
+- **Not done:** a second, separately written metric computation from the raw observations (blocked by session permissions).
 
 23. **Owner:** approve M0.3 from a plain-language summary. Then M1's first provider can be planned.
 

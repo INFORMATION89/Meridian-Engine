@@ -93,7 +93,7 @@ internal object SampleLoader {
         val reports = mutableListOf<IsdReport>()
         for (station in stations) {
             val file = observationFile(root, station.stationId)
-            require(file.isFile) { "Missing ${file.path}. Rebuild the observations with fetch.py build." }
+            require(file.isFile) { "Missing ${file.path}. Retrieve the observations with `python3 datasets/m0_3_mexico_sample/fetch.py observations`." }
             val bytes = file.readBytes()
             inputs += ReportInput("datasets/m0_3_mexico_sample/" + file.relativeTo(root).path.replace('\\', '/'), "observation", sha256(bytes), false)
             reports += isdReports(station.stationId, String(bytes, Charsets.UTF_8))

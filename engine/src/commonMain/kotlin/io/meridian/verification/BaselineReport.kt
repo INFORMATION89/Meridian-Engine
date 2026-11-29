@@ -114,7 +114,7 @@ internal object BaselineReport {
         }
         appendLine("- Forecast hours of one run are strongly dependent; the bootstrap resamples whole runs for that reason, which also means few effective samples.")
         appendLine("- A passing computation here is not evidence of meteorological accuracy; it shows only that the verification path runs and is reproducible.")
-        appendLine("- Observations are not redistributed: only aggregates are committed. Rebuild them with `fetch.py build`; their hashes are in the manifest.")
+        appendLine("- Observations are not redistributed: only aggregates are committed. Retrieve them with `fetch.py observations`; their hashes are in the manifest.")
         appendLine()
         appendLine("## Not measured")
         appendLine()
