@@ -50,6 +50,14 @@ suspend fun main() {
         check(future.isCancelled)
     }
     publicEngine.close()
+    // Task 27: an Open-Meteo forecast from fixtures through the public factory path.
+    MeridianFixtures.openMeteoEngine(FixtureClock(1_700_000_000_000), StorageOption.none()).use { engine ->
+        val forecast = engine.fetch(WeatherContractDemo.sampleRequest())
+        val now = forecast.outcomes[WeatherFeature.CURRENT_CONDITIONS]
+        check(now is FeatureOutcome.Available)
+        check(now.data.series[0].samples[0].provenance.source?.providerId == "open-meteo")
+        check(forecast.outcomes[WeatherFeature.HOURLY_FORECAST] is FeatureOutcome.Available)
+    }
     val probe = MeridianProbe()
     check(probe.transform(" Meridian ", 5) == "meridian:5")
     check(DesktopKtorProbe.verifyClientLifecycle())

@@ -76,6 +76,20 @@ object MeridianFixtures {
             storage,
         )
 
+    /**
+     * An engine created through the public factory path ([MeridianEngine.create]) whose
+     * Open-Meteo source reads a fixed, hand-built response instead of the network. Data
+     * times follow [clock] at each fetch. All three features are available.
+     */
+    fun openMeteoEngine(clock: FixtureClock, storage: StorageOption): WeatherContractEngine =
+        MeridianEngine.create(
+            EngineConfig(storage = storage),
+            io.meridian.openmeteo.OpenMeteoFixtureEngine.client {
+                io.meridian.openmeteo.OpenMeteoFixtureBody.forNow(clock.nowEpochMillis())
+            },
+            clock.asWeatherClock(),
+        )
+
     private class ScenarioSource(
         private val scenario: FixtureScenario,
         private val clock: WeatherClock,
