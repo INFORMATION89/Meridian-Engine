@@ -39,7 +39,7 @@ class OpenMeteoSourceTest {
             requests += r
             handler(r)
         }
-        return OpenMeteoSource(HttpClient(engine), FixtureClock(1_000).asWeatherClock(), config)
+        return OpenMeteoSource(HttpClient(engine) { followRedirects = false }, FixtureClock(1_000).asWeatherClock(), config)
     }
 
     private fun MockRequestHandleScope.json(body: String = SyntheticResponses.current()) =
