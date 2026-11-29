@@ -2,6 +2,7 @@
 """Deterministic local-only HTTP fixtures for MER-0.1 consumer-boundary tests."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Event
+import socket
 import time
 import datetime
 
@@ -21,6 +22,16 @@ class FixtureHandler(BaseHTTPRequestHandler):
             self.send_payload(200, b'')
         elif self.path == "/partial.json":
             self.send_payload(200, b'{"status":"ok"}')
+        elif self.path == "/drop":
+            # A deterministic transport failure: accept the request, then close the connection
+            # without sending any response. Unlike a refused port, it does not depend on how the
+            # operating system reports or retries the refusal.
+            self.close_connection = True
+            try:
+                self.connection.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            self.log_message("dropped the connection without a response: %s", self.path)
         elif self.path == "/slow":
             self.send_delayed_payload(200, b'{"status":"ok","source":"local-fixture"}', 0.35)
         elif self.path == "/cancel":
