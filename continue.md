@@ -74,14 +74,15 @@ The detail comes from the approved M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUN
 - **Do:** implement the observation records and quality controls (spec section 4.1) and the forecast–observation matching rules (section 4.2). Both are deterministic and versioned. Every accepted, rejected and unmatched case carries a machine-readable reason.
 - **Done when:** boundary and rejection-reason tests cover each rule, a rerun gives identical results, and the rule versions appear in the output.
 
-### 19. [Opus] Design the chronological splits and leakage rules
+### 19. [Opus] Design the chronological splits and leakage rules — done 2026-11-29
+- **Result:** `docs/design/M0_3_SPLITS_AND_LEAKAGE.md`: as-issued boundary, a split manifest with a sealed held-out period that has not been downloaded (runs 27 July to 2 August 2025), common-case comparison, and the 21 tests task 20 implements.
 - **Needs:** tasks 17 and 18.
 - **Do:** design the "as of issue time" information boundary (spec section 5.1), the chronological splits with an untouched held-out period (5.2) and the fair-comparison rules (5.3). Write the test cases task 20 must implement.
 - **Done when:** the design note is merged, with a test list for task 20.
 
 ### 20. Implement and test the leakage rules
 - **Needs:** task 19.
-- **Do:** implement task 19's rules: the as-issued input boundary and the chronological splits.
+- **Do:** implement task 19's design (`docs/design/M0_3_SPLITS_AND_LEAKAGE.md`): the as-issued boundary, `datasets/m0_3_mexico_sample/splits.json`, the held-out seal, the common-case intersection and diurnal persistence, with the test list in its section 4. Record the frozen `splits.json` SHA-256 here.
 - **Done when:** offline tests prove that information after a forecast's issue time cannot enter its input set and that the held-out period stays untouched, and a deliberately leaking example is caught.
 
 ### 21. Run one baseline evaluation
