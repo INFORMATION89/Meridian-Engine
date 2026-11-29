@@ -100,7 +100,7 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - **Do:** build the internal Open-Meteo `WeatherSource`: a real Ktor client per platform following the HTTP client rule, mapping into the M0.2 feature, series and sample shape (units, weather codes, nulls become `Missing`, interval precipitation), typed errors (HTTP, 429 with bounded backoff, timeouts, invalid responses), the request budget, and provenance with the credit. Add kotlinx-datetime as an internal dependency for daily bounds in the place's time zone (already approved for M1), with its version and licence recorded.
 - **Done when:** the adapter passes the task 26 tests on every target.
 
-### 26. Recorded fixtures and offline tests
+### 26. Recorded fixtures and offline tests — in review (PR open, CI pending)
 - **Needs:** task 25 (can be built alongside it).
 - **Do:** record the fixtures in the M1 spec once (Mexico City, Berlin across a daylight-saving change, New York, Sydney, Tromsø in June, a response with nulls, an HTTP 400), with their provenance, and write the spec's tests: every unit conversion and weather-code row, hours aligned across daylight saving, daily dates in the place's zone, nulls kept as missing, unexpected units become problems, errors and timeouts become problems, stale cache marked stale, the budget guard stops at its limit.
 - **Done when:** all tests pass offline on the full CI matrix.

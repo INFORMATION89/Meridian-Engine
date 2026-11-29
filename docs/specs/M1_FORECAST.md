@@ -197,7 +197,9 @@ A CLI run makes at most one place lookup and one forecast request.
   - When a name was used, the place's elevation is passed to the forecast and the GeoNames credit line is added.
 - **Privacy:** the place name goes to Open-Meteo, just as the coordinates do. Nothing is stored.
 
-## 10. Fixtures (recorded once by task 26)
+## 10. Fixtures (recorded 2026-11-29 by task 26)
+
+The recordings, hashes and provenance are in `docs/fixtures/open-meteo/` (README, `SHA256SUMS`, `recorded/`). `generate_kotlin.py` turns them into the generated test file `RecordedFixtures.kt`; never edit that file by hand. Tromsø is recorded in polar night, since June is not recordable until 2027. Nulls, wrong unit, unknown code and short arrays are made by changing a recording, and the tests say so.
 
 The fixtures are Mexico City, Berlin across a daylight-saving change, New York, Sydney in southern summer, Tromsø in June, a response with nulls, an HTTP 400, an HTTP 429 with `Retry-After`, a wrong unit, and an unknown weather code. Add a geocoding hit, an empty result, and an ambiguous result. Each fixture records its URL with coordinates rounded to 2 decimals, the fetch date, and the CC BY credit.
 
