@@ -137,6 +137,19 @@ Source: [Manage costs effectively](https://code.claude.com/docs/en/costs), read 
 10. **Compaction hint**: when compacting, keep the branch, commit, task number, open CI run and failing test names; drop exploration output (`/compact Focus on branch, task state and failing tests`).
 11. **Check where usage went**: `/usage` shows the breakdown and recommendations; prompt-cache statistics show cache misses. A first message after a long idle break re-reads the whole context uncached, so finish or hand off before a break.
 
+## 7b. Cache and context commands (added 2026-11-29)
+
+The rules are in `AI_COST_POLICY.md` section 6, "Session and context hygiene". How to apply them:
+
+- Between tasks: `/rename <task>`, then `/clear`. After an idle break, start a new session with the handoff from `continue.md` rather than resuming the old one.
+- Pick the model and effort before the first message (`/model`, `/effort`); do not change them during the task.
+- `/compact Focus on branch, task state and failing tests` only while the session is active.
+- Refer to files as `@engine/src/.../File.kt` or by path and line range.
+- `/context` shows what fills the window; `/usage` and `/cost` show spend.
+- Plan Mode (Shift+Tab, or `/plan`) before multi-file changes.
+- Parallel tasks: `claude --worktree <name>` or `git worktree add ../meridian-<task> -b <branch>`.
+- `.claude/settings.json` denies reads of Gradle caches, compiled build output, `node_modules` and `datasets/m0_3_mexico_sample/local/`. Test reports under `build/reports` and `build/test-results` stay readable; read only the failing test's file.
+
 ## 8. Official references
 
 - [Models, usage, and limits in Claude Code](https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code)

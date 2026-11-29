@@ -86,6 +86,22 @@ Context management is both a usage-control measure and a correctness measure. Mo
 - Do not fan out agents for a single task unless the subtasks are genuinely independent and the benefit outweighs the separate context and model usage of each agent.
 - Do not ask an AI to regenerate information already available in a trustworthy current source. Do not treat a model's confident answer as evidence.
 
+### Session and context hygiene (mandatory for Claude Code sessions)
+
+Every request re-sends the conversation; cached input is cheaper but still counts. These rules protect the prompt cache and keep context small. Procedures and commands: `docs/agent-guides/CLAUDE_CODE_USAGE.md` sections 7a and 7b.
+
+1. **One task per session.** `/clear` (or a fresh session) between tasks. Before an idle break of more than a few minutes, finish or write the handoff; resume with a fresh session from the handoff, not a cold long chat. The cache expires after idle time (about 5 minutes to 1 hour, by surface).
+2. **Do not switch model or effort mid-session.** Choose both at the start; a switch rebuilds the cache. A task that needs Opus stops and is handed off (see Model selection).
+3. **`/compact` only on an active session**, with a focus hint. Never compact a cold session; start fresh from the handoff instead.
+4. **Point, don't paste.** Reference files with `@path` or by path and line range; never paste file contents, logs or diffs into a prompt.
+5. **Always-loaded files stay short.** `AGENTS.md` at most 200 lines, `continue.md` at most 250 lines; CI enforces both (`ci/pr_hygiene.py`).
+6. **Noisy paths are denied to reads** in `.claude/settings.json` (Gradle caches, compiled build output, `node_modules`, local datasets). Do not work around the deny with shell reads; filter command output (`tail`, `grep`, `--quiet`) instead.
+7. **Plan, then batch.** Use Plan Mode for multi-step or multi-file tasks. Put related instructions in one message instead of many small ones.
+8. **Right model for the job**: Sonnet (or Haiku for subagents doing search, logs or summaries) for routine work; Opus only per Model selection.
+9. **Audit**: check `/context` when a session feels heavy and `/usage` (or `/cost`) at the end of a task; report unusual usage in the handoff.
+10. **Parallel work** uses separate git worktrees (`claude --worktree` or `git worktree`), one task each, never two sessions on one checkout.
+11. **Unused MCP servers, connectors and skills are disabled** (owner action, in the app or `/mcp`).
+
 ### Model selection: Sonnet and Opus
 
 Meridian uses two Claude models:
