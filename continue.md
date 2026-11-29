@@ -1,7 +1,7 @@
 # Meridian — what to do next
 
 **Updated:** 2026-11-29  
-**Milestone now:** M1 first forecast path (Open-Meteo). M0.2 and M0.3 are approved; the M1 spec is approved (task 24).  
+**Milestone now:** M1 first forecast path (Open-Meteo). M0.2 and M0.3 are approved; M1 tasks 24-28 are done. Next is task 30.  
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
@@ -29,9 +29,16 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 
 - **M0.2 is done.** The owner approved it on 2026-11-28 and PR #20 is merged into `main` as `e351be1`. `main` has the M0.1 platform proof, the M0.2 contract spike (`engine/.../contractspike/`, behind the `@ExperimentalWeatherContractSpike` marker), the O1 and O2 designs, the decision register ([PR #37](https://github.com/INFORMATION89/Meridian-Engine/pull/37)) and ADR-0004.
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
-- **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **Next is M1** from task 25; the approved spec is `docs/specs/M1_FORECAST.md`.
+- **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the `meridian` CLI, packaged and tested on Windows, macOS and Linux against fixtures only. **Next is task 30** (first live run); the spec is `docs/specs/M1_FORECAST.md`.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- Never verified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
+- Never verified: the CLI and the real `OpenMeteoGeocoder` against the live services (task 30), Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
+
+## Progress (Opus estimate, 2026-11-29)
+
+Rough guides, not measurements.
+- Open-Meteo CLI working: ~80% (left: tasks 30-32).
+- v0.1 release: ~35% (left: tasks 30-41).
+- All of Meridian (M0-M10): ~15%.
 
 ## M0.2 tasks
 
@@ -95,24 +102,23 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - **Do:** update `docs/specs/M1_FORECAST.md`: re-check Open-Meteo's forecast endpoint, variables, units, weather codes, errors and terms; map every field onto the M0.2 sample model; fix the request budget and cache rules; and define the CLI (commands, flags, text and JSON output, exit codes, where the credit appears). Bring the owner only product questions (for example what the CLI shows by default), in plain language.
 - **Done when:** the spec is marked approved and the owner has answered any product questions.
 
-### 25. Open-Meteo adapter
+### 25. Open-Meteo adapter — done 2026-11-29 (PR #53)
 - **Needs:** task 24.
 - **Do:** build the internal Open-Meteo `WeatherSource`: a real Ktor client per platform following the HTTP client rule, mapping into the M0.2 feature, series and sample shape (units, weather codes, nulls become `Missing`, interval precipitation), typed errors (HTTP, 429 with bounded backoff, timeouts, invalid responses), the request budget, and provenance with the credit. Add kotlinx-datetime as an internal dependency for daily bounds in the place's time zone (already approved for M1), with its version and licence recorded.
 - **Done when:** the adapter passes the task 26 tests on every target.
 
-### 26. Recorded fixtures and offline tests — in review (PR open, CI pending)
+### 26. Recorded fixtures and offline tests — done 2026-11-29 (PR #54)
 - **Needs:** task 25 (can be built alongside it).
 - **Do:** record the fixtures in the M1 spec once (Mexico City, Berlin across a daylight-saving change, New York, Sydney, Tromsø in June, a response with nulls, an HTTP 400), with their provenance, and write the spec's tests: every unit conversion and weather-code row, hours aligned across daylight saving, daily dates in the place's zone, nulls kept as missing, unexpected units become problems, errors and timeouts become problems, stale cache marked stale, the budget guard stops at its limit.
 - **Done when:** all tests pass offline on the full CI matrix.
 
-### 27. Public engine factory
-- **Status:** in review (CI is the first compile).
+### 27. Public engine factory — done 2026-11-29 (PR #55)
 - **Needs:** task 25.
 - **Do:** add the real way to create an engine (for example `MeridianEngine.create(config)`), with the configured sources and a `StorageOption`, replacing demo-only creation for real use. Keep the experimental marker and record the change in the API changelog.
 - **Done when:** JVM, Android and Swift consumers get an Open-Meteo forecast from fixtures through the public factory.
 
-### 28. The CLI
-- **Status:** in review (CI is the first compile). `--days` accepts 1-10 (the public API has no forecast_days control), no elevation is passed, and the grid cell is left out of the header. The JSON schema `meridian-cli/1` is frozen with the examples in `meridian-cli/src/test/resources/examples`.
+### 28. The CLI — done 2026-11-29 (PR #56)
+- **Known gaps:** `--days` accepts 1-10 (the public API has no forecast_days control; accepted by Opus). No elevation is passed and the grid cell is left out of the header for named places; task 31 decides. The real geocoder has never run live. The JSON schema `meridian-cli/1` is frozen with the examples in `meridian-cli/src/test/resources/examples`.
 - **Needs:** tasks 24 and 27.
 - **Do:** add a `meridian-cli` JVM module following M1 spec section 8: `meridian forecast` for a latitude and longitude and a place name (spec section 9), with current, hourly and daily views, metric and imperial units, text and JSON output, the source credit on every output, clear plain-language errors, and documented exit codes. Package it for Windows, macOS and Linux with the existing jpackage setup.
 - **Done when:** CI builds and runs the packaged CLI on all three desktop systems against fixtures, and the output matches recorded examples.
@@ -124,7 +130,7 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 
 ### 30. Live smoke check
 - **Needs:** task 28.
-- **Do:** one documented manual run of the packaged CLI against the real Open-Meteo API on each desktop system, within the free limits. It is not part of CI.
+- **Do:** one documented manual run of the packaged CLI against the real Open-Meteo API on each desktop system, within the free limits. Include one place-name lookup per system, which also gives the geocoder its first live run. It is not part of CI.
 - **Done when:** the results are recorded in the PR, including anything that differs from the fixtures.
 
 ### 31. [Opus] Review M1
