@@ -8,7 +8,7 @@
   "held_out": "sealed; not downloaded; not opened",
   "adaptive_methods": "none; all disabled",
   "splits_sha256": "77874de6cca8b5cb804f76a3fa5e0cb34832fec9316e6ed8a0398d653491f00d",
-  "code_commit": "311f559",
+  "code_commit": "684e3e0",
   "command": "./gradlew :engine:baselineEvaluation -Pout=docs/reports/m0_3_baseline",
   "rule_versions": {
     "split": "split-v1",

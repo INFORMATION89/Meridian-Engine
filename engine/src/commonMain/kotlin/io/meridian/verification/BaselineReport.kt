@@ -109,8 +109,8 @@ internal object BaselineReport {
         appendLine("## Limits")
         appendLine()
         appendLine("- ${r.runsUsed} forecast runs, 3 stations, one 7-day window: intervals are wide and only indicative, and the sample cannot rank methods.")
-        if (r.runsWithoutReference > 0) {
-            appendLine("- ${r.runsWithoutReference} of ${r.runsUsed} forecast runs have no persistence reference (no observation from an earlier day before the issue time), so paired temperature rows use ${r.runsUsed - r.runsWithoutReference} runs.")
+        r.paired.firstOrNull { it.dimension == "all" }?.let {
+            appendLine("- The forecast-versus-persistence rows use ${it.clusters} of ${r.runsUsed} forecast runs: a run with no persistence reference (the first run has no earlier day) is left out of the comparison.")
         }
         appendLine("- Forecast hours of one run are strongly dependent; the bootstrap resamples whole runs for that reason, which also means few effective samples.")
         appendLine("- A passing computation here is not evidence of meteorological accuracy; it shows only that the verification path runs and is reproducible.")

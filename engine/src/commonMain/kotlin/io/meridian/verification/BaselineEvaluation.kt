@@ -83,8 +83,6 @@ internal class BaselineResult(
     val strata: List<StratumRow>,
     val paired: List<PairedRow>,
     val runsUsed: Int,
-    /** Forecast runs that have no persistence-paired case (for example the first run: no earlier day of observations). */
-    val runsWithoutReference: Int,
 )
 
 /** Sums that are enough to recompute MAE, RMSE and bias for any set of clusters. */
@@ -151,8 +149,6 @@ internal class BaselineEvaluator(private val parameters: BaselineParameters = Ba
             strata,
             paired,
             cases.map { it.issuedAtEpochMillis }.distinct().size,
-            cases.map { it.issuedAtEpochMillis }.distinct().size -
-                scored.filter { it.referenceError != null }.map { it.key.issuedAtEpochMillis }.distinct().size,
         )
     }
 
