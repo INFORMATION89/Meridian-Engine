@@ -109,8 +109,12 @@ Apply these semantics:
 - Trace condition: preserve as TRACE, not numeric zero.
 - Begin-accumulation marker: do not emit a complete numeric interval; retain a flagged/incomplete record.
 - End-accumulation marker: associate only with the corresponding documented accumulation interval if its start can be established unambiguously; otherwise leave unmatched.
-- Begin-deleted-period marker: reject the affected accumulation.
-- Quality code: interpret only through the NOAA code table. Unusable/unknown quality codes must not enter the primary numeric sample; preserve the original code and reason.
+- Begin-deleted-period marker (5): reject the affected accumulation.
+- End-deleted-period marker (6): reject the affected accumulation.
+- Begin-missing-period marker (7) or end-missing-period marker (8): mark the affected accumulation incomplete and exclude it from numeric matching.
+- Estimated-value marker (E): preserve as estimated and flag; exclude from the primary numeric sample.
+- Incomplete-value markers (I/J): preserve as incomplete and flag; exclude from the primary numeric sample.
+- Quality code: interpret only through the NOAA code table. Codes 0/1/4/5/9 are gross-limit/all-QC passed states (with 9 meaning gross limits passed if present); codes 2/6 are suspect; 3/7 are erroneous. Codes A, I, M, P, R and U describe accepted-suspect, inserted, manual, replaced, or edited values and must retain that provenance. For this first baseline, 0/1/4/5/9 may be eligible; 2/6 are FLAGGED; 3/7 are REJECTED; A is FLAGGED; I/P/R/U are FLAGGED as modified/inserted; M is FLAGGED as manually changed. Unknown codes are FLAGGED. Preserve the original code and reason.
 
 The parser must not infer an interval from adjacent report timestamps when the source duration code is present. It must not redistribute a multi-hour total into hourly values. A precipitation observation can match only a forecast accumulation with exactly compatible start/end bounds and compatible units. If the source interval is longer than one hour, it is not an hourly match. Do not sum adjacent forecast hours or observations to manufacture compatibility in this task.
 
@@ -140,6 +144,8 @@ Reason codes are stable machine-readable identifiers. Do not encode prose as the
 | PRECIPITATION_INTERVAL_INCOMPLETE | FLAGGED | Source indicates an accumulation interval that is not yet complete |
 | PRECIPITATION_INTERVAL_INVALID | REJECTED | Duration/interval encoding is invalid |
 | PRECIPITATION_CONDITION_UNUSABLE | REJECTED | Condition code marks measurement impossible/inaccurate or deleted |
+| PRECIPITATION_ESTIMATED | FLAGGED | Source marks the amount as estimated |
+| PRECIPITATION_INCOMPLETE | FLAGGED | Source marks the accumulation as incomplete or reports missing-period markers |
 | PRECIPITATION_QUALITY_UNKNOWN | FLAGGED | Precipitation quality code is not recognized |
 | PRECIPITATION_INTERVAL_UNRESOLVED | FLAGGED | A complete interval cannot be established unambiguously |
 
@@ -260,7 +266,7 @@ Task 18 is complete when:
 
 - Meridian, docs/specs/M0_3_VERIFICATION_FOUNDATION.md, especially sections 3, 4, 7, 8 and 10.
 - Meridian, datasets/m0_3_mexico_sample/manifest.json and the synthetic observation fixture.
-- NOAA NCEI, Integrated Surface Database Format Documentation: https://www.ncei.noaa.gov/pub/data/noaa/isd-format-document.pdf
+- NOAA NCEI, Integrated Surface Database Format Documentation (temperature and precipitation quality/condition codes): https://www.ncei.noaa.gov/pub/data/noaa/isd-format-document.pdf
 - NOAA NCEI, Integrated Surface Database: https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database
 - Open-Meteo, Forecast API documentation (hourly variable definitions, including instantaneous temperature and preceding-hour precipitation): https://open-meteo.com/en/docs
 - Open-Meteo, Single Runs API (archived individual forecast runs): https://open-meteo.com/en/docs/single-runs-api
