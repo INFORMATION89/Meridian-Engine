@@ -1,0 +1,14 @@
+package io.meridian.cli
+
+/** Credit lines the licences require. They appear on every output that shows data. */
+internal object Attribution {
+    const val WEATHER_TEXT = "Weather data by Open-Meteo.com"
+    const val WEATHER_URL = "https://open-meteo.com/"
+    const val LICENCE = "CC BY 4.0"
+    const val LICENCE_URL = "https://creativecommons.org/licenses/by/4.0/"
+    const val CHANGES = "Units converted by Meridian."
+    const val TEXT_LINE = "$WEATHER_TEXT ($WEATHER_URL), licensed $LICENCE ($LICENCE_URL). $CHANGES"
+
+    /** GeoNames is CC BY 4.0; credit with a link (confirmed 2026-11-29, M1 spec section 9). */
+    const val LOCATION_LINE = "Location data based on GeoNames (https://www.geonames.org)"
+}

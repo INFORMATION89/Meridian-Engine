@@ -1,0 +1,21 @@
+Location (19.43, -99.13)
+Time zone America/Mexico_City, fetched 2023-11-14 16:13
+Note: built-in sample data, not a real forecast.
+
+Now (16:13)
+  Overcast, 64.4 °F, feels like 64.4 °F
+  Humidity 40 %, wind 5.6 mph from 180 °, gusts 5.6 mph
+  Precipitation 0.01 in
+
+Hourly
+  Time   Conditions  Temp °F  Rain in  Chance %  Wind mph
+  16:00  Overcast    64.4     0.01     40        5.6
+  17:00  Overcast    64.4     0.01     40        5.6
+  18:00  Overcast    64.4     0.01     40        5.6
+
+Daily
+  Date        Conditions  High °F  Low °F  Rain in  Chance %  Wind mph  UV
+  2023-11-14  Overcast    75.2     51.8    0.01     40        5.6       7.0
+  2023-11-15  Overcast    75.2     51.8    0.01     40        5.6       7.0
+
+Weather data by Open-Meteo.com (https://open-meteo.com/), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Units converted by Meridian.

@@ -190,7 +190,7 @@ A CLI run makes at most one place lookup and one forecast request.
 - **Service:** Open-Meteo Geocoding API, `GET https://geocoding-api.open-meteo.com/v1/search?name=…&count=5&language=en&format=json`.
   - Matching is by name prefix and ignores case and accents. `"City, Country"` or `"City, State"` narrows the search.
   - The same free non-commercial terms and limits as the forecast API apply.
-- **Data:** results come from GeoNames. The credit line is "Location data based on GeoNames (https://www.geonames.org)". The GeoNames licence (believed to be CC BY 4.0) could not be loaded on 2026-11-29 and must be confirmed before task 28 ships place names.
+- **Data:** results come from GeoNames. The credit line is "Location data based on GeoNames (https://www.geonames.org)". The GeoNames licence is CC BY 4.0 (confirmed 2026-11-29 from geonames.org/about.html and geonames.org/export/); the credit line above satisfies the attribution.
 - **Behaviour:**
   - If there is no result, or the answer has no `results` field, exit 3 with "No place called … was found".
   - If there are several results, use the first one only when it is clearly the best (population and an exact name match). Otherwise list up to 5 with their country and admin area and exit 3.
@@ -216,4 +216,4 @@ A standalone consumer (no Solstice) and the packaged CLI get a normalized Open-M
 
 ## Consulted
 
-Open-Meteo: Forecast API docs (parameters, response, variable tables, units, WMO codes, errors), Geocoding API docs, terms, licence and pricing pages (2026-11-29). CC BY 4.0 legal code summary. The GeoNames about page failed to load (not reached from this session).
+Open-Meteo: Forecast API docs (parameters, response, variable tables, units, WMO codes, errors), Geocoding API docs, terms, licence and pricing pages (2026-11-29). CC BY 4.0 legal code summary. GeoNames about and export pages (licence, 2026-11-29).

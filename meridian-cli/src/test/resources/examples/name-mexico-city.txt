@@ -1,0 +1,22 @@
+Mexico City, Mexico (19.43, -99.13)
+Time zone America/Mexico_City, fetched 2023-11-14 16:13
+Note: built-in sample data, not a real forecast.
+
+Now (16:13)
+  Overcast, 18.0 °C, feels like 18.0 °C
+  Humidity 40 %, wind 9.0 km/h from 180 °, gusts 9.0 km/h
+  Precipitation 0.2 mm
+
+Hourly
+  Time   Conditions  Temp °C  Rain mm  Chance %  Wind km/h
+  16:00  Overcast    18.0     0.2      40        9.0
+  17:00  Overcast    18.0     0.2      40        9.0
+  18:00  Overcast    18.0     0.2      40        9.0
+
+Daily
+  Date        Conditions  High °C  Low °C  Rain mm  Chance %  Wind km/h  UV
+  2023-11-14  Overcast    24.0     11.0    0.2      40        9.0        7.0
+  2023-11-15  Overcast    24.0     11.0    0.2      40        9.0        7.0
+
+Location data based on GeoNames (https://www.geonames.org)
+Weather data by Open-Meteo.com (https://open-meteo.com/), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Units converted by Meridian.

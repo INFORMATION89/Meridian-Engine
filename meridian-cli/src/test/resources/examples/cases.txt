@@ -1,0 +1,9 @@
+# file;expected exit code;arguments (separated by ;). Used by CliExamplesTest and ci/cli_examples.py against the packaged CLI.
+coords-metric.txt;0;forecast;19.43;-99.13;--fixtures
+coords-imperial.txt;0;forecast;19.43;-99.13;--units;imperial;--fixtures
+coords-current.txt;0;forecast;19.43;-99.13;--current;--fixtures
+coords-metric.json;0;forecast;19.43;-99.13;--json;--fixtures
+coords-imperial.json;0;forecast;19.43;-99.13;--json;--units;imperial;--fixtures
+name-mexico-city.txt;0;forecast;Mexico City;--fixtures
+name-mexico-city.json;0;forecast;Mexico City;--json;--fixtures
+ambiguous.json;3;forecast;Springfield;--json;--fixtures
