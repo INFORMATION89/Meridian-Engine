@@ -8,8 +8,10 @@ import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
+import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.isSuccess
+import io.ktor.http.takeFrom
 import io.ktor.utils.io.readRemaining
 import io.meridian.contractspike.ExperimentalWeatherContractSpike
 import io.meridian.contractspike.FeatureOutcome
@@ -35,7 +37,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.io.readString
+import kotlinx.io.readByteArray
 import kotlin.math.max
 
 /** Settings for [OpenMeteoSource]. Budget limits above the free limits are refused. */
@@ -199,9 +201,9 @@ internal class OpenMeteoSource(
         val length = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
         if (length != null && length > MAX_BODY_BYTES) return CallResult.Problem(WeatherProblemCode.SOURCE_RESPONSE_INVALID)
         val text = try {
-            val packet = response.bodyAsChannel().readRemaining(MAX_BODY_BYTES + 1)
-            if (packet.remaining > MAX_BODY_BYTES) return CallResult.Problem(WeatherProblemCode.SOURCE_RESPONSE_INVALID)
-            packet.readString()
+            val bytes = response.bodyAsChannel().readRemaining(MAX_BODY_BYTES + 1).readByteArray()
+            if (bytes.size > MAX_BODY_BYTES) return CallResult.Problem(WeatherProblemCode.SOURCE_RESPONSE_INVALID)
+            bytes.decodeToString()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -247,7 +249,7 @@ internal class OpenMeteoSource(
         if (location.isNullOrBlank()) return null
         val from = Url(current)
         val to = try {
-            if (location.startsWith("http://") || location.startsWith("https://")) Url(location) else Url(from, location)
+            URLBuilder(current).takeFrom(location).build()
         } catch (e: Exception) {
             return null
         }
