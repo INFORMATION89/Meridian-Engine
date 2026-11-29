@@ -1,0 +1,161 @@
+@file:OptIn(ExperimentalWeatherContractSpike::class)
+
+package io.meridian.openmeteo
+
+import io.meridian.contractspike.CalendarDate
+import io.meridian.contractspike.DataFreshness
+import io.meridian.contractspike.DataNature
+import io.meridian.contractspike.Derivation
+import io.meridian.contractspike.ExperimentalWeatherContractSpike
+import io.meridian.contractspike.FeatureData
+import io.meridian.contractspike.FeatureOutcome
+import io.meridian.contractspike.MissingReason
+import io.meridian.contractspike.NativeResolution
+import io.meridian.contractspike.Provenance
+import io.meridian.contractspike.QualityState
+import io.meridian.contractspike.Retrieval
+import io.meridian.contractspike.Sample
+import io.meridian.contractspike.SampleValue
+import io.meridian.contractspike.Series
+import io.meridian.contractspike.SourceIdentity
+import io.meridian.contractspike.TimeZoneId
+import io.meridian.contractspike.ValidTime
+import io.meridian.contractspike.WeatherFeature
+import io.meridian.contractspike.WeatherProblem
+import io.meridian.contractspike.WeatherProblemCode
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
+
+/** Maps one decoded Open-Meteo response section to a feature outcome (M1 spec sections 5 and 6). */
+internal object OpenMeteoParser {
+    private const val HOUR_MILLIS = 3_600_000L
+    private const val CURRENT_EXPIRY_MILLIS = 15 * 60_000L
+    private const val FORECAST_EXPIRY_MILLIS = 60 * 60_000L
+
+    private val invalid = WeatherProblem(WeatherProblemCode.SOURCE_RESPONSE_INVALID)
+
+    private class DropFeature : Exception()
+
+    fun parse(root: Map<*, *>, feature: WeatherFeature, fetchedAtMillis: Long): FeatureOutcome =
+        try {
+            parseOrDrop(root, feature, fetchedAtMillis)
+        } catch (drop: DropFeature) {
+            FeatureOutcome.Failed(invalid)
+        } catch (bad: IllegalArgumentException) {
+            // A model rule rejected the data (for example samples out of order).
+            FeatureOutcome.Failed(invalid)
+        }
+
+    private fun parseOrDrop(root: Map<*, *>, feature: WeatherFeature, fetchedAt: Long): FeatureOutcome {
+        val section = root[OpenMeteoSpecs.sectionOf(feature)] as? Map<*, *> ?: throw DropFeature()
+        val units = root[OpenMeteoSpecs.sectionOf(feature) + "_units"] as? Map<*, *>
+        val zoneName = (root["timezone"] as? String)?.let { if (it == "GMT") "UTC" else it }
+        val zone = zoneName?.let { runCatching { TimeZone.of(it) }.getOrNull() }
+        val zoneId = zoneName?.let { runCatching { TimeZoneId(it) }.getOrNull() }
+        if (feature == WeatherFeature.DAILY_FORECAST && (zone == null || zoneId == null)) throw DropFeature()
+
+        val expiry = if (feature == WeatherFeature.CURRENT_CONDITIONS) CURRENT_EXPIRY_MILLIS else FORECAST_EXPIRY_MILLIS
+        val provenance = Provenance(
+            DataNature.FORECAST,
+            SourceIdentity("open-meteo", "best_match", null, null),
+            null,
+            Retrieval(fetchedAt, fetchedAt + expiry, DataFreshness.FRESH),
+            NativeResolution(HOUR_MILLIS, null),
+            Derivation.Native,
+        )
+
+        val times: List<Instant>
+        val windowMillis: Long
+        if (feature == WeatherFeature.CURRENT_CONDITIONS) {
+            times = listOf(instantOf(section["time"]))
+            val interval = (section["interval"] as? Double)
+            windowMillis = if (interval != null && interval > 0 && interval == kotlin.math.floor(interval)) {
+                (interval * 1000).toLong()
+            } else {
+                throw DropFeature()
+            }
+        } else {
+            val list = section["time"] as? List<*> ?: throw DropFeature()
+            if (list.isEmpty()) throw DropFeature()
+            times = list.map { instantOf(it) }
+            windowMillis = HOUR_MILLIS
+        }
+
+        val dayBounds: List<ValidTime.LocalDay>? =
+            if (feature == WeatherFeature.DAILY_FORECAST) times.map { dayOf(it, zone!!) } else null
+
+        var problem = false
+        val series = OpenMeteoSpecs.specsOf(feature).map { spec ->
+            val raw: List<Any?> = if (feature == WeatherFeature.CURRENT_CONDITIONS) {
+                if (!section.containsKey(spec.key)) throw DropFeature()
+                listOf(section[spec.key])
+            } else {
+                val list = section[spec.key] as? List<*> ?: throw DropFeature()
+                if (list.size != times.size) throw DropFeature()
+                list
+            }
+            val unitOk = (units?.get(spec.key) as? String) in spec.units
+            val samples = raw.mapIndexed { i, value ->
+                val validTime = when (spec.timeKind) {
+                    TimeKind.INSTANT -> ValidTime.At(times[i].toEpochMilliseconds())
+                    TimeKind.PRECEDING_WINDOW -> {
+                        val end = times[i].toEpochMilliseconds()
+                        ValidTime.Interval(end - windowMillis, end)
+                    }
+                    TimeKind.DAY -> dayBounds!![i]
+                }
+                val (sampleValue, quality) = when {
+                    !unitOk -> SampleValue.Missing(MissingReason.INVALID_AT_SOURCE) to QualityState.UNKNOWN
+                    value == null -> SampleValue.Missing(MissingReason.NOT_PROVIDED) to QualityState.UNKNOWN
+                    else -> {
+                        val converted = (value as? Double)?.let { it / spec.divisor }
+                        if (converted == null || !acceptable(spec, converted, value as Double)) {
+                            SampleValue.Missing(MissingReason.INVALID_AT_SOURCE) to QualityState.UNKNOWN
+                        } else {
+                            SampleValue.Present(converted) to QualityState.VALID
+                        }
+                    }
+                }
+                if (sampleValue is SampleValue.Missing && sampleValue.reason == MissingReason.INVALID_AT_SOURCE) problem = true
+                Sample(validTime, sampleValue, quality, provenance)
+            }
+            Series(spec.quantity, spec.unit, spec.statistic, spec.vertical, spec.method, samples)
+        }
+        val data = FeatureData(feature, zoneId, series)
+        return if (problem) FeatureOutcome.Partial(data, listOf(invalid)) else FeatureOutcome.Available(data)
+    }
+
+    private fun acceptable(spec: VariableSpec, converted: Double, raw: Double): Boolean =
+        converted.isFinite() &&
+            (spec.min == null || converted >= spec.min) &&
+            (spec.max == null || converted <= spec.max) &&
+            spec.isAllowed(raw)
+
+    private fun instantOf(value: Any?): Instant {
+        val seconds = value as? Double ?: throw DropFeature()
+        if (!seconds.isFinite() || seconds != kotlin.math.floor(seconds) || kotlin.math.abs(seconds) > 253_402_300_799.0) {
+            throw DropFeature()
+        }
+        return Instant.fromEpochSeconds(seconds.toLong())
+    }
+
+    /** A daily timestamp must be local midnight in [zone]; the day ends at the next local midnight. */
+    private fun dayOf(instant: Instant, zone: TimeZone): ValidTime.LocalDay {
+        val local = instant.toLocalDateTime(zone)
+        val date: LocalDate = local.date
+        val start = date.atStartOfDayIn(zone)
+        if (local.time != LocalTime(0, 0) || start != instant) throw DropFeature()
+        val end = date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone)
+        return ValidTime.LocalDay(
+            CalendarDate(date.year, date.month.ordinal + 1, date.day),
+            start.toEpochMilliseconds(),
+            end.toEpochMilliseconds(),
+        )
+    }
+}

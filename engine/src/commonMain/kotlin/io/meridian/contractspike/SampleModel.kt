@@ -28,6 +28,15 @@ class Quantity private constructor(val id: String) : ValueObject() {
         val AIR_TEMPERATURE = Quantity("air_temperature")
         val APPARENT_TEMPERATURE = Quantity("apparent_temperature")
         val PRECIPITATION_AMOUNT = Quantity("precipitation_amount")
+        val RELATIVE_HUMIDITY = Quantity("relative_humidity")
+        val PRECIPITATION_PROBABILITY = Quantity("precipitation_probability")
+        val WIND_SPEED = Quantity("wind_speed")
+        val WIND_FROM_DIRECTION = Quantity("wind_from_direction")
+        val WIND_GUST_SPEED = Quantity("wind_gust_speed")
+        val CLOUD_COVER = Quantity("cloud_cover")
+        val WEATHER_CODE = Quantity("weather_code")
+        val DAYLIGHT = Quantity("daylight")
+        val UV_INDEX = Quantity("uv_index")
     }
 }
 
@@ -55,6 +64,20 @@ class MethodId internal constructor(val id: String, val version: String) : Value
 enum class WeatherUnit {
     CELSIUS,
     MILLIMETRES,
+
+    /** A ratio from 0 to 1 (humidity, cloud cover, probability). */
+    FRACTION,
+    METRES_PER_SECOND,
+
+    /** Degrees of a compass bearing, 0 to 360. */
+    DEGREES,
+    UV_INDEX,
+
+    /** A WMO weather code; see [WmoWeatherCode]. */
+    WMO_CODE,
+
+    /** 0 or 1. */
+    FLAG,
 }
 
 /** What each sample's time means. */
@@ -65,6 +88,9 @@ enum class TimeStatistic {
     MINIMUM,
     MAXIMUM,
     ACCUMULATION,
+
+    /** The chance that an event happens at some point within the interval. */
+    PROBABILITY_WITHIN,
 }
 
 @ExperimentalWeatherContractSpike
@@ -321,7 +347,7 @@ class Series internal constructor(
 @ExperimentalWeatherContractSpike
 class FeatureData internal constructor(
     val feature: WeatherFeature,
-    /** IANA zone for any LocalDay samples; null when there are none. */
+    /** IANA zone of the place. Required for LocalDay samples; a source that knows the zone may set it for other features too. */
     val timeZone: TimeZoneId?,
     val series: List<Series>,
 ) : ValueObject() {

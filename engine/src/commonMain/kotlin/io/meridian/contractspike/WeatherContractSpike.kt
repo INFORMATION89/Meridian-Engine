@@ -27,6 +27,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 enum class WeatherFeature {
     CURRENT_CONDITIONS,
     HOURLY_FORECAST,
+    DAILY_FORECAST,
 }
 
 @ExperimentalWeatherContractSpike
@@ -567,7 +568,9 @@ object WeatherContractDemo {
                     apparent = 21.0,
                 ),
             )
-            WeatherFeature.HOURLY_FORECAST -> FeatureOutcome.Unavailable(
+            WeatherFeature.HOURLY_FORECAST,
+            WeatherFeature.DAILY_FORECAST,
+            -> FeatureOutcome.Unavailable(
                 WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE, "No fixture for this feature."),
             )
         }
