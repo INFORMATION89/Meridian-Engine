@@ -39,7 +39,7 @@ Fair comparison (temperature): a case is kept only if every method matched it.
 
 | Method | Matched | Kept | Removed |
 |---|---:|---:|---:|
-| ecmwf_ifs | 1540 | 1323 | 217 |
+| ecmwf_ifs | 1372 | 1155 | 217 |
 | diurnal_persistence | 1155 | 1155 | 0 |
 
 ## Results by stratum
@@ -127,7 +127,7 @@ These are descriptions of one 7-run sample. No row is a ranking, and none suppor
 - The forecast-versus-persistence rows use 6 of 7 forecast runs: a run with no persistence reference (the first run has no earlier day) is left out of the comparison.
 - Forecast hours of one run are strongly dependent; the bootstrap resamples whole runs for that reason, which also means few effective samples.
 - A passing computation here is not evidence of meteorological accuracy; it shows only that the verification path runs and is reproducible.
-- Observations are not redistributed: only aggregates are committed. Rebuild them with `fetch.py build`; their hashes are in the manifest.
+- Observations are not redistributed: only aggregates are committed. Retrieve them with `fetch.py observations`; their hashes are in the manifest.
 
 ## Not measured
 
