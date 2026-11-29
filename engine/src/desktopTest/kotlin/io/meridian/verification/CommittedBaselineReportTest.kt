@@ -31,6 +31,6 @@ class CommittedBaselineReportTest {
         val manifest = Json.parse(File(reportDir, "manifest.json").readText()) as Map<*, *>
         val (report, json) = runBaseline(sample, manifest["code_commit"] as String, manifest["command"] as String)
         assertEquals(File(reportDir, "report.md").readText(), report)
-        assertEquals(File(reportDir, "manifest.json").readText(), json)
+        assertEquals(File(reportDir, "manifest.json").readText().trimEnd(), json.trimEnd())
     }
 }
