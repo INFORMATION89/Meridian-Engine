@@ -22,7 +22,7 @@ import io.meridian.contractspike.WeatherUnit
  * quality code, with 9999 missing.
  */
 
-internal const val QC_RULE_VERSION = "isd-qc-v1"
+internal const val QC_RULE_VERSION = "isd-qc-v2"
 
 internal enum class ObservationState {
     /** Passed the source's own checks and Meridian's checks. */
@@ -58,6 +58,7 @@ internal enum class QcReason {
     PRECIPITATION_BEGIN_ACCUMULATION,
     PRECIPITATION_AMOUNT_MISSING,
     PRECIPITATION_ESTIMATED,
+    PRECIPITATION_CONDITION_UNREPORTED,
     PRECIPITATION_INCOMPLETE,
     MEASUREMENT_IMPOSSIBLE,
     DUPLICATE_IDENTICAL,
@@ -192,7 +193,7 @@ internal class IsdObservationQc(private val datasetVersion: String) {
         val window = ValidTime.Interval(report.epochMillis - period * HOUR_MILLIS, report.epochMillis)
         // Condition codes that mean "no usable amount": the depth text (often 0000) is not a zero.
         val noAmount = when (condition) {
-            "9", "5", "6", "7", "8" -> QcReason.PRECIPITATION_AMOUNT_MISSING
+            "5", "6", "7", "8" -> QcReason.PRECIPITATION_AMOUNT_MISSING
             "1" -> QcReason.MEASUREMENT_IMPOSSIBLE
             else -> null
         }
@@ -208,6 +209,12 @@ internal class IsdObservationQc(private val datasetVersion: String) {
         val states = mutableListOf(qualityState)
         val reasons = mutableListOf(qualityReason)
         when (condition) {
+            "9" -> {
+                // The condition field itself was not reported; the amount and its quality code were.
+                // Dropping these would keep only wet hours, so the amount is kept but flagged.
+                states += ObservationState.FLAGGED
+                reasons += QcReason.PRECIPITATION_CONDITION_UNREPORTED
+            }
             "4" -> Unit // end of an accumulated period: the amount is the accumulated depth
             "3" -> {
                 // The ISD document defines 3 as "begin accumulated period (amount missing until the end)",

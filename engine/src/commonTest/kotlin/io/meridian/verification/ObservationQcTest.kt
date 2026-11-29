@@ -31,7 +31,7 @@ class ObservationQcTest {
         assertEquals("+0220,1", record.rawValue)
         assertEquals("1", record.sourceQualityCode)
         assertEquals(ValidTime.At(reportTime), record.validTime)
-        assertEquals("isd-qc-v1", record.qcRuleVersion)
+        assertEquals("isd-qc-v2", record.qcRuleVersion)
         assertEquals("test-dataset-1", record.datasetVersion)
         assertEquals(-5.7, number(one(tmp = "-0057,1")))
     }
@@ -100,8 +100,23 @@ class ObservationQcTest {
     }
 
     @Test
+    fun unreportedConditionKeepsAValidAmountAsFlaggedAndNeverAsMissing() {
+        val zero = one(aa1 = "01,0000,9,1")
+        val wet = one(aa1 = "01,0034,9,1")
+        val badQuality = one(aa1 = "01,0000,9,3")
+
+        for (r in listOf(zero, wet)) {
+            assertEquals(ObservationState.FLAGGED, r.state)
+            assertEquals(listOf(QcReason.PASSED_SOURCE_QC, QcReason.PRECIPITATION_CONDITION_UNREPORTED), r.reasons)
+        }
+        assertEquals(0.0, (zero.value as SampleValue.Present).value)
+        assertEquals(3.4, (wet.value as SampleValue.Present).value)
+        assertEquals(ObservationState.REJECTED, badQuality.state)
+    }
+
+    @Test
     fun missingTraceAndZeroPrecipitationAreThreeDifferentThings() {
-        val missing = one(aa1 = "01,0000,9,1")
+        val missing = one(aa1 = "01,9999,9,1")
         val trace = one(aa1 = "01,0000,2,1")
         val zero = one(aa1 = "01,0000,4,1")
 

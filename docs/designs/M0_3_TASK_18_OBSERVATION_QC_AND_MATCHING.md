@@ -107,6 +107,7 @@ Apply these semantics:
 - Missing duration/depth or malformed field: reject that precipitation candidate with a specific reason.
 - Condition code for impossible/inaccurate measurement: reject.
 - Trace condition: preserve as TRACE, not numeric zero.
+- Condition 9 (condition field not reported) with a depth other than 9999 and a passing quality code: keep the amount, state FLAGGED, reason `PRECIPITATION_CONDITION_UNREPORTED` (`isd-qc-v2`). In the July 2025 Mexican files all 9 such reports are depth 0000 with quality 1; dropping them would leave only wet hours and bias precipitation scores. Condition 9 with depth 9999 stays MISSING.
 - Begin-accumulation marker: do not emit a complete numeric interval; retain a flagged/incomplete record.
 - End-accumulation marker: associate only with the corresponding documented accumulation interval if its start can be established unambiguously; otherwise leave unmatched.
 - Begin-deleted-period marker (5): reject the affected accumulation.
