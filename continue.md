@@ -30,6 +30,7 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **M0.2 is done.** The owner approved it on 2026-11-28 and PR #20 is merged into `main` as `e351be1`. `main` has the M0.1 platform proof, the M0.2 contract spike (`engine/.../contractspike/`, behind the `@ExperimentalWeatherContractSpike` marker), the O1 and O2 designs, the decision register ([PR #37](https://github.com/INFORMATION89/Meridian-Engine/pull/37)) and ADR-0004.
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **Next is M0.3** (verification foundation; tasks 14-17 done, task 18 done). The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`. No M1 work (providers, algorithms) before M0.3 is approved.
+- **Who is doing what (2026-11-29):** the "Meridian Sonnet" session has tasks 20 and 21, one PR each, with done tasks moved to `docs/history/` in task 21's PR. The "Opus tasks from continue.md" session reviews and merges those PRs, then does task 22 and drafts the plain-language summary for task 23. The owner approves M0.3 (task 23).
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
 - Never verified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
 
