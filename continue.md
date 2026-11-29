@@ -29,7 +29,7 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 
 - **M0.2 is done.** The owner approved it on 2026-11-28 and PR #20 is merged into `main` as `e351be1`. `main` has the M0.1 platform proof, the M0.2 contract spike (`engine/.../contractspike/`, behind the `@ExperimentalWeatherContractSpike` marker), the O1 and O2 designs, the decision register ([PR #37](https://github.com/INFORMATION89/Meridian-Engine/pull/37)) and ADR-0004.
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
-- **Next is M0.3** (verification foundation; tasks 14-17 done, task 18 in progress). The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`. No M1 work (providers, algorithms) before M0.3 is approved.
+- **Next is M0.3** (verification foundation; tasks 14-17 done, task 18 done). The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`. No M1 work (providers, algorithms) before M0.3 is approved.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
 - Never verified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
 
@@ -69,7 +69,7 @@ The detail comes from the approved M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUN
 - **Do:** define the engine-neutral verification record contracts (spec section 9 step 1) and store issued forecast snapshots that keep their original issue, valid and lead times, using the M0.2 feature, series and sample shape. A stored snapshot is never silently replaced or revised, and a reanalysis or later forecast cannot stand in for it. Re-ingesting the same run is idempotent.
 - **Done when:** deterministic offline tests show the times survive a round trip, a second ingest of the same run changes nothing, and an attempt to replace a snapshot fails or creates a new versioned record.
 
-### 18. Observation quality control and matching — in progress 2026-11-29 (code on branch, awaiting CI)
+### 18. Observation quality control and matching — done 2026-11-29 (PRs #43, #44; follow-up: condition 9 kept as FLAGGED, `isd-qc-v2`)
 - **Needs:** tasks 16 and 17.
 - **Do:** implement the observation records and quality controls (spec section 4.1) and the forecast–observation matching rules (section 4.2). Both are deterministic and versioned. Every accepted, rejected and unmatched case carries a machine-readable reason.
 - **Done when:** boundary and rejection-reason tests cover each rule, a rerun gives identical results, and the rule versions appear in the output.

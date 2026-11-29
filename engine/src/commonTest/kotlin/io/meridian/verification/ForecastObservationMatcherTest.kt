@@ -96,7 +96,7 @@ class ForecastObservationMatcherTest {
         assertEquals(18.0, decision.forecastValue)
         assertEquals("match-v1", decision.ruleVersion)
         assertEquals(listOf(CandidateOutcome.SELECTED), decision.candidates.map { it.outcome })
-        assertEquals("isd-qc-v1", decision.observation!!.qcRuleVersion)
+        assertEquals("isd-qc-v2", decision.observation!!.qcRuleVersion)
     }
 
     @Test
@@ -243,7 +243,7 @@ class ForecastObservationMatcherTest {
 
     @Test
     fun missingTraceAndMissingReportsNeverBecomeAZeroObservation() {
-        val missing = rain(issued + 2 * hour - 10 * minute, "01,0000,9,1")
+        val missing = rain(issued + 2 * hour - 10 * minute, "01,9999,9,1")
         val trace = rain(issued + 3 * hour - 10 * minute, "01,0000,2,1")
         val realZero = rain(issued + 4 * hour - 10 * minute, "01,0000,4,1")
 
