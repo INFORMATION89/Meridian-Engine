@@ -80,10 +80,10 @@ The detail comes from the approved M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUN
 - **Do:** design the "as of issue time" information boundary (spec section 5.1), the chronological splits with an untouched held-out period (5.2) and the fair-comparison rules (5.3). Write the test cases task 20 must implement.
 - **Done when:** the design note is merged, with a test list for task 20.
 
-### 20. Implement and test the leakage rules
-- **Needs:** task 19.
-- **Do:** implement task 19's design (`docs/design/M0_3_SPLITS_AND_LEAKAGE.md`): the as-issued boundary, `datasets/m0_3_mexico_sample/splits.json`, the held-out seal, the common-case intersection and diurnal persistence, with the test list in its section 4. Record the frozen `splits.json` SHA-256 here.
-- **Done when:** offline tests prove that information after a forecast's issue time cannot enter its input set and that the held-out period stays untouched, and a deliberately leaking example is caught.
+### 20. Implement and test the leakage rules — done 2026-11-29
+- **Result:** `AsIssuedBoundary.kt`, `ChronologicalSplits.kt`, `FairComparison.kt` (package `io.meridian.verification`, all `internal`); frozen `datasets/m0_3_mexico_sample/splits.json`; 20 tests in `LeakageAndSplitsTest` (commonTest) plus test 17 in `CommittedSplitsTest` (desktopTest).
+- **Frozen hash:** splits.json SHA-256: `77874de6cca8b5cb804f76a3fa5e0cb34832fec9316e6ed8a0398d653491f00d`. Changing `splits.json` breaks `CommittedSplitsTest` on purpose; the held-out period (27 July to 2 August 2025) stays undownloaded and opens only in `FINAL_EVALUATION` mode with this hash.
+- **Choices:** a persistence reference is applied to temperature only, so the intersection is per quantity (a method is judged on the quantities it applies to); a wrong manifest hash is refused with the same `HELD_OUT_SEALED` code.
 
 ### 21. Run one baseline evaluation
 - **Needs:** tasks 18 and 20.
