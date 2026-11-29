@@ -1,0 +1,10 @@
+Location (19.43, -99.13)
+Time zone America/Mexico_City, fetched 2023-11-14 16:13
+Note: built-in sample data, not a real forecast.
+
+Now (16:13)
+  Overcast, 18.0 °C, feels like 18.0 °C
+  Humidity 40 %, wind 9.0 km/h from 180 °, gusts 9.0 km/h
+  Precipitation 0.2 mm
+
+Weather data by Open-Meteo.com (https://open-meteo.com/), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Units converted by Meridian.

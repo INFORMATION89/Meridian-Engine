@@ -1,0 +1,160 @@
+package io.meridian.cli
+
+internal enum class View { CURRENT, HOURLY, DAILY }
+
+internal enum class Units { METRIC, IMPERIAL }
+
+internal sealed interface Place {
+    class Coordinates(val latitude: Double, val longitude: Double) : Place
+    class Name(val text: String) : Place
+}
+
+internal sealed interface Command {
+    object Help : Command
+    object Version : Command
+    class Forecast(
+        val place: Place,
+        val views: Set<View>,
+        val hours: Int,
+        val days: Int,
+        val units: Units,
+        val json: Boolean,
+        val timeoutSeconds: Int,
+        /** Built-in sample data, no network. For tests and CI. */
+        val fixtures: Boolean,
+    ) : Command
+}
+
+/** A mistake in how the command was typed. [message] is one plain sentence. */
+internal class UsageException(message: String) : Exception(message)
+
+internal object Args {
+    const val MAX_DAYS = 10
+    const val MAX_HOURS = 48
+
+    fun parse(args: List<String>): Command {
+        if (args.isEmpty()) throw UsageException("Tell Meridian what to do, for example: meridian forecast 19.43 -99.13")
+        when (args[0]) {
+            "--help", "-h", "help" -> return Command.Help
+            "--version" -> return Command.Version
+            "forecast" -> return forecast(args.drop(1))
+            else -> throw UsageException("Unknown command \"${args[0]}\". Try: meridian --help")
+        }
+    }
+
+    private fun looksLikeNumber(token: String) =
+        token.isNotEmpty() && (token[0].isDigit() || ((token[0] == '-' || token[0] == '+' || token[0] == '.') && token.length > 1 && (token[1].isDigit() || token[1] == '.')))
+
+    private fun forecast(args: List<String>): Command {
+        val positional = mutableListOf<String>()
+        val views = linkedSetOf<View>()
+        var hours = 24
+        var days = MAX_DAYS
+        var units = Units.METRIC
+        var json = false
+        var timeout = 15
+        var fixtures = false
+
+        var i = 0
+        fun valueOf(name: String, inline: String?): String {
+            if (inline != null) return inline
+            i++
+            if (i >= args.size) throw UsageException("$name needs a value.")
+            return args[i]
+        }
+
+        fun intOf(name: String, text: String, range: IntRange): Int {
+            val n = text.toIntOrNull()
+            if (n == null || n !in range) throw UsageException("$name must be a whole number from ${range.first} to ${range.last}.")
+            return n
+        }
+
+        while (i < args.size) {
+            val token = args[i]
+            if (token.startsWith("--")) {
+                val eq = token.indexOf('=')
+                val name = if (eq >= 0) token.substring(0, eq) else token
+                val inline = if (eq >= 0) token.substring(eq + 1) else null
+                when (name) {
+                    "--current" -> views += View.CURRENT
+                    "--hourly" -> views += View.HOURLY
+                    "--daily" -> views += View.DAILY
+                    "--json" -> json = true
+                    "--fixtures" -> fixtures = true
+                    "--hours" -> hours = intOf(name, valueOf(name, inline), 1..MAX_HOURS)
+                    "--days" -> days = intOf(name, valueOf(name, inline), 1..MAX_DAYS)
+                    "--timeout" -> timeout = intOf(name, valueOf(name, inline), 1..60)
+                    "--units" -> units = when (valueOf(name, inline).lowercase()) {
+                        "metric" -> Units.METRIC
+                        "imperial" -> Units.IMPERIAL
+                        else -> throw UsageException("--units must be metric or imperial.")
+                    }
+                    "--help" -> return Command.Help
+                    else -> throw UsageException("Unknown option \"$name\". Try: meridian --help")
+                }
+            } else if (token.startsWith("-") && !looksLikeNumber(token)) {
+                throw UsageException("Unknown option \"$token\". Try: meridian --help")
+            } else {
+                positional += token
+            }
+            i++
+        }
+
+        val place = when {
+            positional.isEmpty() -> throw UsageException("Give a latitude and longitude, or a place name in quotes.")
+            positional.size == 1 && looksLikeNumber(positional[0]) ->
+                throw UsageException("Give both a latitude and a longitude.")
+            positional.size == 1 -> {
+                val name = positional[0].trim()
+                if (name.isEmpty()) throw UsageException("The place name is empty.")
+                Place.Name(name)
+            }
+            positional.size == 2 -> Place.Coordinates(
+                coordinate("latitude", positional[0], 90.0),
+                coordinate("longitude", positional[1], 180.0),
+            )
+            else -> throw UsageException("Too many values. Put a place name in quotes, for example: meridian forecast \"Mexico City\"")
+        }
+        return Command.Forecast(
+            place = place,
+            views = if (views.isEmpty()) View.entries.toSet() else views,
+            hours = hours,
+            days = days,
+            units = units,
+            json = json,
+            timeoutSeconds = timeout,
+            fixtures = fixtures,
+        )
+    }
+
+    private fun coordinate(name: String, text: String, limit: Double): Double {
+        val v = text.toDoubleOrNull()
+        if (v == null || !v.isFinite() || v < -limit || v > limit) {
+            throw UsageException("The $name must be a number from -${limit.toInt()} to ${limit.toInt()}.")
+        }
+        return if (v == 0.0) 0.0 else v
+    }
+
+    val help: String = """
+        |Meridian: weather forecasts from Open-Meteo.
+        |
+        |Usage:
+        |  meridian forecast <latitude> <longitude> [options]
+        |  meridian forecast "<place name>" [options]
+        |  meridian --version | --help
+        |
+        |Options:
+        |  --current, --hourly, --daily   Show only these views (default: all three)
+        |  --hours <1-48>                 Hours in the hourly view (default 24)
+        |  --days <1-10>                  Days in the daily view (default 10)
+        |  --units metric|imperial        Display units (default metric)
+        |  --json                         JSON output (schema meridian-cli/1)
+        |  --timeout <1-60>               Request timeout in seconds (default 15)
+        |  --fixtures                     Use built-in sample data, no network (for tests)
+        |
+        |Exit codes: 0 ok, 1 partial, 2 wrong usage, 3 place not found or ambiguous,
+        |4 no data, 5 rate limited, 10 internal error.
+        |
+        |${Attribution.TEXT_LINE}
+    """.trimMargin()
+}

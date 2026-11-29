@@ -90,7 +90,7 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 ### 24. [Opus] Refresh and approve the M1 spec — done 2026-11-29
 - **Result:** `docs/specs/M1_FORECAST.md` approved, facts re-checked 2026-11-29. Short variable lists (9 current, 11 hourly, 8 daily; at most 3 call weights per request), `timezone=auto`, `wind_speed_unit=ms`, 2-decimal coordinates, one HTTP call per engine request, cache 15 min current / 60 min hourly and daily, in-memory budget 10/min, 100/h, 1,000/day by weight, bounded retries, contract additions (`DAILY_FORECAST`, nine quantities, six units, `PROBABILITY_WITHIN`, `WmoWeatherCode`), CLI commands, flags, text/JSON, exit codes and credit line.
 - **Owner answers:** default view now + 24 h + 10 days; coordinates and city names; metric with an imperial option; no saving in v0.1 (task 29 not needed).
-- **Place names:** the owner said yes to the Open-Meteo place lookup (GeoNames data, extra credit line; spec section 9). GeoNames' licence page could not be loaded; task 28 confirms it before shipping place names.
+- **Place names:** the owner said yes to the Open-Meteo place lookup (GeoNames data, extra credit line; spec section 9). GeoNames data is CC BY 4.0 (confirmed 2026-11-29); the credit line ships with every named-place output.
 - **Needs:** M0.3 approved (task 23).
 - **Do:** update `docs/specs/M1_FORECAST.md`: re-check Open-Meteo's forecast endpoint, variables, units, weather codes, errors and terms; map every field onto the M0.2 sample model; fix the request budget and cache rules; and define the CLI (commands, flags, text and JSON output, exit codes, where the credit appears). Bring the owner only product questions (for example what the CLI shows by default), in plain language.
 - **Done when:** the spec is marked approved and the owner has answered any product questions.
@@ -112,6 +112,7 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - **Done when:** JVM, Android and Swift consumers get an Open-Meteo forecast from fixtures through the public factory.
 
 ### 28. The CLI
+- **Status:** in review (CI is the first compile). `--days` accepts 1-10 (the public API has no forecast_days control), no elevation is passed, and the grid cell is left out of the header. The JSON schema `meridian-cli/1` is frozen with the examples in `meridian-cli/src/test/resources/examples`.
 - **Needs:** tasks 24 and 27.
 - **Do:** add a `meridian-cli` JVM module following M1 spec section 8: `meridian forecast` for a latitude and longitude and a place name (spec section 9), with current, hourly and daily views, metric and imperial units, text and JSON output, the source credit on every output, clear plain-language errors, and documented exit codes. Package it for Windows, macOS and Linux with the existing jpackage setup.
 - **Done when:** CI builds and runs the packaged CLI on all three desktop systems against fixtures, and the output matches recorded examples.
