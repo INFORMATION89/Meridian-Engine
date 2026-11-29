@@ -207,11 +207,105 @@ The detail comes from the approved M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUN
 
 23. **Owner:** approve M0.3 from a plain-language summary. Then M1's first provider can be planned.
 
-## Product goal after M0.3 (owner, 2026-11-28)
+## First release: v0.1 (M1, plus parts of M2 and M5)
 
-- Ship a **command-line tool (CLI)** with **Open-Meteo** working as the first weather source.
-- Add a **second free source** early (AccuWeather or another free one), because blending can only be tested with at least two real sources.
-- Meridian is **open source and free only**: no paid product, paid tiers or paid services. Sources need terms that allow free, non-commercial, open-source use.
-- Before either source is used, check its licence, terms and free-tier limits, and explain them to the owner in plain language for a yes or no.
-- The full task list for this (M1 onward) is written here once M0.3 is approved.
-- **HTTP client rule for M1 (decided 2026-11-28 by Opus):** the real HTTP client keeps using the system proxy settings, because users behind a proxy would otherwise get no weather. Copy only `waitsForConnectivity = false` from the Darwin probe (fail fast when offline; Meridian's own cache handles offline). The empty `connectionProxyDictionary` stays in the test probe client only.
+**Owner goal (2026-11-28):** a **command-line tool (CLI)** with **Open-Meteo** working, plus a **second free source**, so that blending can be tested with real data. Meridian is **open source and free only**: no paid product, paid tiers or paid services. Sources need terms that allow free, non-commercial, open-source use, and each source's licence, terms and free limits are explained to the owner in plain language for a yes or no before it is used.
+
+**Scope of v0.1:** current, hourly and daily forecasts for any place, from two free sources, with each source shown separately and an equal-weight blend with its spread. It runs as a desktop CLI on Windows, macOS and Linux. **Not in v0.1:** official alerts (M3), station observations shown to users (M4), learning or skill weights (M7), mobile app packages, persistent on-device storage (unless task 28 shows the CLI needs it), radar.
+
+**Rules for every release task:**
+- Real network calls happen only in the adapters and in task 30's manual smoke check. Every automated test runs offline on recorded fixtures.
+- **HTTP client rule (decided 2026-11-28 by Opus):** the real HTTP client keeps using the system proxy settings, because users behind a proxy would otherwise get no weather. Copy only `waitsForConnectivity = false` from the Darwin probe (fail fast when offline; Meridian's own cache handles offline). The empty `connectionProxyDictionary` stays in the test probe client only.
+- Each source's credit is shown wherever its values appear (Open-Meteo: "Weather data by Open-Meteo.com", linked, CC BY 4.0).
+- Stay inside free limits: a per-source request budget stops calls before the limit, and responses are cached by the M0.2 rules.
+- No AccuWeather or other source code before the owner's yes in task 33.
+
+### M1: first forecast path (Open-Meteo)
+
+### 24. [Opus] Refresh and approve the M1 spec
+- **Needs:** M0.3 approved (task 23).
+- **Do:** update `docs/specs/M1_FORECAST.md`: re-check Open-Meteo's forecast endpoint, variables, units, weather codes, errors and terms; map every field onto the M0.2 sample model; fix the request budget and cache rules; and define the CLI (commands, flags, text and JSON output, exit codes, where the credit appears). Bring the owner only product questions (for example what the CLI shows by default), in plain language.
+- **Done when:** the spec is marked approved and the owner has answered any product questions.
+
+### 25. Open-Meteo adapter
+- **Needs:** task 24.
+- **Do:** build the internal Open-Meteo `WeatherSource`: a real Ktor client per platform following the HTTP client rule, mapping into the M0.2 feature, series and sample shape (units, weather codes, nulls become `Missing`, interval precipitation), typed errors (HTTP, 429 with bounded backoff, timeouts, invalid responses), the request budget, and provenance with the credit. Add kotlinx-datetime as an internal dependency for daily bounds in the place's time zone (already approved for M1), with its version and licence recorded.
+- **Done when:** the adapter passes the task 26 tests on every target.
+
+### 26. Recorded fixtures and offline tests
+- **Needs:** task 25 (can be built alongside it).
+- **Do:** record the fixtures in the M1 spec once (Mexico City, Berlin across a daylight-saving change, New York, Sydney, Tromsø in June, a response with nulls, an HTTP 400), with their provenance, and write the spec's tests: every unit conversion and weather-code row, hours aligned across daylight saving, daily dates in the place's zone, nulls kept as missing, unexpected units become problems, errors and timeouts become problems, stale cache marked stale, the budget guard stops at its limit.
+- **Done when:** all tests pass offline on the full CI matrix.
+
+### 27. Public engine factory
+- **Needs:** task 25.
+- **Do:** add the real way to create an engine (for example `MeridianEngine.create(config)`), with the configured sources and a `StorageOption`, replacing demo-only creation for real use. Keep the experimental marker and record the change in the API changelog.
+- **Done when:** JVM, Android and Swift consumers get an Open-Meteo forecast from fixtures through the public factory.
+
+### 28. The CLI
+- **Needs:** tasks 24 and 27.
+- **Do:** add a `meridian-cli` JVM module: `meridian forecast` for a latitude and longitude, with current, hourly and daily views, text and JSON output, the source credit on every output, clear plain-language errors, and documented exit codes. Package it for Windows, macOS and Linux with the existing jpackage setup.
+- **Done when:** CI builds and runs the packaged CLI on all three desktop systems against fixtures, and the output matches recorded examples.
+
+### 29. Real persistent cache for the CLI (only if task 24 says the CLI needs it)
+- **Needs:** task 24's decision.
+- **Do:** if the CLI should work offline between runs, build the optional SQLDelight store behind the internal storage interface, following the O2 atomicity rules and the decision register's retention defaults. The CLI turns it on explicitly.
+- **Done when:** atomicity, migration and retention tests pass, or task 24 records that v0.1 doesn't need it.
+
+### 30. Live smoke check
+- **Needs:** task 28.
+- **Do:** one documented manual run of the packaged CLI against the real Open-Meteo API on each desktop system, within the free limits. It is not part of CI.
+- **Done when:** the results are recorded in the PR, including anything that differs from the fixtures.
+
+### 31. [Opus] Review M1
+- **Needs:** tasks 25–30.
+- **Do:** review the whole M1 diff: correctness, provider-terms compliance, privacy (no coordinates or keys in logs or problems), and compatibility.
+- **Done when:** the review is posted and its findings are fixed or answered.
+
+### 32. Owner: approve M1
+- **Do:** the agent gives the owner a plain-language summary and a way to try the CLI. On yes, the agent merges.
+
+### Second source and blending (parts of M2 and M5)
+
+### 33. [Opus] Choose the second free source
+- **Needs:** can start any time after task 24.
+- **Do:** compare free candidates such as AccuWeather's free tier, MET Norway (Yr), and a second model from Open-Meteo. Check terms (free and non-commercial use, caching, redistribution, keys, rate limits), Mexico coverage, and **independence**: a source fed by the same model as the first adds little to a blend. Explain the options to the owner in plain language with pros, cons and a recommendation.
+- **Done when:** the owner has chosen, and an admission record like `docs/decisions/M0_3_DATASET_ADMISSION.md` is merged.
+
+### 34. Second source adapter
+- **Needs:** task 33.
+- **Do:** the same as tasks 25 and 26 for the second source, including its fixtures, credit and limits. If it needs an API key, the user supplies it through configuration and it is never stored in the repository.
+- **Done when:** its tests pass on the full matrix.
+
+### 35. Source catalog and fallback (M2 slice)
+- **Needs:** task 34.
+- **Do:** let the engine hold several sources: enable or disable each one in the configuration, per-source limits, request planning, and fallback when one fails, with the reasons exposed (spec `docs/specs/M2_PROVENANCE.md`). Each value keeps its own source in its provenance.
+- **Done when:** tests cover one source failing, both failing, rate limits, and partial success.
+
+### 36. [Opus] Blend design for v0.1
+- **Needs:** task 35.
+- **Do:** refresh `docs/specs/M5_BLEND.md` for v0.1: equal weights only, wind blended through its u and v components, daily values made from blended hours, spread (range and standard deviation), and model agreement that is never called a probability. Decide with the owner whether the CLI shows the blend by default or only on request.
+- **Done when:** the design is approved.
+
+### 37. Blend and spread
+- **Needs:** task 36.
+- **Do:** implement task 36 with the M5 spec's tests (the hand-worked blend, wind at 350° and 10° blending to 0°, missing hours renormalising, agreement versus probability, spread) and per-sample contributors in the provenance. Add the CLI blend view showing contributors and spread.
+- **Done when:** tests pass on the full matrix.
+
+### 38. Compare the blend fairly
+- **Needs:** task 37 and M0.3 done.
+- **Do:** use the M0.3 harness to compare the blend with each source on the Mexico sample, extending the sample with the second source if its terms allow. Report gains and losses honestly, with sample sizes. A small sample can't prove the blend is better, and the report must say so.
+- **Done when:** the report is merged and reproducible.
+
+### 39. [Opus] Final release review
+- **Needs:** tasks 31–38.
+- **Do:** review the whole release: licences and credits, privacy, the README, and known limits.
+- **Done when:** the findings are fixed or answered.
+
+### 40. Release preparation
+- **Needs:** task 39.
+- **Do:** version 0.1.0, changelog, a CLI usage README, the notice files with every source credit and dependency licence, CI-built packages for Windows, macOS and Linux, and a draft GitHub release. Nothing is published.
+- **Done when:** the draft release and packages exist and pass a last smoke check.
+
+### 41. Owner: approve and publish v0.1.0
+- **Do:** the agent summarises the release in plain language. On yes, the agent publishes the GitHub release. Publishing is the owner's decision only.
