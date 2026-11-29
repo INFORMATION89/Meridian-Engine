@@ -1,0 +1,22 @@
+# Recorded Open-Meteo fixtures (M1 task 26)
+
+Responses recorded once on **2026-11-29** from the free Open-Meteo APIs. Weather data by [Open-Meteo.com](https://open-meteo.com/), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the data is unchanged here. Place data in the geocoding files is based on [GeoNames](https://www.geonames.org) (licence to be confirmed by task 28 before place names ship). Coordinates in requests are rounded to 2 decimals. Raw files are in `recorded/`; `SHA256SUMS` lists their hashes; `generate_kotlin.py` turns them into the test source `RecordedFixtures.kt` (generated, never hand-edited).
+
+Common forecast parameters (the adapter's own): `timezone=auto&timeformat=unixtime&wind_speed_unit=ms` plus the variable lists in `docs/specs/M1_FORECAST.md` section 4.
+
+| File | Request (host `api.open-meteo.com/v1/forecast` unless noted) |
+|---|---|
+| `forecast_mexico_city` | 19.43, -99.13; current + hourly + daily; `forecast_days=10` |
+| `forecast_new_york` | 40.71, -74.01; same |
+| `forecast_sydney` | -33.87, 151.21; same (southern summer, Australia/Sydney) |
+| `forecast_tromso` | 69.65, 18.96; same. Zone returned: Europe/Oslo. **Polar night, not June** (see limits) |
+| `forecast_berlin_dst_past35` | 52.52, 13.41; hourly + daily; `past_days=35&forecast_days=1`, so it covers the 25-hour local day of 25 October 2026 (end of summer time). The adapter never sends `past_days`; it was added only to record the change |
+| `http_400_latitude` | latitude=999 (invalid), HTTP 400 |
+| `http_429_limit` | body of a real HTTP 429 ("Daily API request limit exceeded"); the shared recording IP hit the limit. The `Retry-After` header was not captured, so tests add it |
+| `geocoding_*` | `geocoding-api.open-meteo.com/v1/search?name=…&count=5&language=en&format=json` for "Mexico City" (one hit), "zzzzqqxx" (no `results` field), "Springfield" (five results) |
+
+## Limits
+
+- The forecast values are one moment's model output. They prove parsing and mapping, not accuracy.
+- Tromsø in June cannot be recorded in November (the forecast API reaches 92 days back only). The recorded Tromsø response is polar night (`is_day` all 0). The June case needs a recording in or after March 2027; derived-from-recording variants are marked in the tests.
+- None of the recorded forecast responses contained `null`. The null, wrong-unit and unknown-code cases are made in the tests by changing a recorded response, and the tests say so.
