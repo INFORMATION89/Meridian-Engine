@@ -16,7 +16,7 @@ class MeridianEngineTest {
     )
 
     @Test
-    fun factoryEngineReturnsAllThreeFeaturesFromTheFixture() = runBlocking {
+    fun factoryEngineReturnsAllThreeFeaturesFromTheFixture() = runBlocking<Unit> {
         MeridianFixtures.openMeteoEngine(FixtureClock(1_700_000_000_000), StorageOption.none()).use { engine ->
             val result = engine.fetch(request)
             for (feature in request.features) {
@@ -28,7 +28,7 @@ class MeridianEngineTest {
     }
 
     @Test
-    fun inMemoryStorageServesTheSecondFetchFromCache() = runBlocking {
+    fun inMemoryStorageServesTheSecondFetchFromCache() = runBlocking<Unit> {
         val clock = FixtureClock(1_700_000_000_000)
         MeridianFixtures.openMeteoEngine(clock, StorageOption.inMemory()).use { engine ->
             val first = engine.fetch(request)
