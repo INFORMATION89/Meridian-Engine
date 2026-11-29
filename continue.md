@@ -1,7 +1,7 @@
 # Meridian — what to do next
 
 **Updated:** 2026-11-29  
-**Milestone now:** M0.2 public API and storage contracts. After it: M0.3 verification foundation. M1 (first real weather provider) needs both approved.  
+**Milestone now:** M1 first forecast path (Open-Meteo). M0.2 and M0.3 are approved; the M1 spec is approved (task 24).  
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
@@ -29,7 +29,7 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 
 - **M0.2 is done.** The owner approved it on 2026-11-28 and PR #20 is merged into `main` as `e351be1`. `main` has the M0.1 platform proof, the M0.2 contract spike (`engine/.../contractspike/`, behind the `@ExperimentalWeatherContractSpike` marker), the O1 and O2 designs, the decision register ([PR #37](https://github.com/INFORMATION89/Meridian-Engine/pull/37)) and ADR-0004.
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
-- **Next is M0.3** (verification foundation; tasks 14-22 done). The M0.3 spec is on `main` as a draft: `docs/specs/M0_3_VERIFICATION_FOUNDATION.md`. No M1 work (providers, algorithms) before M0.3 is approved.
+- **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **Next is M1** from task 25; the approved spec is `docs/specs/M1_FORECAST.md`.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
 - Never verified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
 
@@ -69,7 +69,8 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - **Result:** a fresh-container rerun from the pinned inputs was byte-identical. Review fixed three differences (no metric changed): the fair-comparison table counted precipitation in the forecast totals; Limits now states that 1 of 7 runs has no persistence reference; new `fetch.py observations` retrieves the local NCEI files without rewriting committed files. Details: `docs/reports/m0_3_baseline/REPRODUCTION.md`.
 - **Not done:** a second, separately written metric computation from the raw observations (blocked by session permissions).
 
-23. **Owner:** approve M0.3 from a plain-language summary. Then M1's first provider can be planned.
+### 23. Owner: approve M0.3 — done 2026-11-29
+- **Result:** the owner said yes to M0.3 from the plain-language summary.
 
 ## First release: v0.1 (M1, plus parts of M2 and M5)
 
@@ -86,7 +87,10 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 
 ### M1: first forecast path (Open-Meteo)
 
-### 24. [Opus] Refresh and approve the M1 spec
+### 24. [Opus] Refresh and approve the M1 spec — done 2026-11-29
+- **Result:** `docs/specs/M1_FORECAST.md` approved, facts re-checked 2026-11-29. Short variable lists (9 current, 11 hourly, 8 daily; at most 3 call weights per request), `timezone=auto`, `wind_speed_unit=ms`, 2-decimal coordinates, one HTTP call per engine request, cache 15 min current / 60 min hourly and daily, in-memory budget 10/min, 100/h, 1,000/day by weight, bounded retries, contract additions (`DAILY_FORECAST`, nine quantities, six units, `PROBABILITY_WITHIN`, `WmoWeatherCode`), CLI commands, flags, text/JSON, exit codes and credit line.
+- **Owner answers:** default view now + 24 h + 10 days; coordinates and city names; metric with an imperial option; no saving in v0.1 (task 29 not needed).
+- **Place names:** the owner said yes to the Open-Meteo place lookup (GeoNames data, extra credit line; spec section 9). GeoNames' licence page could not be loaded; task 28 confirms it before shipping place names.
 - **Needs:** M0.3 approved (task 23).
 - **Do:** update `docs/specs/M1_FORECAST.md`: re-check Open-Meteo's forecast endpoint, variables, units, weather codes, errors and terms; map every field onto the M0.2 sample model; fix the request budget and cache rules; and define the CLI (commands, flags, text and JSON output, exit codes, where the credit appears). Bring the owner only product questions (for example what the CLI shows by default), in plain language.
 - **Done when:** the spec is marked approved and the owner has answered any product questions.
@@ -108,10 +112,10 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 
 ### 28. The CLI
 - **Needs:** tasks 24 and 27.
-- **Do:** add a `meridian-cli` JVM module: `meridian forecast` for a latitude and longitude, with current, hourly and daily views, text and JSON output, the source credit on every output, clear plain-language errors, and documented exit codes. Package it for Windows, macOS and Linux with the existing jpackage setup.
+- **Do:** add a `meridian-cli` JVM module following M1 spec section 8: `meridian forecast` for a latitude and longitude and a place name (spec section 9), with current, hourly and daily views, metric and imperial units, text and JSON output, the source credit on every output, clear plain-language errors, and documented exit codes. Package it for Windows, macOS and Linux with the existing jpackage setup.
 - **Done when:** CI builds and runs the packaged CLI on all three desktop systems against fixtures, and the output matches recorded examples.
 
-### 29. Real persistent cache for the CLI (only if task 24 says the CLI needs it)
+### 29. Real persistent cache for the CLI — not needed for v0.1 (owner, 2026-11-29)
 - **Needs:** task 24's decision.
 - **Do:** if the CLI should work offline between runs, build the optional SQLDelight store behind the internal storage interface, following the O2 atomicity rules and the decision register's retention defaults. The CLI turns it on explicitly.
 - **Done when:** atomicity, migration and retention tests pass, or task 24 records that v0.1 doesn't need it.
