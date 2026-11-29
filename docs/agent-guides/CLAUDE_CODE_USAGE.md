@@ -136,6 +136,7 @@ Source: [Manage costs effectively](https://code.claude.com/docs/en/costs), read 
 9. **Disconnect unused connectors and MCP servers** in the app (`/mcp`, claude.ai connector settings). Each connected server adds tool names and instructions to every session. Only the owner can do this.
 10. **Compaction hint**: when compacting, keep the branch, commit, task number, open CI run and failing test names; drop exploration output (`/compact Focus on branch, task state and failing tests`).
 11. **Check where usage went**: `/usage` shows the breakdown and recommendations; prompt-cache statistics show cache misses. A first message after a long idle break re-reads the whole context uncached, so finish or hand off before a break.
+12. **Before every push, compile common code off the JVM**: `./gradlew :engine:compileCommonMainKotlinMetadata` (desktop and Android jobs compile commonMain against the JVM and miss JVM-only APIs such as `toSortedMap()`; iOS/Native CI catches them late).
 
 ## 8. Official references
 

@@ -101,3 +101,7 @@ internal fun fixed(value: Double, decimals: Int): String {
 }
 
 internal fun percent(part: Int, whole: Int): String = if (whole == 0) "n/a" else fixed(100.0 * part / whole, 1) + "%"
+
+/** Common-stdlib replacement for the JVM-only toSortedMap(): same ascending key order, insertion-ordered result. */
+internal fun <K : Comparable<K>, V> Map<K, V>.sortedByKey(): Map<K, V> =
+    entries.sortedBy { it.key }.associate { it.key to it.value }

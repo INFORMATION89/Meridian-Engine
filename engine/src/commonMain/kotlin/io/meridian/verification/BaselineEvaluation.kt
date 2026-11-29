@@ -116,7 +116,7 @@ internal class BaselineEvaluator(private val parameters: BaselineParameters = Ba
         }
         val strata = mutableListOf<StratumRow>()
         val paired = mutableListOf<PairedRow>()
-        for ((group, groupCases) in scored.groupBy { groupOf(it.key.quantity, it.windowHours) }.toSortedMap()) {
+        for ((group, groupCases) in scored.groupBy { groupOf(it.key.quantity, it.windowHours) }.sortedByKey()) {
             for ((dimension, stratum, members) in strataOf(groupCases)) {
                 val clusters = clustersOf(members)
                 strata += row(group, dimension, stratum, forecast.methodId, clusters) { it.forecast }
@@ -136,7 +136,7 @@ internal class BaselineEvaluator(private val parameters: BaselineParameters = Ba
         )
         return BaselineResult(
             parameters,
-            selection.excluded.groupingBy { it.reason.name }.eachCount().toSortedMap(),
+            selection.excluded.groupingBy { it.reason.name }.eachCount().sortedByKey(),
             cases.size,
             countRows(cases),
             stationRows(cases),
@@ -154,14 +154,14 @@ internal class BaselineEvaluator(private val parameters: BaselineParameters = Ba
     private fun groupOf(case: VerificationCase) = groupOf(case.decision.quantity, case.decision.aggregatedForecastHours)
 
     private fun countRows(cases: List<VerificationCase>): List<CountRow> =
-        cases.groupBy { groupOf(it) }.toSortedMap().map { (group, members) ->
+        cases.groupBy { groupOf(it) }.sortedByKey().map { (group, members) ->
             val unmatched = members.filter { it.decision.status == MatchStatus.UNMATCHED }
-            CountRow(group, members.size, members.size - unmatched.size, unmatched.groupingBy { it.decision.unmatchedReason!!.name }.eachCount().toSortedMap())
+            CountRow(group, members.size, members.size - unmatched.size, unmatched.groupingBy { it.decision.unmatchedReason!!.name }.eachCount().sortedByKey())
         }
 
     private fun stationRows(cases: List<VerificationCase>): List<StationCoverageRow> =
         cases.groupBy { groupOf(it) to it.stationId }
-            .toSortedMap(compareBy<Pair<String, String>>({ it.first }, { it.second }))
+            .entries.sortedWith(compareBy({ it.key.first }, { it.key.second }))
             .map { (key, members) -> StationCoverageRow(key.first, key.second, members.size, members.count { it.decision.status == MatchStatus.MATCHED }) }
 
     private data class Stratum(val dimension: String, val label: String, val members: List<ScoredCase>)
@@ -171,7 +171,7 @@ internal class BaselineEvaluator(private val parameters: BaselineParameters = Ba
         val day = 24 * hour
         val out = mutableListOf(Stratum("all", "all", cases))
         fun split(dimension: String, label: (ScoredCase) -> String) {
-            cases.groupBy(label).toSortedMap().forEach { (name, members) -> out += Stratum(dimension, name, members) }
+            cases.groupBy(label).sortedByKey().forEach { (name, members) -> out += Stratum(dimension, name, members) }
         }
         split("lead time") {
             val bucket = (it.leadMillis / (parameters.leadBucketHours * hour)).toInt()
@@ -189,7 +189,7 @@ internal class BaselineEvaluator(private val parameters: BaselineParameters = Ba
     private fun pad(hours: Int) = hours.toString().padStart(2, '0')
 
     private fun clustersOf(members: List<ScoredCase>): List<Cluster> =
-        members.groupBy { it.key.issuedAtEpochMillis }.toSortedMap().values.map { run ->
+        members.groupBy { it.key.issuedAtEpochMillis }.sortedByKey().values.map { run ->
             var f = Agg()
             var r = Agg()
             for (case in run) {

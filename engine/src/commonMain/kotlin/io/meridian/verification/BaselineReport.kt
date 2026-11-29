@@ -152,7 +152,7 @@ internal object BaselineReport {
                 num("persistence_tolerance_minutes", p.persistenceToleranceMillis / 60_000L)
             })
             raw("inputs", j.list(c.inputs.map { i -> j.obj { str("path", i.path); str("role", i.role); str("sha256", i.sha256); bool("committed", i.committed) } }))
-            raw("toolchain", j.obj { c.toolchain.toSortedMap().forEach { (k, v) -> str(k, v) } })
+            raw("toolchain", j.obj { c.toolchain.sortedByKey().forEach { (k, v) -> str(k, v) } })
             num("forecast_runs", r.runsUsed)
             num("selected_cases", r.selectedCases)
         }
