@@ -30,6 +30,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** Maps one decoded Open-Meteo response section to a feature outcome (M1 spec sections 5 and 6). */
@@ -87,8 +88,12 @@ internal object OpenMeteoParser {
             windowMillis = HOUR_MILLIS
         }
 
+        // Open-Meteo stamps every daily value with the response's one UTC offset, even across a
+        // clock change, so the date is read with that offset and the day's bounds with the zone.
+        val offsetSeconds = (root["utc_offset_seconds"] as? Double)
+            ?.takeIf { it == kotlin.math.floor(it) && kotlin.math.abs(it) <= 18 * 3600 }?.toInt()
         val dayBounds: List<ValidTime.LocalDay>? =
-            if (feature == WeatherFeature.DAILY_FORECAST) times.map { dayOf(it, zone!!) } else null
+            if (feature == WeatherFeature.DAILY_FORECAST) times.map { dayOf(it, zone!!, offsetSeconds) } else null
 
         var problem = false
         val series = OpenMeteoSpecs.specsOf(feature).map { spec ->
@@ -145,12 +150,16 @@ internal object OpenMeteoParser {
         return Instant.fromEpochSeconds(seconds.toLong())
     }
 
-    /** A daily timestamp must be local midnight in [zone]; the day ends at the next local midnight. */
-    private fun dayOf(instant: Instant, zone: TimeZone): ValidTime.LocalDay {
-        val local = instant.toLocalDateTime(zone)
+    /** A daily timestamp must be local midnight (at the response offset if given, else in [zone]); the day ends at the next local midnight in [zone]. */
+    private fun dayOf(instant: Instant, zone: TimeZone, offsetSeconds: Int?): ValidTime.LocalDay {
+        val local = if (offsetSeconds == null) {
+            instant.toLocalDateTime(zone)
+        } else {
+            (instant + offsetSeconds.seconds).toLocalDateTime(TimeZone.UTC)
+        }
         val date: LocalDate = local.date
         val start = date.atStartOfDayIn(zone)
-        if (local.time != LocalTime(0, 0) || start != instant) throw DropFeature()
+        if (local.time != LocalTime(0, 0) || (offsetSeconds == null && start != instant)) throw DropFeature()
         val end = date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone)
         return ValidTime.LocalDay(
             CalendarDate(date.year, date.month.ordinal + 1, date.day),

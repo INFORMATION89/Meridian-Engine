@@ -20,3 +20,11 @@ Common forecast parameters (the adapter's own): `timezone=auto&timeformat=unixti
 - The forecast values are one moment's model output. They prove parsing and mapping, not accuracy.
 - Tromsø in June cannot be recorded in November (the forecast API reaches 92 days back only). The recorded Tromsø response is polar night (`is_day` all 0). The June case needs a recording in or after March 2027; derived-from-recording variants are marked in the tests.
 - None of the recorded forecast responses contained `null`. The null, wrong-unit and unknown-code cases are made in the tests by changing a recorded response, and the tests say so.
+
+## Finding: daily timestamps use one fixed UTC offset
+
+The Berlin recording (`past_days=35`) shows that Open-Meteo stamps every daily value
+with the response's single `utc_offset_seconds`. The first day (25 Oct 2026, before the
+clock change) is therefore 23:00Z, which is not local midnight in `Europe/Berlin`.
+The parser now reads the date with that offset and takes the day's bounds from the zone
+(so the day is 25 hours long). Without `utc_offset_seconds` it keeps the strict zone check.
