@@ -33,4 +33,4 @@
 ## Consequences
 - The real-data baseline report (task 21) is reproduced by downloading the ISD files with the documented step and checking them against the manifest. CI tests do not need the network.
 - If Meridian ever became commercial, Open-Meteo's free tier would no longer apply. The owner has decided Meridian stays free and open source.
-- Before M1 uses Open-Meteo for live forecasts, the same terms apply. The owner already set that goal (`continue.md`, "Product goal after M0.3").
+- Before M1 uses Open-Meteo for live forecasts, the same terms apply. The owner already set that goal (`continue.md`, "First release: v0.1").
