@@ -1,7 +1,7 @@
 # Meridian — what to do next
 
 **Updated:** 2026-11-29  
-**Milestone now:** M1 first forecast path (Open-Meteo). M0.2 and M0.3 are approved; M1 tasks 24-28 are done. Next is task 30.  
+**Milestone now:** M1 first forecast path (Open-Meteo). M0.2 and M0.3 are approved; M1 tasks 24-28 are done. Next is task 30, then task 30a (Solstice-ready scope).  
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
@@ -32,6 +32,12 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the `meridian` CLI, packaged and tested on Windows, macOS and Linux against fixtures only. **Next is task 30** (first live run); the spec is `docs/specs/M1_FORECAST.md`.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
 - Never verified: the CLI and the real `OpenMeteoGeocoder` against the live services (task 30), Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
+
+## Top goal (owner, 2026-11-29)
+
+A **working Meridian** is the owner's most important goal, because Solstice's progress is held up by it. Meridian stays an ongoing improvement project, but the **biggest milestone** is a Meridian with all the essential features of a weather app, used by a working Solstice. Put tasks that move toward that ahead of nice-to-have work. Meridian's code still never depends on Solstice (AGENTS.md, "Product independence").
+
+v0.1 as planned is a desktop CLI. It leaves out things a weather app needs: mobile packages for Android and iOS, saving on the device for offline use, official alerts (M3), and place search through the public API. Task 30a decides how to close that gap.
 
 ## Progress (Opus estimate, 2026-11-29)
 
@@ -132,6 +138,11 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - **Needs:** task 28.
 - **Do:** one documented manual run of the packaged CLI against the real Open-Meteo API on each desktop system, within the free limits. Include one place-name lookup per system, which also gives the geocoder its first live run. It is not part of CI.
 - **Done when:** the results are recorded in the PR, including anything that differs from the fixtures.
+
+### 30a. [Opus] Solstice-ready scope
+- **Needs:** task 30. Owner input: which phone systems Solstice runs on, and what its main screens show.
+- **Do:** list the essential weather-app features Meridian must provide for a working Solstice: forecasts, place search through the public API, mobile packages for Android and iOS, on-device saving for offline use, and alerts if needed. Compare them with tasks 31-41 and milestones M2-M5. Propose a "Solstice-ready" milestone and a reordered task list that puts those features before nice-to-have work. Explain it to the owner in plain language with a recommendation. Solstice stays a consumer only: prove each feature with a standalone sample, not with Solstice code.
+- **Done when:** the owner approves the milestone and this file and `PLAN.md` are updated.
 
 ### 31. [Opus] Review M1
 - **Needs:** tasks 25–30.
