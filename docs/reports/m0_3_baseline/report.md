@@ -124,6 +124,7 @@ These are descriptions of one 7-run sample. No row is a ranking, and none suppor
 ## Limits
 
 - 7 forecast runs, 3 stations, one 7-day window: intervals are wide and only indicative, and the sample cannot rank methods.
+- The forecast-versus-persistence rows use 6 of 7 forecast runs: a run with no persistence reference (the first run has no earlier day) is left out of the comparison.
 - Forecast hours of one run are strongly dependent; the bootstrap resamples whole runs for that reason, which also means few effective samples.
 - A passing computation here is not evidence of meteorological accuracy; it shows only that the verification path runs and is reproducible.
 - Observations are not redistributed: only aggregates are committed. Rebuild them with `fetch.py build`; their hashes are in the manifest.
