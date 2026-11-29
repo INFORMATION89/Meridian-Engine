@@ -112,6 +112,10 @@ object MeridianFixtures {
         }
 
         private fun available(feature: WeatherFeature): FeatureOutcome {
+            if (feature == WeatherFeature.DAILY_FORECAST) {
+                // The scenario fixtures carry no daily data; the real source does.
+                return FeatureOutcome.Unavailable(WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE))
+            }
             val now = clock.nowEpochMillis()
             return FeatureOutcome.Available(
                 if (feature == WeatherFeature.HOURLY_FORECAST) {
