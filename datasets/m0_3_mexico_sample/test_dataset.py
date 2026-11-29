@@ -1,7 +1,9 @@
 """Offline tests for the M0.3 sample dataset. No network access."""
 import csv
 import json
+import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import fetch
@@ -20,6 +22,24 @@ class DatasetIntegrityTest(unittest.TestCase):
         original = (ROOT / entry["path"]).read_bytes()
         self.assertEqual(entry["sha256"], fetch.sha256(original))
         self.assertNotEqual(entry["sha256"], fetch.sha256(original + b" "))
+
+    def test_observations_step_fetches_only_uncommitted_files_and_never_rewrites_the_manifest(self):
+        # Offline: `get` is replaced, and the step runs against a temporary dataset folder.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            entry = {"path": "local/observations/obs.csv", "role": "observation", "committed": False,
+                     "sha256": fetch.sha256(b"obs"), "request_url": "https://example.invalid/obs"}
+            manifest = json.dumps({"files": [entry]}).encode("utf-8")
+            (root / "manifest.json").write_bytes(manifest)
+            with mock.patch.multiple(fetch, ROOT=root, LOCAL=root / "local" / "observations",
+                                     MANIFEST=root / "manifest.json"), \
+                    mock.patch.object(fetch, "get", return_value=b"obs") as get, \
+                    mock.patch.object(fetch.time, "sleep"):
+                self.assertEqual([], fetch.fetch_observations())
+                get.assert_called_once_with("https://example.invalid/obs")
+                get.return_value = b"revised"
+                self.assertEqual(1, len(fetch.fetch_observations()))
+            self.assertEqual(manifest, (root / "manifest.json").read_bytes())
 
     def test_real_observations_are_never_committed(self):
         for entry in MANIFEST["files"]:

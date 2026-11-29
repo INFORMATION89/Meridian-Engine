@@ -9,7 +9,7 @@ It is test evidence, not a weather product. Nothing here is used by the Meridian
 | Part | Where | In Git? |
 |---|---|---|
 | Issued forecasts: ECMWF IFS HRES through the Open-Meteo Single Runs API. Seven 00Z runs (14 to 20 July 2025), three points, 72 hourly steps each, `temperature_2m` and `precipitation`. Saved exactly as the API returned them. | `forecasts/` | Yes (CC BY 4.0, credit below) |
-| Observations: NOAA NCEI Integrated Surface Database (Global Hourly), stations 766793 (Mexico City), 766133 (Guadalajara), 766913 (Veracruz), 14 to 23 July 2025. | `local/observations/` (created by `fetch.py build`) | **No.** No redistribution statement was found, so these are pinned by hash and retrieved on demand. |
+| Observations: NOAA NCEI Integrated Surface Database (Global Hourly), stations 766793 (Mexico City), 766133 (Guadalajara), 766913 (Veracruz), 14 to 23 July 2025. | `local/observations/` (created by `fetch.py observations`) | **No.** No redistribution statement was found, so these are pinned by hash and retrieved on demand. |
 | Synthetic observations for automated tests: a made-up station with a missing value and an implausible spike. | `synthetic_observations/` | Yes (contains no real data) |
 | Integrity manifest: versions, file hashes and sizes, request URLs, station ids, period, access date, licences, known limits. | `manifest.json` | Yes |
 
@@ -21,15 +21,17 @@ run time, the grid point the API actually used (its coordinates and elevation) a
 
 ```bash
 python3 datasets/m0_3_mexico_sample/fetch.py verify                       # offline: committed files match the manifest
-python3 datasets/m0_3_mexico_sample/fetch.py build                        # network: re-retrieve the sample and rewrite the manifest
+python3 datasets/m0_3_mexico_sample/fetch.py observations                 # network: fetch only the local NCEI files and check their pinned hashes
+python3 datasets/m0_3_mexico_sample/fetch.py build                        # network: re-retrieve the whole sample and rewrite the manifest
 python3 datasets/m0_3_mexico_sample/fetch.py verify --require-observations  # offline: also check the local NCEI files
 python3 -m unittest discover -s datasets/m0_3_mexico_sample               # the offline tests (run in CI)
 ```
 
-`build` is the only step that uses the network (hosts `single-runs-api.open-meteo.com` and
+`observations` and `build` are the only steps that use the network (hosts `single-runs-api.open-meteo.com` and
 `www.ncei.noaa.gov`). It is not a general downloader: it fetches this one sample. If NCEI revises its
-records, the observation hashes change and `verify --require-observations` reports it; compare row
-counts before accepting a new manifest.
+records, the observation hashes change and `observations` (or `verify --require-observations`) reports
+it; compare row counts before accepting a new manifest. To reproduce a report, use `observations`:
+`build` rewrites the manifest and the committed forecasts.
 
 ## Credit and terms
 

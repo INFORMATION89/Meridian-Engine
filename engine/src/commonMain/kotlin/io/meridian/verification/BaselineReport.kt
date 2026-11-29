@@ -109,9 +109,12 @@ internal object BaselineReport {
         appendLine("## Limits")
         appendLine()
         appendLine("- ${r.runsUsed} forecast runs, 3 stations, one 7-day window: intervals are wide and only indicative, and the sample cannot rank methods.")
+        if (r.runsWithoutReference > 0) {
+            appendLine("- ${r.runsWithoutReference} of ${r.runsUsed} forecast runs have no persistence reference (no observation from an earlier day before the issue time), so paired temperature rows use ${r.runsUsed - r.runsWithoutReference} runs.")
+        }
         appendLine("- Forecast hours of one run are strongly dependent; the bootstrap resamples whole runs for that reason, which also means few effective samples.")
         appendLine("- A passing computation here is not evidence of meteorological accuracy; it shows only that the verification path runs and is reproducible.")
-        appendLine("- Observations are not redistributed: only aggregates are committed. Rebuild them with `fetch.py build`; their hashes are in the manifest.")
+        appendLine("- Observations are not redistributed: only aggregates are committed. Retrieve them with `fetch.py observations`; their hashes are in the manifest.")
         appendLine()
         appendLine("## Not measured")
         appendLine()
