@@ -121,6 +121,22 @@ Before ending or switching tasks:
 - [ ] Is there a short handoff for the next session?
 - [ ] Should I `/compact` to continue the same task, or `/clear` before an unrelated one?
 
+## 7a. Repository rules that cut usage (added 2026-11-29)
+
+Source: [Manage costs effectively](https://code.claude.com/docs/en/costs), read 2026-11-29. Each rule follows from "every request re-sends the whole conversation".
+
+1. **One task, one session.** Start a fresh session per `continue.md` task. Use `/rename`, then `/clear`; `/resume` returns later.
+2. **Keep `continue.md` short.** Finished tasks move to `docs/history/`; agents read the history only for old evidence. Do not paste long "Result" paragraphs: one line plus a run or PR link.
+3. **Keep messages to other sessions and PR bodies short**: a link and about five lines (outcome, commit, open question). Details live in `continue.md` or the PR, not in chat. Every cross-session message starts a full-context turn in an idle session.
+4. **Do not poll CI.** Push once, then end the turn or wait on one background command. Never schedule repeated check-ins; a session-scoped schedule re-sends the full context each time it fires.
+5. **Read CI logs narrowly**: failed jobs only, and only the last lines or the failing step. Do not fetch whole-run logs.
+6. **Delegate noisy work** (long logs, large file searches, documentation fetches) to a subagent and keep only its summary; pick a small model for it.
+7. **Read only what the task needs**: the named sections of `PLAN.md` and the spec, not whole files. Use search to find the section first.
+8. **Effort**: lower it (`/effort`) for mechanical tasks. Thinking cannot be turned off on the current models, so effort is the only control.
+9. **Disconnect unused connectors and MCP servers** in the app (`/mcp`, claude.ai connector settings). Each connected server adds tool names and instructions to every session. Only the owner can do this.
+10. **Compaction hint**: when compacting, keep the branch, commit, task number, open CI run and failing test names; drop exploration output (`/compact Focus on branch, task state and failing tests`).
+11. **Check where usage went**: `/usage` shows the breakdown and recommendations; prompt-cache statistics show cache misses. A first message after a long idle break re-reads the whole context uncached, so finish or hand off before a break.
+
 ## 8. Official references
 
 - [Models, usage, and limits in Claude Code](https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code)
@@ -130,6 +146,7 @@ Before ending or switching tasks:
 - [Manage Claude Code sessions](https://code.claude.com/docs/en/sessions)
 - [Claude Code troubleshooting](https://code.claude.com/docs/en/troubleshooting)
 - [Claude Opus 5.5 model overview](https://platform.claude.com/docs/en/models/opus-5-5/overview)
+- [Manage costs effectively](https://code.claude.com/docs/en/costs)
 - [Claude Code cheatsheet](https://support.claude.com/en/articles/14553413-claude-code-cheatsheet)
 
 Provider limits, model details, and product commands can change. Re-check official references before relying on a model-specific or account-specific detail.
