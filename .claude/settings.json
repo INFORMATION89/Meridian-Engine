@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.gradle/**)",
+      "Read(./.kotlin/**)",
+      "Read(./**/node_modules/**)",
+      "Read(./**/build/classes/**)",
+      "Read(./**/build/kotlin/**)",
+      "Read(./**/build/bin/**)",
+      "Read(./**/build/tmp/**)",
+      "Read(./**/.build/**)",
+      "Read(./datasets/m0_3_mexico_sample/local/**)"
+    ]
+  }
+}

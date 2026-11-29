@@ -134,7 +134,7 @@ Review every new dependency for maintenance, supported targets, and licence comp
 
 ## AI-assisted development and optional chat adapters
 
-Contributor use of AI for engineering and occasional manual data analysis is governed by `AI_POLICY.md`. Read it before using a coding agent or sharing project data with an AI tool. Meridian has no AI runtime integration: the shipped engine must not call a model, require an AI provider or credentials, or incur token costs. An optional MCP adapter may be considered outside the weather core to expose approved read-only queries to an external chat client; it must not become a core dependency and requires its own specification and owner approval.
+Contributor use of AI for engineering and occasional manual data analysis is governed by `AI_POLICY.md`. Read it before using a coding agent or sharing project data with an AI tool. Claude Code sessions must follow the "Session and context hygiene" rules in `AI_COST_POLICY.md` section 6 (one task per session, no mid-session model switches, short always-loaded files, denied noisy paths); CI enforces the file-length limits. Meridian has no AI runtime integration: the shipped engine must not call a model, require an AI provider or credentials, or incur token costs. An optional MCP adapter may be considered outside the weather core to expose approved read-only queries to an external chat client; it must not become a core dependency and requires its own specification and owner approval.
 
 ## 12. Testing and verification
 

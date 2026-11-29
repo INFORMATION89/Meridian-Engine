@@ -6,6 +6,9 @@ Enforces two rules from AI_IMPLEMENTATION_PLAN.md section 13:
 1. No commit that changes non-documentation files may carry a CI-skip marker,
    because that code would never run through the platform matrix.
 2. The PR description must fill in the required template sections.
+3. Always-loaded agent files stay short (AI_COST_POLICY.md section 6,
+   "Session and context hygiene"): AGENTS.md at most 200 lines,
+   continue.md at most 250 lines.
 
 Usage: pr_hygiene.py <base-sha> <head-sha>
 The PR description is read from the PR_BODY environment variable (never
@@ -32,6 +35,24 @@ REQUIRED_SECTIONS = [
 
 # Older PRs used this heading before the template was simplified.
 SECTION_ALIASES = {"Model": ["Tool and tier"]}
+
+
+LINE_LIMITS = {"AGENTS.md": 200, "continue.md": 250}
+
+
+def check_line_limits() -> list[str]:
+    errors = []
+    for path, limit in LINE_LIMITS.items():
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as handle:
+            count = sum(1 for _ in handle)
+        if count > limit:
+            errors.append(
+                f"{path} has {count} lines; the limit is {limit}. Move detail "
+                "to a referenced document (finished tasks go to docs/history/)."
+            )
+    return errors
 
 
 def is_documentation(path: str) -> bool:
@@ -95,7 +116,11 @@ def main() -> int:
         print(__doc__)
         return 2
     base, head = sys.argv[1], sys.argv[2]
-    errors = check_skip_ci(base, head) + check_body(os.environ.get("PR_BODY", ""))
+    errors = (
+        check_skip_ci(base, head)
+        + check_body(os.environ.get("PR_BODY", ""))
+        + check_line_limits()
+    )
     for error in errors:
         print(f"::error::{error}")
     if errors:
