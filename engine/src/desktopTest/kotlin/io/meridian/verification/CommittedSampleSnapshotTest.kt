@@ -132,7 +132,7 @@ class CommittedSampleSnapshotTest {
 }
 
 /** A tiny JSON reader for the committed sample files (no new dependency): objects, arrays, strings, numbers, null. */
-private object Json {
+internal object Json {
     fun parse(text: String): Any? = Reader(text).run { skip(); val v = value(); skip(); check(i == s.length) { "Trailing JSON text" }; v }
 
     private class Reader(val s: String) {

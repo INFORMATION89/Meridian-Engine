@@ -1,0 +1,34 @@
+{
+  "dataset": "m0_3_mexico_sample",
+  "dataset_version": "0.1.0",
+  "embargo_basis": {
+    "longest_accumulation_hours": 6,
+    "matching_tolerance_minutes": 30,
+    "max_lead_hours": 72,
+    "required_embargo_hours": 78.5
+  },
+  "note": "Frozen when task 20 merged. The held-out period is not downloaded and opens only in FINAL_EVALUATION mode with this file's SHA-256 (recorded in continue.md).",
+  "periods": [
+    {
+      "downloaded": true,
+      "end_utc": "2025-07-21T00:00:00Z",
+      "kind": "DEVELOPMENT",
+      "name": "development",
+      "products": ["ecmwf_ifs"],
+      "start_utc": "2025-07-14T00:00:00Z",
+      "stations": ["766793-99999", "766133-99999", "766913-99999"]
+    },
+    {
+      "downloaded": false,
+      "end_utc": "2025-08-03T00:00:00Z",
+      "kind": "HELD_OUT",
+      "name": "held_out",
+      "products": ["ecmwf_ifs"],
+      "start_utc": "2025-07-27T00:00:00Z",
+      "stations": ["766793-99999", "766133-99999", "766913-99999"]
+    }
+  ],
+  "schema_version": 1,
+  "split_rule_version": "split-v1",
+  "time_basis": "UTC; periods are half-open [start, end) on the forecast issue time"
+}

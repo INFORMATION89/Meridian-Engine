@@ -47,7 +47,7 @@ STATIONS = [
 ]
 
 HEADERS = {"User-Agent": "meridian-engine-dataset-step/0.1"}
-ALLOWED_TOP_LEVEL = {"README.md", "manifest.json", "fetch.py", "test_dataset.py", "forecasts",
+ALLOWED_TOP_LEVEL = {"README.md", "splits.json", "manifest.json", "fetch.py", "test_dataset.py", "forecasts",
                      "synthetic_observations", "local", "__pycache__"}
 
 
