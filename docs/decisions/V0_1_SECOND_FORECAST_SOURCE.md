@@ -1,8 +1,8 @@
-# v0.1 second forecast source proposal
+# v0.1 forecast model selection
 
-**Status:** Proposed for owner review, 2026-12-02. Task 33 in [continue.md](../../continue.md).
+**Status:** Owner approved on 2026-12-02 in ChatGPT. Task 33 in [continue.md](../../continue.md).
 
-## Recommendation
+## Decision
 
 Use two explicitly selected global models through Open-Meteo for the first blend trial: NOAA GFS Global and ECMWF IFS HRES 9 km. Both cover Mexico and the planned 10-day window. They are produced by different forecasting centers and share one delivery service and some Open-Meteo processing. This gives Meridian two identifiable model inputs for evaluation and leaves Open-Meteo as a common outage and rate-limit dependency.
 
@@ -30,4 +30,4 @@ Keep the existing M1 forecast path available for the live smoke check and as a c
 
 ## Owner decision
 
-Approve two named models through Open-Meteo for the first v0.1 blend trial, or require a separate delivery provider before blending. The former keeps the trial free, direct from device, and within the existing integration. The latter provides the basis for outage fallback and requires a separate source decision. This review used official documentation and terms. Live data, field parity and skill in Mexico are pending verification.
+The owner approved NOAA GFS Global and ECMWF IFS HRES 9 km through Open-Meteo for the first v0.1 blend trial, accepting the shared provider dependency. The trial uses the free non-commercial API directly from the device. Live data, comparable fields, and forecast skill in Mexico still require verification before release.
