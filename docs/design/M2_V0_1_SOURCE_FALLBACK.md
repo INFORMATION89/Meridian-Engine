@@ -1,12 +1,12 @@
 # v0.1 source catalog and fallback
 
-**Status:** Proposed for review. Scope is task 35 in [continue.md](../../continue.md). [Task 34](https://github.com/INFORMATION89/Meridian-Engine/pull/61) is merged. Its full platform verification is still outstanding.
+**Status:** Source preference approved by the owner on 2026-12-02. The public contract is under review. Scope is task 35 in [continue.md](../../continue.md). [Task 34](https://github.com/INFORMATION89/Meridian-Engine/pull/61) is merged. Its full platform verification is still outstanding.
 
 The first catalog covers the approved [Open-Meteo model pair](../decisions/V0_1_SECOND_FORECAST_SOURCE.md). Reuse the [M0.2 batch API and lifecycle](../specs/M0_2_PUBLIC_API_STORAGE.md) and [M1 request and cache rules](../specs/M1_FORECAST.md). This proposal narrows the historical [M2 design](../specs/M2_PROVENANCE.md) to the first implementation.
 
 ## Catalog and request planning
 
-- Preserve the existing default of a single Best Match source. Add opt-in descriptors for NOAA GFS Global and ECMWF IFS HRES. Order the enabled descriptors by the caller's configuration, which determines preference for overlapping coverage. Reject duplicate entries and an empty enabled list at construction. The catalog contains only Meridian-owned adapters.
+- Preserve the existing default of a single Best Match source. Add opt-in descriptors for NOAA GFS Global and ECMWF IFS HRES. Each consuming app may choose its own order of enabled sources. Its order determines preference where coverage overlaps and applies only to that app's engine configuration. Reject duplicate entries and an empty enabled list at construction. The catalog contains only Meridian-owned adapters.
 - Make selection per feature. Consult the enabled sources in preference order and skip sources that do not cover the requested feature or place. Both named global products cover the three existing forecast features in the initial catalog. Keep this task to one result per feature, with blending handled later.
 - Reuse Open-Meteo's shared service budget across all enabled models. A real provider rate limit applies to the service. A second model on that service must not be used to get around it. A local budget denial may still allow a narrower pending request if the existing budget admits it. A separate provider, when approved, can have its own budget.
 - Preserve existing timeouts and cancellation. Each attempted source uses its existing per-source deadline. Check cancellation before attempting the next source. Keep the existing per-source request coalescing path so asking for several features does not multiply identical requests.
@@ -35,4 +35,4 @@ Cache each accepted feature record under the producing source, normalized locati
 - Cover fallback cache isolation, stale data and cancellation before starting a fallback.
 - Run the full offline platform matrix after implementation. Confirm task 34's evidence before marking its gate complete.
 
-The owner-visible choice is whether callers can set preference by ordering the enabled sources, as proposed here, or whether Meridian owns a fixed order. The experimental public configuration and diagnostics changes still require contract review.
+The owner approved app-defined source ordering on 2026-12-02. An app that supplies no custom order keeps the existing Best Match default. The experimental public configuration and diagnostics still require contract review.
