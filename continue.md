@@ -138,7 +138,7 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - **Needs:** task 28.
 - **Do:** one documented manual run of the packaged CLI against the real Open-Meteo API on each desktop system, within the free limits. Include one place-name lookup per system, which also gives the geocoder its first live run. It is not part of CI.
 - **Done when:** the results are recorded in the PR, including anything that differs from the fixtures.
-- **2026-12-02 attempt:** The Linux package from [CLI CI #4](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284) ran successfully with fixtures on Debian 13 x86_64. The live named-place run exited 4 at lookup in a host with no Open-Meteo DNS resolution. Live checks remain pending on all three desktop systems.
+- **2026-12-02 Linux result:** The Linux package from [CLI CI #4](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284) passed the live Mexico City lookup and forecast on Debian 13 x86_64 with the JVM configured to use the environment's HTTPS proxy. Windows and macOS live checks remain pending.
 
 ### 30a. [Opus] Solstice-ready scope
 - **Needs:** task 30. Owner input: which phone systems Solstice runs on, and what its main screens show.
