@@ -571,12 +571,11 @@ The remaining tasks, in order, are in `continue.md`. Sonnet does the coding; tas
 
 M0.2 did not implement, and M0.3 must not implement, live weather providers, production forecast algorithms, source blending, official-alert ingestion, local learning, radar, remote services, telemetry, or UI.
 
-### Next: M0.3 and after
+### Current delivery status
 
 1. M0.3 (reproducible forecast/observation verification) is done; the owner approved it on 2026-11-29.
-2. The M1 spec (`docs/specs/M1_FORECAST.md`, Open-Meteo) was approved on 2026-11-29; implementation started at `continue.md` task 25. Tasks 25-28 (adapter, fixtures, public engine factory, CLI) are done once PRs #54, #55 and the CLI PR are merged; the next task is 29/30 in `continue.md`.
-3. Implement the first forecast path only after its provider rights, credentials, API, source semantics, and acceptance criteria are approved.
-4. Add later capabilities through their own milestones and evidence gates.
+2. M1's approved Open-Meteo adapter, fixtures, experimental engine factory and desktop CLI are merged. [continue.md](continue.md) tracks the remaining live desktop checks, Solstice-ready scope review and source-selection work.
+3. Add later capabilities through their own milestones and evidence gates.
 
 ### Prohibited until the corresponding gate is approved
 

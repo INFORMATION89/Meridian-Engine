@@ -1,7 +1,7 @@
 # Meridian — what to do next
 
-**Updated:** 2026-11-29  
-**Milestone now:** M1 first forecast path (Open-Meteo). M0.2 and M0.3 are approved; M1 tasks 24-28 are done. Next is task 30, then task 30a (Solstice-ready scope).  
+**Updated:** 2026-12-02  
+**Milestone now:** M1 live verification, with M2 source selection in design review. M1 tasks 24–28 are merged. Task 30 needs the Windows and macOS live runs. Task 35 needs the platform run for task 34 and contract review.  
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
@@ -29,9 +29,10 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 
 - **M0.2 is done.** The owner approved it on 2026-11-28 and PR #20 is merged into `main` as `e351be1`. `main` has the M0.1 platform proof, the M0.2 contract spike (`engine/.../contractspike/`, behind the `@ExperimentalWeatherContractSpike` marker), the O1 and O2 designs, the decision register ([PR #37](https://github.com/INFORMATION89/Meridian-Engine/pull/37)) and ADR-0004.
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
-- **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the `meridian` CLI, packaged and tested on Windows, macOS and Linux against fixtures only. **Next is task 30** (first live run); the spec is `docs/specs/M1_FORECAST.md`.
+- **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- Never verified: the CLI and the real `OpenMeteoGeocoder` against the live services (task 30), Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, mobile release-package notices.
+- **Next work:** finish task 30, then review the Solstice-ready scope (30a). In parallel, run the task 34 platform workflow on `main` and review the task 35 public contract.
+- Still unverified: Windows and macOS live CLI runs, Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
 
 ## Top goal (owner, 2026-11-29)
 
@@ -39,9 +40,9 @@ A **working Meridian** is the owner's most important goal, because Solstice's pr
 
 v0.1 as planned is a desktop CLI. It leaves out things a weather app needs: mobile packages for Android and iOS, saving on the device for offline use, official alerts (M3), and place search through the public API. Task 30a decides how to close that gap.
 
-## Progress (Opus estimate, 2026-11-29)
+## Historical progress estimates (Opus, 2026-11-29)
 
-Rough guides, not measurements.
+These estimates predate the Linux live run and named-model work.
 - Open-Meteo CLI working: ~80% (left: tasks 30-32).
 - v0.1 release: ~35% (left: tasks 30-41).
 - All of Meridian (M0-M10): ~15%.
@@ -134,13 +135,15 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - **Do:** if the CLI should work offline between runs, build the optional SQLDelight store behind the internal storage interface, following the O2 atomicity rules and the decision register's retention defaults. The CLI turns it on explicitly.
 - **Done when:** atomicity, migration and retention tests pass, or task 24 records that v0.1 doesn't need it.
 
-### 30. Live smoke check
+### 30. Live smoke check — Linux passed
+- **Evidence:** On Debian 13 x86_64, the packaged CLI ran `meridian forecast "Mexico City"` with the JVM using the host HTTPS proxy after an earlier lookup failed in the restricted environment. Exit 0, with live current, hourly and daily data, `America/Mexico_City`, and both provider credits. [Evidence and commands in draft PR #59](https://github.com/INFORMATION89/Meridian-Engine/pull/59). Documentation check [passed](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46976715913).
+- **Pending:** Run the same check on Windows and macOS. The [CI packages](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284#artifacts) are scheduled to expire December 6, 2026.
 - **Needs:** task 28.
 - **Do:** one documented manual run of the packaged CLI against the real Open-Meteo API on each desktop system, within the free limits. Include one place-name lookup per system, which also gives the geocoder its first live run. It is not part of CI.
 - **Done when:** the results are recorded in the PR, including anything that differs from the fixtures.
 
 ### 30a. [Opus] Solstice-ready scope
-- **Needs:** task 30. Owner input: which phone systems Solstice runs on, and what its main screens show.
+- **Needs:** task 30. Proposed starting scope: Android first, with current, hourly and daily forecasts, public place search, and opt-in offline access to the last forecast. Owner decisions still needed on first-release alerts and iOS packaging.
 - **Do:** list the essential weather-app features Meridian must provide for a working Solstice: forecasts, place search through the public API, mobile packages for Android and iOS, on-device saving for offline use, and alerts if needed. Compare them with tasks 31-41 and milestones M2-M5. Propose a "Solstice-ready" milestone and a reordered task list that puts those features before nice-to-have work. Explain it to the owner in plain language with a recommendation. Solstice stays a consumer only: prove each feature with a standalone sample, not with Solstice code.
 - **Done when:** the owner approves the milestone and this file and `PLAN.md` are updated.
 
@@ -161,12 +164,15 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - **Done when:** the owner has chosen, and an admission record like `docs/decisions/M0_3_DATASET_ADMISSION.md` is merged.
 
 ### 34. Second source adapter
-- **Implementation under review:** internal named-model requests and recorded Mexico City responses for both models. Full matrix verification is required.
+- **Merged:** [PR #61](https://github.com/INFORMATION89/Meridian-Engine/pull/61) added internal GFS and IFS requests. Both returned 10-day Mexico City forecasts, all 39 focused JVM tests passed, and the CLI fixture check passed. IFS daily UV stayed missing where the provider returned no values.
+- **Pending:** No platform run was found for the PR head or the merge commit. Run [MER-0.1 platform proof](https://github.com/INFORMATION89/Meridian-Engine/actions/workflows/m0-1-platform-proof.yml) on `main` and record the run before marking task 34 done.
 - **Needs:** task 33.
 - **Do:** the same as tasks 25 and 26 for the second source, including its fixtures, credit and limits. If it needs an API key, the user supplies it through configuration and it is never stored in the repository.
 - **Done when:** its tests pass on the full matrix.
 
 ### 35. Source catalog and fallback (M2 slice)
+- **Owner approved 2026-12-02:** each consuming app can order the Meridian sources it enables. Best Match is the default if no custom order is supplied.
+- **Review:** [PR #62](https://github.com/INFORMATION89/Meridian-Engine/pull/62) proposes per-feature fallback with typed reasons, model provenance, source-specific cache keys, and one shared Open-Meteo budget. Its [documentation check](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46976495040) passed. Public contract review and task 34 platform verification are pending.
 - **Needs:** task 34.
 - **Do:** let the engine hold several sources: enable or disable each one in the configuration, per-source limits, request planning, and fallback when one fails, with the reasons exposed (spec `docs/specs/M2_PROVENANCE.md`). Each value keeps its own source in its provenance.
 - **Done when:** tests cover one source failing, both failing, rate limits, and partial success.
@@ -182,6 +188,7 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - **Done when:** tests pass on the full matrix.
 
 ### 38. Compare the blend fairly
+- **Archive gap:** the existing Mexico baseline uses 2025 observations. Open-Meteo Single Runs lists GFS coverage from April 2026. As recorded in the [model decision](docs/decisions/V0_1_SECOND_FORECAST_SOURCE.md), review a bounded 2025 NOAA GFS archive extract or propose a new matched evaluation window.
 - **Needs:** task 37 and M0.3 done.
 - **Do:** use the M0.3 harness to compare the blend with each source on the Mexico sample, extending the sample with the second source if its terms allow. Report gains and losses honestly, with sample sizes. A small sample can't prove the blend is better, and the report must say so.
 - **Done when:** the report is merged and reproducible.

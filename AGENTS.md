@@ -30,21 +30,13 @@ Meridian is an independent library. Solstice is only its first reference consume
 
 The owner has approved the production technology baseline: Kotlin Multiplatform shared core, Ktor networking, optional SQLDelight/SQLite behind a storage contract, JVM-first desktop for Windows/macOS/Linux, and a Swift-friendly iOS framework facade. Rust/UniFFI and native desktop ABIs are deferred. See `PLAN.md` section 5 and `docs/decisions/ADR-0003-approved-production-technology-baseline.md`.
 
-The active milestone is **M0.2: public API and storage contracts**. Define and verify consumer-neutral API semantics, lifecycle, cancellation, typed errors, storage boundaries, cache/history categories, offline/partial-result behaviour, and versioning. Use the approved baseline but do not treat the technology decision as approval of a final public API, schema, provider list, or weather algorithm.
+Read `continue.md` for the current assignment, approved decisions, and pending verification. Its task list covers M1 live verification and the M2 source-selection work. Use the approved specification and decision for each task.
 
-M0.1 platform proof is complete for its CI-only acceptance. Keep Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and final mobile release-package notice inclusion explicitly unverified. Mobile notice inclusion and verification remain required before public distribution. M0.2 must prove contracts with a standalone consumer that does not depend on Solstice.
+The M0.1 platform proof is complete for its CI-only acceptance. Keep Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and final mobile release-package notice inclusion explicitly unverified. Mobile notice inclusion and verification remain required before public distribution.
 
 ## Scope discipline
 
-During M0.2, focus on contracts and their minimal executable proofs. Do not implement:
-
-- live weather-provider adapters or production provider integrations;
-- production forecast algorithms, source blending, adaptive weights, or local learning;
-- official-alert ingestion, radar, or nowcasting features;
-- app UI, user settings, notification policy, or Solstice feature integration;
-- a complete production workspace or every planned module.
-
-You may implement minimal domain types, interfaces, fake implementations, deterministic contract tests, and a standalone sample consumer where required to prove the M0.2 contracts. Keep persistence optional and prove a non-persistent mode. Do not silently expand M0.2 into M1 weather-provider implementation. Make routine technical choices independently within the approved scope and document them. If a task crosses a product, privacy, legal, licensing, paid-cost, public-contract, or strategic architecture boundary, stop and request owner review through the pull request.
+Keep changes within the assigned milestone and its approvals. Preserve optional persistence and use consumer-independent tests and samples. Make routine technical choices independently and document them. If a task crosses a product, privacy, legal, licensing, paid-cost, public-contract, or strategic architecture boundary, stop and request owner review through the pull request.
 
 ## Platform validation
 
