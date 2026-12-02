@@ -154,12 +154,14 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 
 ### Second source and blending (parts of M2 and M5)
 
-### 33. [Opus] Choose the second free source
+### 33. [Opus] Choose the second free source — done 2026-12-02 (PR #60)
+- **Decision:** NOAA GFS Global and ECMWF IFS HRES through one Open-Meteo service are approved for the first blend trial. See [the decision record](docs/decisions/V0_1_SECOND_FORECAST_SOURCE.md).
 - **Needs:** can start any time after task 24.
 - **Do:** compare free candidates such as AccuWeather's free tier, MET Norway (Yr), and a second model from Open-Meteo. Check terms (free and non-commercial use, caching, redistribution, keys, rate limits), Mexico coverage, and **independence**: a source fed by the same model as the first adds little to a blend. Explain the options to the owner in plain language with pros, cons and a recommendation.
 - **Done when:** the owner has chosen, and an admission record like `docs/decisions/M0_3_DATASET_ADMISSION.md` is merged.
 
 ### 34. Second source adapter
+- **Implementation under review:** internal named-model requests and recorded Mexico City responses for both models. Full matrix verification is required.
 - **Needs:** task 33.
 - **Do:** the same as tasks 25 and 26 for the second source, including its fixtures, credit and limits. If it needs an API key, the user supplies it through configuration and it is never stored in the repository.
 - **Done when:** its tests pass on the full matrix.

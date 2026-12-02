@@ -1,5 +1,6 @@
 package io.meridian.openmeteo
 
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -25,7 +26,7 @@ class MiniJsonAndBudgetTest {
     }
 
     @Test
-    fun budgetRefusesAboveItsWindowsAndRecovers() {
+    fun budgetRefusesAboveItsWindowsAndRecovers() = runBlocking {
         val budget = OpenMeteoBudget(perMinute = 2.0, perHour = 3.0, perDay = 1000.0)
         assertTrue(budget.tryAcquire(0, 1.0))
         assertTrue(budget.tryAcquire(1_000, 1.0))

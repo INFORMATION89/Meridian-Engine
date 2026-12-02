@@ -8,6 +8,8 @@ root = pathlib.Path(__file__).parent
 out = pathlib.Path("engine/src/commonTest/kotlin/io/meridian/openmeteo/RecordedFixtures.kt")
 names = {
     "forecast_mexico_city": "MEXICO_CITY",
+    "forecast_mexico_city_gfs_global": "MEXICO_CITY_GFS_GLOBAL",
+    "forecast_mexico_city_ifs_hres": "MEXICO_CITY_IFS_HRES",
     "forecast_new_york": "NEW_YORK",
     "forecast_sydney": "SYDNEY",
     "forecast_tromso": "TROMSO",
@@ -23,7 +25,7 @@ lines = [
     "// Do not edit by hand. Provenance: docs/fixtures/open-meteo/README.md.",
     "package io.meridian.openmeteo",
     "",
-    "/** Responses recorded from the live Open-Meteo APIs on 2026-11-29 (CC BY 4.0). */",
+    "/** Responses recorded from the live Open-Meteo APIs (CC BY 4.0). See the fixture README for dates. */",
     "internal object RecordedFixtures {",
 ]
 for file, const in names.items():

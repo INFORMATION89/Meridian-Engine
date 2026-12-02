@@ -1,7 +1,10 @@
 package io.meridian.openmeteo
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
 /**
- * Per-engine request budget by weight (M1 spec section 7). Counts in memory only, over
+ * Shared Open-Meteo request budget by weight (M1 spec section 7). Counts in memory only, over
  * sliding windows of one minute, one hour and one day. Never settable above the free limits.
  */
 internal class OpenMeteoBudget(
@@ -17,16 +20,17 @@ internal class OpenMeteoBudget(
 
     private class Spent(val atMillis: Long, val weight: Double)
 
+    private val mutex = Mutex()
     private val spent = ArrayDeque<Spent>()
 
     /** Records [weight] and returns true if every window stays within its limit; otherwise records nothing. */
-    fun tryAcquire(nowMillis: Long, weight: Double): Boolean {
+    suspend fun tryAcquire(nowMillis: Long, weight: Double): Boolean = mutex.withLock {
         while (spent.isNotEmpty() && nowMillis - spent.first().atMillis >= DAY_MILLIS) spent.removeFirst()
-        if (sum(nowMillis, DAY_MILLIS) + weight > perDay) return false
-        if (sum(nowMillis, HOUR_MILLIS) + weight > perHour) return false
-        if (sum(nowMillis, MINUTE_MILLIS) + weight > perMinute) return false
+        if (sum(nowMillis, DAY_MILLIS) + weight > perDay) return@withLock false
+        if (sum(nowMillis, HOUR_MILLIS) + weight > perHour) return@withLock false
+        if (sum(nowMillis, MINUTE_MILLIS) + weight > perMinute) return@withLock false
         spent.addLast(Spent(nowMillis, weight))
-        return true
+        true
     }
 
     private fun sum(nowMillis: Long, windowMillis: Long): Double =

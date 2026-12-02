@@ -40,6 +40,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.readByteArray
 import kotlin.math.max
 
+/** A single Open-Meteo forecast product per request. Best Match uses the provider default. */
+internal enum class OpenMeteoModel(val productId: String, val maxForecastDays: Int) {
+    BEST_MATCH("best_match", 16),
+    GFS_GLOBAL("ncep_gfs_global", 16),
+    IFS_HRES("ecmwf_ifs", 15),
+}
+
 /** Settings for [OpenMeteoSource]. Budget limits above the free limits are refused. */
 internal class OpenMeteoConfig(
     val baseUrl: String = "https://api.open-meteo.com/v1/forecast",
@@ -49,9 +56,12 @@ internal class OpenMeteoConfig(
     val budgetPerDay: Double = 1_000.0,
     /** Waits between retries. Tests replace it so they never sleep. */
     val pause: suspend (Long) -> Unit = { delay(it) },
+    val model: OpenMeteoModel = OpenMeteoModel.BEST_MATCH,
 ) {
     init {
-        require(forecastDays in 1..16) { "forecast_days must be 1 to 16." }
+        require(forecastDays in 1..model.maxForecastDays) {
+            "forecast_days must be 1 to ${model.maxForecastDays} for ${model.productId}."
+        }
     }
 }
 
@@ -65,6 +75,8 @@ internal class OpenMeteoSource(
     private val clock: WeatherClock,
     private val config: OpenMeteoConfig = OpenMeteoConfig(),
     private val ownsClient: Boolean = true,
+    /** Supply the same budget to sources that fetch different models from this service. */
+    private val budget: OpenMeteoBudget = OpenMeteoBudget(config.budgetPerMinute, config.budgetPerHour, config.budgetPerDay),
 ) : WeatherSource {
 
     private sealed interface CallResult {
@@ -80,8 +92,6 @@ internal class OpenMeteoSource(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutex = Mutex()
     private val inFlight = HashMap<WeatherRequest, InFlight>()
-    private val budget = OpenMeteoBudget(config.budgetPerMinute, config.budgetPerHour, config.budgetPerDay)
-    private val budgetMutex = Mutex()
 
     override suspend fun fetchFeature(request: WeatherRequest, feature: WeatherFeature): FeatureOutcome {
         val flight = mutex.withLock {
@@ -107,7 +117,7 @@ internal class OpenMeteoSource(
         }
         try {
             return when (val result = flight.result.await()) {
-                is CallResult.Parsed -> OpenMeteoParser.parse(result.root, feature, result.fetchedAt)
+                is CallResult.Parsed -> OpenMeteoParser.parse(result.root, feature, result.fetchedAt, config.model)
                 is CallResult.Problem -> problemOutcome(result.code)
             }
         } finally {
@@ -153,7 +163,7 @@ internal class OpenMeteoSource(
         var transportRetries = 0
         var redirects = 0
         while (true) {
-            if (!budgetMutex.withLock { budget.tryAcquire(clock.nowEpochMillis(), weight) }) {
+            if (!budget.tryAcquire(clock.nowEpochMillis(), weight)) {
                 return CallResult.Problem(WeatherProblemCode.RATE_LIMITED)
             }
             val response: HttpResponse
@@ -235,6 +245,7 @@ internal class OpenMeteoSource(
             .append("&longitude=").append(fixed(location.longitude, 2))
             .append("&timezone=auto&timeformat=unixtime&wind_speed_unit=ms")
         if (hasForecast(request)) query.append("&forecast_days=").append(config.forecastDays)
+        if (config.model != OpenMeteoModel.BEST_MATCH) query.append("&models=").append(config.model.productId)
         for (feature in WeatherFeature.entries) {
             if (feature in request.features) {
                 query.append('&').append(OpenMeteoSpecs.sectionOf(feature)).append('=')
@@ -248,12 +259,17 @@ internal class OpenMeteoSource(
     private fun sameHostTarget(current: String, location: String?): String? {
         if (location.isNullOrBlank()) return null
         val from = Url(current)
+        val explicitModel = config.model != OpenMeteoModel.BEST_MATCH
         val to = try {
-            URLBuilder(current).takeFrom(location).build()
+            val target = URLBuilder(current)
+            // Do not let the original query mask a missing model in the redirect location.
+            if (explicitModel) target.parameters.clear()
+            target.takeFrom(location).build()
         } catch (e: Exception) {
             return null
         }
         if (to.host != from.host || (from.protocol.name == "https" && to.protocol.name != "https")) return null
+        if (explicitModel && to.parameters.getAll("models") != listOf(config.model.productId)) return null
         return to.toString()
     }
 
