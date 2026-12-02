@@ -17,7 +17,7 @@
 
 - One source, Open-Meteo, with no blending. Blending starts at task 36.
 - The engine returns current, hourly and daily data in the M0.2 sample model with full provenance. The CLI only formats what it gets back.
-- Not in scope: alerts, observations, radar, learning, persistent storage, explicit model choice (`models` stays unset, which means best match), and past days.
+- Not in scope: alerts, observations, radar, learning, persistent storage, public model choice, and past days. The M1 engine and CLI use Best Match. Task 34 adds internal access to named models.
 
 ## 3. Source terms (checked 2026-11-29)
 
@@ -40,7 +40,8 @@
 | `forecast_days` | 10 (configurable 1–16) | Owner default |
 | `wind_speed_unit` | `ms` | The API default is km/h. Meridian works in m/s |
 | `temperature_unit`, `precipitation_unit` | not sent (`celsius`, `mm`) | |
-| `models`, `cell_selection`, `past_days` | not sent | Best match, land cell, no past days |
+| `models` | unset for Best Match, or exactly one of `ncep_gfs_global` and `ecmwf_ifs` for the internal task 34 adapter | Keeps model outputs separate. The IFS horizon is capped at 15 days. |
+| `cell_selection`, `past_days` | not sent | Land cell, no past days |
 
 Variable lists are kept short so a full request (all three features, 10 days) costs at most 3 calls:
 
@@ -51,6 +52,8 @@ Variable lists are kept short so a full request (all three features, 10 days) co
 Sunrise and sunset are deferred, because the M0.2 model has no clean way to represent an event time. Adding them later doesn't break anything.
 
 The weight is computed from the request before it is sent, using the formula in section 3, and it is recorded in provenance.
+
+Named-model requests use the same field list, conversion and attribution as Best Match. Keep one model per HTTP request and pass the same Open-Meteo budget to any model adapters used together. Identify supplied deterministic fields by provider and requested model. The response does not report run initialization or native time step for each sample. Keep those fields unknown because Open-Meteo interpolates later leads. Keep returned precipitation probability as a provider-supplied field without a deterministic model identity. The recorded IFS response's daily UV is missing and stays missing. See the [approved model decision](../decisions/V0_1_SECOND_FORECAST_SOURCE.md) and [fixtures](../fixtures/open-meteo/README.md).
 
 ## 5. Response handling
 

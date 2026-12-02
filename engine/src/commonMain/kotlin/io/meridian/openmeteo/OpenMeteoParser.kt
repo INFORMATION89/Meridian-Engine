@@ -13,6 +13,7 @@ import io.meridian.contractspike.MissingReason
 import io.meridian.contractspike.NativeResolution
 import io.meridian.contractspike.Provenance
 import io.meridian.contractspike.QualityState
+import io.meridian.contractspike.Quantity
 import io.meridian.contractspike.Retrieval
 import io.meridian.contractspike.Sample
 import io.meridian.contractspike.SampleValue
@@ -43,9 +44,14 @@ internal object OpenMeteoParser {
 
     private class DropFeature : Exception()
 
-    fun parse(root: Map<*, *>, feature: WeatherFeature, fetchedAtMillis: Long): FeatureOutcome =
+    fun parse(
+        root: Map<*, *>,
+        feature: WeatherFeature,
+        fetchedAtMillis: Long,
+        model: OpenMeteoModel = OpenMeteoModel.BEST_MATCH,
+    ): FeatureOutcome =
         try {
-            parseOrDrop(root, feature, fetchedAtMillis)
+            parseOrDrop(root, feature, fetchedAtMillis, model)
         } catch (drop: DropFeature) {
             FeatureOutcome.Failed(invalid)
         } catch (bad: IllegalArgumentException) {
@@ -53,7 +59,9 @@ internal object OpenMeteoParser {
             FeatureOutcome.Failed(invalid)
         }
 
-    private fun parseOrDrop(root: Map<*, *>, feature: WeatherFeature, fetchedAt: Long): FeatureOutcome {
+    private fun parseOrDrop(
+        root: Map<*, *>, feature: WeatherFeature, fetchedAt: Long, model: OpenMeteoModel,
+    ): FeatureOutcome {
         val section = root[OpenMeteoSpecs.sectionOf(feature)] as? Map<*, *> ?: throw DropFeature()
         val units = root[OpenMeteoSpecs.sectionOf(feature) + "_units"] as? Map<*, *>
         val zoneName = (root["timezone"] as? String)?.let { if (it == "GMT") "UTC" else it }
@@ -62,14 +70,19 @@ internal object OpenMeteoParser {
         if (feature == WeatherFeature.DAILY_FORECAST && (zone == null || zoneId == null)) throw DropFeature()
 
         val expiry = if (feature == WeatherFeature.CURRENT_CONDITIONS) CURRENT_EXPIRY_MILLIS else FORECAST_EXPIRY_MILLIS
-        val provenance = Provenance(
+        val isBestMatch = model == OpenMeteoModel.BEST_MATCH
+        val retrieval = Retrieval(fetchedAt, fetchedAt + expiry, DataFreshness.FRESH)
+        fun provenance(productId: String?) = Provenance(
             DataNature.FORECAST,
-            SourceIdentity("open-meteo", "best_match", null, null),
+            SourceIdentity("open-meteo", productId, null, null),
             null,
-            Retrieval(fetchedAt, fetchedAt + expiry, DataFreshness.FRESH),
-            NativeResolution(HOUR_MILLIS, null),
+            retrieval,
+            if (isBestMatch) NativeResolution(HOUR_MILLIS, null) else null,
             Derivation.Native,
         )
+        val modelProvenance = provenance(model.productId)
+        // The probability can come from an ensemble, and the response does not name it.
+        val probabilityProvenance = if (isBestMatch) modelProvenance else provenance(null)
 
         val times: List<Instant>
         val windowMillis: Long
@@ -97,6 +110,11 @@ internal object OpenMeteoParser {
 
         var problem = false
         val series = OpenMeteoSpecs.specsOf(feature).map { spec ->
+            val sampleProvenance = if (spec.quantity == Quantity.PRECIPITATION_PROBABILITY) {
+                probabilityProvenance
+            } else {
+                modelProvenance
+            }
             val raw: List<Any?> = if (feature == WeatherFeature.CURRENT_CONDITIONS) {
                 if (!section.containsKey(spec.key)) throw DropFeature()
                 listOf(section[spec.key])
@@ -105,7 +123,10 @@ internal object OpenMeteoParser {
                 if (list.size != times.size) throw DropFeature()
                 list
             }
-            val unitOk = (units?.get(spec.key) as? String) in spec.units
+            val unit = units?.get(spec.key) as? String
+            // Open-Meteo uses "undefined" as the unit when a named model omits a field.
+            val unavailable = !isBestMatch && unit == "undefined" && raw.all { it == null }
+            val unitOk = unavailable || unit in spec.units
             val samples = raw.mapIndexed { i, value ->
                 val validTime = when (spec.timeKind) {
                     TimeKind.INSTANT -> ValidTime.At(times[i].toEpochMilliseconds())
@@ -128,7 +149,7 @@ internal object OpenMeteoParser {
                     }
                 }
                 if (sampleValue is SampleValue.Missing && sampleValue.reason == MissingReason.INVALID_AT_SOURCE) problem = true
-                Sample(validTime, sampleValue, quality, provenance)
+                Sample(validTime, sampleValue, quality, sampleProvenance)
             }
             Series(spec.quantity, spec.unit, spec.statistic, spec.vertical, spec.method, samples)
         }

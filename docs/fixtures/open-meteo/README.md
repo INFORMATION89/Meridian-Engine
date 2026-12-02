@@ -7,6 +7,8 @@ Common forecast parameters (the adapter's own): `timezone=auto&timeformat=unixti
 | File | Request (host `api.open-meteo.com/v1/forecast` unless noted) |
 |---|---|
 | `forecast_mexico_city` | 19.43, -99.13; current + hourly + daily; `forecast_days=10` |
+| `forecast_mexico_city_gfs_global` | Same request with `models=ncep_gfs_global` (NOAA GFS Global), recorded 2026-12-02 at 17:24 UTC, HTTP 200 |
+| `forecast_mexico_city_ifs_hres` | Same request with `models=ecmwf_ifs` (ECMWF IFS HRES 9 km), recorded 2026-12-02 at 17:24 UTC, HTTP 200 |
 | `forecast_new_york` | 40.71, -74.01; same |
 | `forecast_sydney` | -33.87, 151.21; same (southern summer, Australia/Sydney) |
 | `forecast_tromso` | 69.65, 18.96; same. Zone returned: Europe/Oslo. **Polar night, not June** (see limits) |
@@ -19,7 +21,7 @@ Common forecast parameters (the adapter's own): `timezone=auto&timeformat=unixti
 
 - The forecast values are one moment's model output. They prove parsing and mapping, not accuracy.
 - Tromsø in June cannot be recorded in November (the forecast API reaches 92 days back only). The recorded Tromsø response is polar night (`is_day` all 0). The June case needs a recording in or after March 2027; derived-from-recording variants are marked in the tests.
-- None of the recorded forecast responses contained `null`. The null, wrong-unit and unknown-code cases are made in the tests by changing a recorded response, and the tests say so.
+- The original M1 forecast responses contain no `null` values. The IFS recording returns `null` for daily UV on all ten days. The M1 tests for nulls, wrong units and unknown codes use modified recordings and identify those cases.
 
 ## Finding: daily timestamps use one fixed UTC offset
 
