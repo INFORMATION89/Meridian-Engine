@@ -123,7 +123,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 ### 32. Owner: approve M1
 - **Do:** the agent gives the owner a plain-language summary and a way to try the CLI. On yes, the agent merges.
 
-## Solstice-ready milestone (owner, 2026-12-03)
+## Solstice-ready milestone (owner approved 2026-12-03)
 
 **Goal:** an Android app can depend on Meridian and show now, hourly and 10-day forecasts, search cities, use the phone's location, keep the last forecast offline, and show official alerts for Mexico. iOS comes after. "My location" needs only coordinates from the app; Meridian never reads the GPS itself. Proven with a standalone Android sample, never with Solstice code. Do these after tasks 31-32 and before 35-41.
 
