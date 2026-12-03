@@ -49,7 +49,7 @@ Reason: both change public types, which needs the S1 design. Without a supplied 
   - Android uses the Android engine;
   - iOS uses Darwin with only `waitsForConnectivity = false` changed, as the HTTP client rule requires;
   - desktop uses CIO;
-  - the full platform matrix passed on `main` in task 34b (PR #65).
+  - the full platform matrix [passed on `main` at `07c2876`](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47040689304) after PR #65.
 
 ## Not checked
 
