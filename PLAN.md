@@ -393,6 +393,8 @@ Every milestone follows the same cycle: **research → written specification →
 | M9 — Historical and climatological context | Versioned historical datasets, regional reference statistics, anomalies, comparisons, trend analysis | Dataset rights/quality/coverage and statistical methods are documented; causality is not overclaimed |
 | M10 — Radar and nowcasting | Multi-radar/satellite quality handling, precipitation detection/tracking, movement and short-term evolution | Separate regional feasibility and benchmark prove value, coverage, freshness, accuracy, resource cost, and fallbacks before release |
 
+**Solstice-ready (owner priority, 2026-12-03):** a cross-milestone slice delivered before the rest of M2 and M5. It takes the parts of M2 (opt-in on-device storage serving the last forecast offline), M3 (official alerts for Mexico) and M6 (an Android package and a standalone Android sample using only the public API) that a first Android weather app needs, plus public place search. Gate: the standalone sample runs on an Android emulator in CI with forecasts, place search, a caller-supplied location, offline last forecast and Mexico alerts, and the owner approves. iOS packaging follows. The blend (M5) is paused until then. Task list: [continue.md](continue.md).
+
 The milestone order may be adjusted only when dependency evidence justifies it and the plan is updated. Research for a later stage may happen earlier, but implementation remains gated. Solstice integration is a consumer milestone; it never changes the engine's independence.
 
 ### Stable-release gate
@@ -571,12 +573,11 @@ The remaining tasks, in order, are in `continue.md`. Sonnet does the coding; tas
 
 M0.2 did not implement, and M0.3 must not implement, live weather providers, production forecast algorithms, source blending, official-alert ingestion, local learning, radar, remote services, telemetry, or UI.
 
-### Next: M0.3 and after
+### Current delivery status
 
 1. M0.3 (reproducible forecast/observation verification) is done; the owner approved it on 2026-11-29.
-2. The M1 spec (`docs/specs/M1_FORECAST.md`, Open-Meteo) was approved on 2026-11-29; implementation started at `continue.md` task 25. Tasks 25-28 (adapter, fixtures, public engine factory, CLI) are done once PRs #54, #55 and the CLI PR are merged; the next task is 29/30 in `continue.md`.
-3. Implement the first forecast path only after its provider rights, credentials, API, source semantics, and acceptance criteria are approved.
-4. Add later capabilities through their own milestones and evidence gates.
+2. M1's approved Open-Meteo adapter, fixtures, experimental engine factory and desktop CLI are merged. [continue.md](continue.md) tracks the remaining live desktop checks and the Solstice-ready milestone (approved scope 2026-12-03); source selection is done and the blend is paused.
+3. Add later capabilities through their own milestones and evidence gates.
 
 ### Prohibited until the corresponding gate is approved
 
