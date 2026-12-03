@@ -1,7 +1,7 @@
 # Meridian — what to do next
 
 **Updated:** 2026-12-03  
-**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. First: task 31b (any model, including ChatGPT) and Opus task S1. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.  
+**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. Task 31b passed verification. Next is task 32 (owner approval), then Opus task S1. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
@@ -32,8 +32,8 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- **Next work:** tasks 30b and 34b, then the Solstice-ready list (S1-S10) below.
-- Still unverified: Windows and macOS live CLI runs, Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
+- **Next work:** task 32 (owner approval), then the Solstice-ready list (S1-S10) below.
+- Still unverified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
 
 ## Top goal (owner, 2026-11-29)
 
@@ -100,30 +100,32 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 - **Do:** if the CLI should work offline between runs, build the optional SQLDelight store behind the internal storage interface, following the O2 atomicity rules and the decision register's retention defaults. The CLI turns it on explicitly.
 - **Done when:** atomicity, migration and retention tests pass, or task 24 records that v0.1 doesn't need it.
 
-### 30. Live smoke check — Linux passed
+### 30. Live smoke check — done
 - **Evidence:** On Debian 13 x86_64, the packaged CLI ran `meridian forecast "Mexico City"` with the JVM using the host HTTPS proxy after an earlier lookup failed in the restricted environment. Exit 0, with live current, hourly and daily data, `America/Mexico_City`, and both provider credits. [Evidence and commands in draft PR #59](https://github.com/INFORMATION89/Meridian-Engine/pull/59). Documentation check [passed](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46976715913).
-- **Pending:** Run the same check on Windows and macOS. The [CI packages](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284#artifacts) are scheduled to expire December 6, 2026.
+- **Windows and macOS:** Windows passed in task 30b. macOS passed after the fixes in task 31b. Both results are recorded in [draft PR #59](https://github.com/INFORMATION89/Meridian-Engine/pull/59).
 - **Needs:** task 28.
 - **Do:** one documented manual run of the packaged CLI against the real Open-Meteo API on each desktop system, within the free limits. Include one place-name lookup per system, which also gives the geocoder its first live run. It is not part of CI.
 - **Done when:** the results are recorded in the PR, including anything that differs from the fixtures.
 
-### 30b. [Any model] Windows and macOS live checks — urgent, CI packages expire 2026-12-06
+### 30b. [Any model] Windows and macOS live checks — done
 - **Needs:** task 28's packages. If they have expired, re-run the `Meridian CLI` workflow on `main` with `workflow_dispatch` to rebuild them.
 - **Do:** add a manual-only workflow (`workflow_dispatch` only, never on push or pull request) that runs on `windows-2025` and `macos-26`. It builds or downloads the packaged CLI and runs `meridian --version` and `meridian forecast "Mexico City"` once per system, within the free limits. The job log records the exit code, resolved place and time zone, views and credits, and nothing else: no coordinates beyond the public test place, and no keys. Run it once, then record the results in draft PR #59 next to the Linux evidence, including any differences from the fixtures.
 - **Done when:** Windows and macOS each have one recorded live run, and task 30 is marked done.
+- **Result:** The [original attempt](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47034280495) passed on Windows and returned exit 4 on macOS. The macOS retest passed in task 31b.
 
 ### 30a. [Opus] Solstice-ready scope — done 2026-12-03
 - Owner answers: Android first (Solstice is native Kotlin); now, hourly and 10-day; city search; my location; official alerts for Mexico; save the last forecast for offline use; pause the blend until Solstice-ready. The plan is the next section.
 
-### 31. [Opus] Review M1 — review done 2026-12-03
-- **Review:** `docs/reports/M1_REVIEW.md`. M1 is sound. Elevation and grid cell move to S1 and S2. Fixes go to task 31b.
+### 31. [Opus] Review M1 — done 2026-12-03
+- **Review:** `docs/reports/M1_REVIEW.md`. M1 is sound. Elevation and grid cell move to S1 and S2. Findings R1–R4 were addressed in task 31b.
 - **Needs:** tasks 25–30.
 - **Do:** review the whole M1 diff: correctness, provider-terms compliance, privacy (no coordinates or keys in logs or problems), and compatibility.
 - **Done when:** the review is posted and its findings are fixed or answered.
 
-### 31b. [Any model] M1 review fixes
+### 31b. [Any model] M1 review fixes — done 2026-12-03
 - **Do:** findings R1-R4 of `docs/reports/M1_REVIEW.md` in one PR. R1: the live smoke script keeps the CLI's error sentence (fixed text, no coordinates), run macOS once more with `meridian-cli-live.yml`, and record it in PR #59. R2: `-Djava.net.useSystemProxies=true` in the launcher and jpackage options. R3: GeoNames credit after the ambiguous-place list. R4: close the geocoder's HTTP client.
 - **Done when:** CLI CI passes on all three desktops and macOS has a recorded live run that passes (or a diagnosis). Then tasks 30 and 31 are done.
+- **Result:** [PR #68](https://github.com/INFORMATION89/Meridian-Engine/pull/68) addressed R1–R4. [CLI CI #8](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47050143361) passed on Linux, Windows and macOS. The [macOS live retest](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47050660596/job/144061471029) returned a Mexico City forecast with exit 0. The original exit 4 remains unexplained.
 
 ### 32. Owner: approve M1
 - **Do:** the agent gives the owner a plain-language summary and a way to try the CLI. On yes, the agent merges.
