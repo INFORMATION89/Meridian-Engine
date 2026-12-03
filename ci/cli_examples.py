@@ -4,7 +4,8 @@
 Usage: python3 ci/cli_examples.py <path to the meridian executable>
 
 The packaged CLI is started with no JAVA_HOME and an empty PATH, so it must use its own
-runtime. Standard output is compared byte for byte with meridian-cli/src/test/resources/examples.
+runtime. Stdout examples are compared byte for byte. Files ending in .stderr compare
+stderr with normalized newlines and require empty stdout.
 """
 import os
 import subprocess
@@ -31,8 +32,11 @@ def main() -> int:
         problems = []
         if run.returncode != int(code):
             problems.append(f"exit code {run.returncode}, expected {code}")
-        if run.stdout != expected:
-            problems.append("output differs from the recorded example")
+        if name.endswith(".stderr"):
+            if run.stdout or run.stderr.replace(b"\r\n", b"\n") != expected:
+                problems.append("expected empty stdout and the recorded stderr")
+        elif run.stdout != expected:
+            problems.append("stdout differs from the recorded example")
         if problems:
             failures += 1
             print(f"FAIL {name}: {'; '.join(problems)}")

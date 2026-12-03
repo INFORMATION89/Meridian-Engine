@@ -7,3 +7,4 @@ coords-imperial.json;0;forecast;19.43;-99.13;--json;--units;imperial;--fixtures
 name-mexico-city.txt;0;forecast;Mexico City;--fixtures
 name-mexico-city.json;0;forecast;Mexico City;--json;--fixtures
 ambiguous.json;3;forecast;Springfield;--json;--fixtures
+ambiguous.stderr;3;forecast;Springfield;--fixtures

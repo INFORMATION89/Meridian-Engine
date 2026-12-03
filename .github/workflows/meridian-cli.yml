@@ -60,7 +60,15 @@ jobs:
         run: |
           input_dir="meridian-cli/build/install/meridian/lib"
           main_jar="$(basename "$input_dir"/meridian-cli*.jar)"
-          jpackage --type app-image --name meridian ${{ matrix.flags }} --input "$input_dir" --main-jar "$main_jar" --main-class io.meridian.cli.MainKt --dest meridian-cli/build/jpackage
+          jpackage --type app-image --name meridian ${{ matrix.flags }} --input "$input_dir" --main-jar "$main_jar" --main-class io.meridian.cli.MainKt --java-options -Djava.net.useSystemProxies=true --dest meridian-cli/build/jpackage
+      - name: Verify system proxy option in the launchers
+        shell: bash
+        run: |
+          scripts=meridian-cli/build/install/meridian/bin
+          config="$(find meridian-cli/build/jpackage -name meridian.cfg -print -quit)"
+          for launcher in "$scripts/meridian" "$scripts/meridian.bat" "$config"; do
+            grep -Fq -- '-Djava.net.useSystemProxies=true' "$launcher"
+          done
       - name: Run the packaged CLI against the recorded examples
         shell: bash
         run: python3 ci/cli_examples.py "${{ matrix.exe }}"

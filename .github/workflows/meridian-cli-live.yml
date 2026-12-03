@@ -1,0 +1,57 @@
+name: Meridian CLI live smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      package_run_id:
+        description: Successful Meridian CLI workflow run containing the packages
+        required: true
+        type: string
+      platform:
+        description: Desktop platform to check
+        default: all
+        type: choice
+        options: [all, macos]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  live:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(inputs.platform == 'macos' && '["macos"]' || '["windows","macos"]') }}
+    runs-on: ${{ matrix.platform == 'windows' && 'windows-2025' || 'macos-26' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Download the packaged CLI
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_RUN_ID: ${{ inputs.package_run_id }}
+          PACKAGE_NAME: meridian-cli-${{ matrix.platform }}
+        run: |
+          [[ "$PACKAGE_RUN_ID" =~ ^[0-9]+$ ]] || exit 1
+          metadata="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGE_RUN_ID" \
+            --jq '[.path, .head_repository.full_name, .conclusion, .event, .head_branch] | @tsv')"
+          IFS=$'\t' read -r path repo conclusion event branch <<< "$metadata"
+          [[ "$path" == .github/workflows/meridian-cli.yml && "$repo" == "$GITHUB_REPOSITORY" && "$conclusion" == success ]] || exit 1
+          [[ "$event" == pull_request || ( "$event" == workflow_dispatch && "$branch" == main ) ]] || exit 1
+          gh run download "$PACKAGE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$PACKAGE_NAME" --dir live-package
+      - name: Run the packaged live check
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            launcher=live-package/meridian.app/Contents/MacOS/meridian
+            # The uploaded ZIP does not preserve execute permissions.
+            chmod +x "$launcher"
+            find live-package/meridian.app/Contents/runtime -name jspawnhelper -type f -exec chmod +x {} +
+          else
+            launcher=live-package/meridian/meridian.exe
+          fi
+          python3 ci/cli_live_smoke.py "$launcher"

@@ -76,9 +76,10 @@ internal class OpenMeteoGeocoder : Geocoder {
             .header("User-Agent", "meridian-cli")
             .GET()
             .build()
-        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(timeoutSeconds.toLong())).build()
         val response = try {
-            client.send(request, HttpResponse.BodyHandlers.ofString(Charsets.UTF_8))
+            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(timeoutSeconds.toLong())).build().use { client ->
+                client.send(request, HttpResponse.BodyHandlers.ofString(Charsets.UTF_8))
+            }
         } catch (e: java.io.IOException) {
             return@withContext GeoLookup.Unavailable
         }
