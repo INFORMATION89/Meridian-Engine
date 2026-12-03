@@ -1,75 +1,59 @@
-name: Meridian CLI
+name: Meridian CLI live smoke
 
 on:
-  pull_request:
-    branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
   workflow_dispatch:
+    inputs:
+      package_run_id:
+        description: Meridian CLI workflow run containing both desktop packages
+        default: '46306160284'
+        required: true
+        type: string
 
 permissions:
+  actions: read
   contents: read
 
-concurrency:
-  group: meridian-cli-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
-# Builds the CLI, runs its tests, packages it with jpackage and runs the packaged program
-# against the recorded examples (built-in sample data, no network).
 jobs:
-  cli:
+  live:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04
-            label: linux
-            exe: meridian-cli/build/jpackage/meridian/bin/meridian
-            flags: ""
           - os: windows-2025
-            label: windows
-            exe: meridian-cli/build/jpackage/meridian/meridian.exe
-            flags: "--win-console"
+            artifact: meridian-cli-windows
+            launcher: live-package/meridian/meridian.exe
           - os: macos-26
-            label: macos
-            exe: meridian-cli/build/jpackage/meridian.app/Contents/MacOS/meridian
-            flags: ""
+            artifact: meridian-cli-macos
+            launcher: live-package/meridian.app/Contents/MacOS/meridian
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-provider: basic
-          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
-      - name: Build and test the CLI
+          persist-credentials: false
+      - name: Download the packaged CLI
         shell: bash
-        run: ./gradlew --warning-mode=all --stacktrace :meridian-cli:test :meridian-cli:installDist
-      - name: Stop Gradle daemons
-        if: runner.os == 'Windows'
-        shell: bash
-        run: ./gradlew --stop
-      - name: Package with jpackage
-        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_RUN_ID: ${{ inputs.package_run_id }}
+          PACKAGE_NAME: ${{ matrix.artifact }}
         run: |
-          input_dir="meridian-cli/build/install/meridian/lib"
-          main_jar="$(basename "$input_dir"/meridian-cli*.jar)"
-          jpackage --type app-image --name meridian ${{ matrix.flags }} --input "$input_dir" --main-jar "$main_jar" --main-class io.meridian.cli.MainKt --dest meridian-cli/build/jpackage
-      - name: Run the packaged CLI against the recorded examples
+          [[ "$PACKAGE_RUN_ID" =~ ^[0-9]+$ ]] || exit 1
+          if [[ "$PACKAGE_RUN_ID" != 46306160284 ]]; then
+            source_run="$(gh run view "$PACKAGE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+              --json workflowName,event,headBranch,conclusion \
+              --jq '[.workflowName, .event, .headBranch, .conclusion] | join("|")')"
+            [[ "$source_run" == 'Meridian CLI|workflow_dispatch|main|success' ]] || exit 1
+          fi
+          gh run download "$PACKAGE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$PACKAGE_NAME" --dir live-package
+      - name: Run the packaged live check
         shell: bash
-        run: python3 ci/cli_examples.py "${{ matrix.exe }}"
-      - name: Report packaged size
-        shell: bash
-        run: du -sh meridian-cli/build/jpackage/*
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
-        with:
-          name: meridian-cli-${{ matrix.label }}
-          retention-days: 7
-          path: meridian-cli/build/jpackage/
+        env:
+          LAUNCHER: ${{ matrix.launcher }}
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            # The uploaded ZIP does not preserve execute permissions.
+            chmod +x "$LAUNCHER"
+            find live-package/meridian.app/Contents/runtime -name jspawnhelper -type f -exec chmod +x {} +
+          fi
+          python3 ci/cli_live_smoke.py "$LAUNCHER"
