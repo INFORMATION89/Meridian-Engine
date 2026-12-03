@@ -1,3 +1,6 @@
 
 # Recorded CLI examples are compared byte for byte, so they must stay LF on every OS.
 meridian-cli/src/test/resources/examples/* text eol=lf
+
+# The frozen split manifest is verified byte for byte on every OS.
+datasets/m0_3_mexico_sample/splits.json text eol=lf
