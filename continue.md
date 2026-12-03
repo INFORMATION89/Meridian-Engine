@@ -1,7 +1,7 @@
 # Meridian — what to do next
 
 **Updated:** 2026-12-03  
-**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. First: tasks 30b and 34b (any model, including ChatGPT), then S1. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.  
+**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. Task 34b passed on `main`. After the task 30b handoff, continue with S1. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
@@ -32,7 +32,7 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- **Next work:** tasks 30b and 34b, then the Solstice-ready list (S1-S10) below.
+- **Next work:** after the task 30b handoff, start S1 in the Solstice-ready list (S1-S10) below.
 - Still unverified: Windows and macOS live CLI runs, Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
 
 ## Top goal (owner, 2026-11-29)
@@ -146,21 +146,21 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 - **Do:** compare free candidates such as AccuWeather's free tier, MET Norway (Yr), and a second model from Open-Meteo. Check terms (free and non-commercial use, caching, redistribution, keys, rate limits), Mexico coverage, and **independence**: a source fed by the same model as the first adds little to a blend. Explain the options to the owner in plain language with pros, cons and a recommendation.
 - **Done when:** the owner has chosen, and an admission record like `docs/decisions/M0_3_DATASET_ADMISSION.md` is merged.
 
-### 34. Second source adapter
+### 34. Second source adapter — done
 - **Merged:** [PR #61](https://github.com/INFORMATION89/Meridian-Engine/pull/61) added internal GFS and IFS requests. Both returned 10-day Mexico City forecasts, all 39 focused JVM tests passed, and the CLI fixture check passed. IFS daily UV stayed missing where the provider returned no values.
-- **Platform verification pending:** [MER-0.1 platform proof #324](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47037455249) on `main` (`91b649d`) exposed a missing frozen-hash entry, CRLF conversion of `splits.json` on Windows, and a Windows step that masked the Gradle failure. Maven Central returned HTTP 429 during the licence audit. Record a passing run on `main` after the fixes land.
+- **Platform verification:** [MER-0.1 platform proof #326](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47040689304/attempts/2) passed on `main` (`07c2876`) with the fixes from [PR #65](https://github.com/INFORMATION89/Meridian-Engine/pull/65). Linux, Windows, macOS, the Android x86_64 emulator, the iOS ARM64 simulator and the licence audit passed. The Apple job passed on retry after a Swift fixture warm-up timeout in the first attempt.
 - **Needs:** task 33.
 - **Do:** the same as tasks 25 and 26 for the second source, including its fixtures, credit and limits. If it needs an API key, the user supplies it through configuration and it is never stored in the repository.
 - **Done when:** its tests pass on the full matrix.
 
-### 34b. [Any model] Platform run for task 34
+### 34b. [Any model] Platform run for task 34 — done
 - **Needs:** PR #61 merged (done).
 - **Do:** start `MER-0.1 platform proof` on `main` with `workflow_dispatch`. If it passes, record the run link under task 34 and mark task 34 done. If it fails, fix the cause in a PR, following the two-diagnosis rule.
-- **Done when:** the full matrix passes on `main`, with the run linked here.
+- **Result:** [Full matrix passed on `main`](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47040689304/attempts/2).
 
 ### 35. Source catalog and fallback (M2 slice) — paused until S10
 - **Owner approved 2026-12-02:** each consuming app can order the Meridian sources it enables. Best Match is the default if no custom order is supplied.
-- **Review:** [PR #62](https://github.com/INFORMATION89/Meridian-Engine/pull/62) proposes per-feature fallback with typed reasons, model provenance, source-specific cache keys, and one shared Open-Meteo budget. Its [documentation check](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46976495040) passed. Public contract review and task 34 platform verification are pending.
+- **Review:** [PR #62](https://github.com/INFORMATION89/Meridian-Engine/pull/62) proposes per-feature fallback with typed reasons, model provenance, source-specific cache keys, and one shared Open-Meteo budget. Its [documentation check](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46976495040) passed. Public contract review is pending.
 - **Needs:** task 34.
 - **Do:** let the engine hold several sources: enable or disable each one in the configuration, per-source limits, request planning, and fallback when one fails, with the reasons exposed (spec `docs/specs/M2_PROVENANCE.md`). Each value keeps its own source in its provenance.
 - **Done when:** tests cover one source failing, both failing, rate limits, and partial success.
