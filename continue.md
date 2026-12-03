@@ -1,12 +1,13 @@
 # Meridian — what to do next
 
 **Updated:** 2026-12-02  
-**Milestone now:** M1 live verification, with M2 source selection in design review. M1 tasks 24–28 are merged. Task 30 needs the Windows and macOS live runs. Task 35 needs the platform run for task 34 and contract review.  
+**Milestone now:** M1 live verification, with M2 source selection in design review. M1 tasks 24–28 are merged. Task 30 needs the Windows and macOS live runs (task 30b). Task 35 needs the platform run for task 34 (task 34b) and an Opus contract review. Tasks 30b and 34b can be done by any model, including ChatGPT.  
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
 
 - **Sonnet** does every task unless it is marked **[Opus]**.
+- **ChatGPT (Codex)** may do any task marked **[Any model]**, and any Sonnet task, under the same rules. It fills in the PR's `## Model` section and never does **[Opus]** or **Owner** tasks.
 - **[Opus]** tasks need Opus. If Opus is unavailable, Sonnet may do it and the PR title says "Opus review pending".
 - Implementing an approved design is Sonnet work, even when it touches cancellation or concurrency; escalate only for changes beyond the approved design.
 - A Sonnet task switches to Opus if it turns out to change a public type, cancellation or concurrency rules, or storage atomicity, or if a failure survives two diagnoses. Say so in the PR.
@@ -142,6 +143,11 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - **Do:** one documented manual run of the packaged CLI against the real Open-Meteo API on each desktop system, within the free limits. Include one place-name lookup per system, which also gives the geocoder its first live run. It is not part of CI.
 - **Done when:** the results are recorded in the PR, including anything that differs from the fixtures.
 
+### 30b. [Any model] Windows and macOS live checks — urgent, CI packages expire 2026-12-06
+- **Needs:** task 28's packages. If they have expired, re-run the `Meridian CLI` workflow on `main` with `workflow_dispatch` to rebuild them.
+- **Do:** add a manual-only workflow (`workflow_dispatch` only, never on push or pull request) that runs on `windows-2025` and `macos-26`. It builds or downloads the packaged CLI and runs `meridian --version` and `meridian forecast "Mexico City"` once per system, within the free limits. The job log records the exit code, resolved place and time zone, views and credits, and nothing else: no coordinates beyond the public test place, and no keys. Run it once, then record the results in draft PR #59 next to the Linux evidence, including any differences from the fixtures.
+- **Done when:** Windows and macOS each have one recorded live run, and task 30 is marked done.
+
 ### 30a. [Opus] Solstice-ready scope
 - **Needs:** task 30. Proposed starting scope: Android first, with current, hourly and daily forecasts, public place search, and opt-in offline access to the last forecast. Owner decisions still needed on first-release alerts and iOS packaging.
 - **Do:** list the essential weather-app features Meridian must provide for a working Solstice: forecasts, place search through the public API, mobile packages for Android and iOS, on-device saving for offline use, and alerts if needed. Compare them with tasks 31-41 and milestones M2-M5. Propose a "Solstice-ready" milestone and a reordered task list that puts those features before nice-to-have work. Explain it to the owner in plain language with a recommendation. Solstice stays a consumer only: prove each feature with a standalone sample, not with Solstice code.
@@ -169,6 +175,11 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - **Needs:** task 33.
 - **Do:** the same as tasks 25 and 26 for the second source, including its fixtures, credit and limits. If it needs an API key, the user supplies it through configuration and it is never stored in the repository.
 - **Done when:** its tests pass on the full matrix.
+
+### 34b. [Any model] Platform run for task 34
+- **Needs:** PR #61 merged (done).
+- **Do:** start `MER-0.1 platform proof` on `main` with `workflow_dispatch`. If it passes, record the run link under task 34 and mark task 34 done. If it fails, fix the cause in a PR, following the two-diagnosis rule.
+- **Done when:** the full matrix passes on `main`, with the run linked here.
 
 ### 35. Source catalog and fallback (M2 slice)
 - **Owner approved 2026-12-02:** each consuming app can order the Meridian sources it enables. Best Match is the default if no custom order is supplied.
