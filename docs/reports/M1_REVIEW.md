@@ -16,7 +16,7 @@ M1 is sound. Requests, retries, the rate budget, parsing and time handling follo
 | R3 | Should fix | When a name matches several places, text mode prints the GeoNames candidates to stderr without the GeoNames credit. JSON mode includes it. The spec requires the credit on every output that shows data, errors included. | Print `Attribution.LOCATION_LINE` after the candidate list. Update the recorded example and test. |
 | R4 | Minor | `OpenMeteoGeocoder` builds a new `java.net.http.HttpClient` for every lookup and never closes it. | Close it with `use`. Task S2 replaces this code anyway. |
 | R5 | Minor, no action | Ktor brings in `slf4j-api` with no provider, so every run prints a SLF4J warning on stderr. Removing it means adding a dependency (for example `slf4j-nop`), which needs the owner's OK. | Leave it for now. Revisit at release preparation (task 40). |
-| R6 | Minor, no action | If the engine is closed while a request is in progress, callers get a `CancellationException` without being cancelled themselves. | Document it in the S1 API design ("closing the engine cancels pending requests"). |
+| R6 | None (withdrawn) | Checked: closing the engine already turns pending calls into `EngineClosedException` for callers (`WeatherContractEngine.fetch`). | None. |
 
 ## Decision: elevation and grid cell (deferred to this task by the M1 spec)
 
