@@ -198,7 +198,7 @@ A CLI run makes at most one place lookup and one forecast request.
   - If there is no result, or the answer has no `results` field, exit 3 with "No place called … was found".
   - If there are several results, use the first one only when it is clearly the best (population and an exact name match). Otherwise list up to 5 with their country and admin area and exit 3.
   - When a name was used, the place's elevation is passed to the forecast and the GeoNames credit line is added.
-  - **Known gap (v0.1 CLI, accepted by review 2026-11-29):** the public engine API has no elevation or forecast-days control, so the CLI passes no elevation, leaves the grid cell out of the header, and limits `--days` to 1-10. Task 31 decides how to close this.
+  - **Known gap (v0.1 CLI, accepted by review 2026-11-29):** the public engine API has no elevation or forecast-days control, so the CLI passes no elevation, leaves the grid cell out of the header, and limits `--days` to 1-10. Task 31 decided (2026-12-03, `docs/reports/M1_REVIEW.md`): close it in Solstice-ready tasks S1 and S2, which add elevation to the public request and record the grid cell in provenance.
 - **Privacy:** the place name goes to Open-Meteo, just as the coordinates do. Nothing is stored.
 
 ## 10. Fixtures (recorded 2026-11-29 by task 26)
