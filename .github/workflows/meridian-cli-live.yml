@@ -1,0 +1,59 @@
+name: Meridian CLI live smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      package_run_id:
+        description: Meridian CLI workflow run containing both desktop packages
+        default: '46306160284'
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  live:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            artifact: meridian-cli-windows
+            launcher: live-package/meridian/meridian.exe
+          - os: macos-26
+            artifact: meridian-cli-macos
+            launcher: live-package/meridian.app/Contents/MacOS/meridian
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Download the packaged CLI
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_RUN_ID: ${{ inputs.package_run_id }}
+          PACKAGE_NAME: ${{ matrix.artifact }}
+        run: |
+          [[ "$PACKAGE_RUN_ID" =~ ^[0-9]+$ ]] || exit 1
+          if [[ "$PACKAGE_RUN_ID" != 46306160284 ]]; then
+            source_run="$(gh run view "$PACKAGE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+              --json workflowName,event,headBranch,conclusion \
+              --jq '[.workflowName, .event, .headBranch, .conclusion] | join("|")')"
+            [[ "$source_run" == 'Meridian CLI|workflow_dispatch|main|success' ]] || exit 1
+          fi
+          gh run download "$PACKAGE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$PACKAGE_NAME" --dir live-package
+      - name: Run the packaged live check
+        shell: bash
+        env:
+          LAUNCHER: ${{ matrix.launcher }}
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            # The uploaded ZIP does not preserve execute permissions.
+            chmod +x "$LAUNCHER"
+            find live-package/meridian.app/Contents/runtime -name jspawnhelper -type f -exec chmod +x {} +
+          fi
+          python3 ci/cli_live_smoke.py "$LAUNCHER"
