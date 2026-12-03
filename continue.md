@@ -1,7 +1,7 @@
 # Meridian — what to do next
 
 **Updated:** 2026-12-03  
-**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. Task 31b passed verification. Next is task 32 (owner approval), then Opus task S1. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.
+**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. The owner approved M1 and the S1 design. Next is S2, place search in the engine. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
@@ -32,7 +32,7 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- **Next work:** task 32 (owner approval), then the Solstice-ready list (S1-S10) below.
+- **Next work:** S2, place search in the engine.
 - Still unverified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
 
 ## Top goal (owner, 2026-11-29)
@@ -127,14 +127,14 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 - **Done when:** CLI CI passes on all three desktops and macOS has a recorded live run that passes (or a diagnosis). Then tasks 30 and 31 are done.
 - **Result:** [PR #68](https://github.com/INFORMATION89/Meridian-Engine/pull/68) addressed R1–R4. [CLI CI #8](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47050143361) passed on Linux, Windows and macOS. The [macOS live retest](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47050660596/job/144061471029) returned a Mexico City forecast with exit 0. The original exit 4 remains unexplained.
 
-### 32. Owner: approve M1
-- **Do:** the agent gives the owner a plain-language summary and a way to try the CLI. On yes, the agent merges.
+### 32. Owner: approve M1 (done 2026-12-03)
+- The owner ran a live Mexico City forecast on macOS and approved M1.
 
 ## Solstice-ready milestone (owner approved 2026-12-03)
 
 **Goal:** an Android app can depend on Meridian and show now, hourly and 10-day forecasts, search cities, use the phone's location, keep the last forecast offline, and show official alerts for Mexico. iOS comes after. "My location" needs only coordinates from the app; Meridian never reads the GPS itself. Proven with a standalone Android sample, never with Solstice code. Do these after tasks 31-32 and before 35-41.
 
-- **S1. [Opus] Public API for Solstice.** Proposed 2026-12-03 in `docs/design/S1_SOLSTICE_PUBLIC_API.md`; waiting for the owner's answers in its section 9. Design the public types: place search (GeoNames credit), opt-in on-device storage serving the last forecast as stale when offline, and alert queries. Public type change, so Opus. Done when the design doc is approved.
+- **S1. [Opus] Public API for Solstice (done 2026-12-03).** The owner approved the [design](docs/design/S1_SOLSTICE_PUBLIC_API.md), including app-owned location naming and excluding saved forecasts from cloud backups.
 - **S2. Place search in the engine.** Move the CLI geocoder into common Ktor code with recorded fixtures; the CLI uses it. Done when tests pass on the full matrix.
 - **S3. On-device saving.** Task 29 revived: the optional SQLDelight store (Android driver first) with the O2 atomicity rules and the decision register's retention. Done when atomicity, migration, retention and offline-stale tests pass.
 - **S4. [Opus] Mexico alerts spec.** Refresh `docs/specs/M3_ALERTS.md` for SMN CAP alerts (through WMO SWIC or the FOSS Public Alert Server): terms, credit, limits. Owner yes on the source before any code.

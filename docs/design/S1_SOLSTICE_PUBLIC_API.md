@@ -1,6 +1,6 @@
 # S1: public API for Solstice-ready
 
-**Status:** proposed by Opus 2026-12-03, waiting for owner approval.
+**Status:** owner approved 2026-12-03. Design drafted by Opus.
 **Builds on:**
 - the M0.2 contract (`docs/specs/M0_2_PUBLIC_API_STORAGE.md`, O1 and O2 designs, ADR-0004, the decision register);
 - the M1 spec;
@@ -95,7 +95,7 @@ class Place(
 - **Source:** the Open-Meteo geocoding API (GeoNames data, CC BY 4.0, already approved in the M1 spec). It shares the Open-Meteo request budget. It follows the same request rules as the forecast source: timeouts, bounded retries, a 2 MB response cap, and no logging of the query or the answer.
 - **Not stored:** search queries and answers are never stored, even with storage on.
 - **Choosing a place stays with the app.** The engine returns candidates in the provider's order. The CLI's "clearly the biggest place" rule moves to the CLI's own code.
-- **Naming the phone's location (reverse geocoding) is not provided.** Open-Meteo has no free reverse lookup. The app names the place itself, for example with Android's built-in `Geocoder`, or shows "My location". This is an owner question (section 9).
+- **Naming the phone's location (reverse geocoding).** The app names the place, for example with Android's built-in `Geocoder`, or shows "My location". The owner approved this in section 9.
 
 ## 6. On-device saving (S3)
 
@@ -104,7 +104,7 @@ class Place(
   - JVM desktop: `SqliteStorage.persistent(appId: String): StorageOption`. `appId` is a reverse-domain name, for example `org.example.weather`. Meridian picks the folder: `%LOCALAPPDATA%\<appId>\Meridian` on Windows, `~/Library/Application Support/<appId>/Meridian` on macOS, and `$XDG_DATA_HOME/<appId>/meridian` on Linux (`$XDG_DATA_HOME` defaults to `~/.local/share`).
   - iOS (later): `SqliteStorage.persistent()` in the app's Application Support folder.
 - **Hidden internals.** No file path, driver or SQLDelight type is public (ADR-0004). The module reaches the engine's internal store interface through one hook marked with a new `@InternalMeridianApi` opt-in at ERROR level. Apps must not use it, and it carries no compatibility promise.
-- **Android backup.** On Android the database goes in the app's no-backup folder (`Context.noBackupFilesDir`), so saved weather isn't copied to cloud backups. This is an owner question (section 9).
+- **Android backup.** On Android the database goes in the app's no-backup folder (`Context.noBackupFilesDir`) to keep saved weather out of cloud backups. The owner approved this in section 9.
 - **What is stored:** feature records, keyed as today: coordinates rounded to 2 decimals, the feature, and the elevation from section 3. Also alert feeds (section 7).
 - **Atomicity** follows O2 section 4: one complete record or nothing.
 - **Schema:** schema version 1, with a migration test from the start. A newer schema than Meridian knows is reported as `STORAGE_READ_FAILED` and left alone (decision register).
@@ -196,8 +196,8 @@ class OfficialAlert(
   - the public surface is read from Kotlin and Java (and later Swift) contract samples;
   - changelog entries are present.
 
-## 9. Owner questions (plain language)
+## 9. Owner decisions (2026-12-03)
 
-1. **Naming "my location":** Meridian gives weather for the phone's position but can't name the town (no free service for that). The app names it with the phone's own built-in place lookup, or just shows "My location". **Recommended: yes, the app does it.**
-2. **Phone backups:** saved weather is kept out of the phone's cloud backup, because it shows roughly where the user has been. **Recommended: yes, keep it out.**
-3. **How long saved weather lasts:** at most 7 days, then it is deleted (already decided in M0.2; shown here so you know offline mode stops after a week).
+1. **Naming "my location".** The app names the phone's location or displays "My location".
+2. **Phone backups.** Saved forecasts stay out of cloud backups.
+3. **Cache retention.** The M0.2 decision still applies. The short-term response cache keeps saved forecasts for at most seven days.
