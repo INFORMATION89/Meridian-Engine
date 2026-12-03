@@ -93,7 +93,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`.
 Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is `docs/specs/M1_FORECAST.md`.
 - 24 [Opus] M1 spec approved. Owner: now + 24 h + 10 days by default; coordinates and city names; metric with an imperial option; place lookup through Open-Meteo (GeoNames, CC BY 4.0, credit line shown).
 - 25 Open-Meteo adapter. 26 Recorded fixtures and offline tests. 27 `MeridianEngine.create`. 28 The `meridian` CLI, packaged for Windows, macOS and Linux.
-- **CLI known gaps:** `--days` 1-10 (accepted); no elevation or grid cell for named places (task 31 decides); the geocoder is CLI-only (`meridian-cli/.../Geocoding.kt`, task S3 moves it).
+- **CLI scope:** `--days` stays within 1-10. S2 moves place search into the engine and adds elevation and grid-cell metadata.
 
 ### 29. Real persistent cache for the CLI — not needed for v0.1 (owner, 2026-11-29)
 - **Needs:** task 24's decision.
@@ -135,7 +135,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 **Goal:** an Android app can depend on Meridian and show now, hourly and 10-day forecasts, search cities, use the phone's location, keep the last forecast offline, and show official alerts for Mexico. iOS comes after. "My location" needs only coordinates from the app; Meridian never reads the GPS itself. Proven with a standalone Android sample, never with Solstice code. Do these after tasks 31-32 and before 35-41.
 
 - **S1. [Opus] Public API for Solstice (done 2026-12-03).** The owner approved the [design](docs/design/S1_SOLSTICE_PUBLIC_API.md), including app-owned location naming and excluding saved forecasts from cloud backups.
-- **S2. Place search in the engine.** Move the CLI geocoder into common Ktor code with recorded fixtures; the CLI uses it. Done when tests pass on the full matrix.
+- **S2. Place search in the engine.** Implemented shared Ktor search, CLI integration, elevation, grid-cell metadata, and attribution. Completion requires a passing [full platform run](https://github.com/INFORMATION89/Meridian-Engine/actions/workflows/m0-1-platform-proof.yml?query=branch%3Acodex%2Fs2-place-search).
 - **S3. On-device saving.** Task 29 revived: the optional SQLDelight store (Android driver first) with the O2 atomicity rules and the decision register's retention. Done when atomicity, migration, retention and offline-stale tests pass.
 - **S4. [Opus] Mexico alerts spec.** Refresh `docs/specs/M3_ALERTS.md` for SMN CAP alerts (through WMO SWIC or the FOSS Public Alert Server): terms, credit, limits. Owner yes on the source before any code.
 - **S5. Mexico alerts.** CAP parsing, point-in-area test, expiry and updates, fixtures. Done when tests pass on the full matrix.

@@ -12,10 +12,14 @@ import io.meridian.contractspike.FixtureClock
 import io.meridian.contractspike.FixtureObserver
 import io.meridian.contractspike.FixtureScenario
 import io.meridian.contractspike.MeridianFixtures
+import io.meridian.contractspike.PlaceSearchRequest
+import io.meridian.contractspike.PlaceSearchResult
 import io.meridian.contractspike.SampleValue
 import io.meridian.contractspike.StorageOption
 import io.meridian.contractspike.ValidTime
 import io.meridian.contractspike.fetchAsync
+import io.meridian.contractspike.searchPlacesAsync
+import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalWeatherContractSpike::class)
 suspend fun main() {
@@ -57,6 +61,9 @@ suspend fun main() {
         check(now is FeatureOutcome.Available)
         check(now.data.series[0].samples[0].provenance.source?.providerId == "open-meteo")
         check(forecast.outcomes[WeatherFeature.HOURLY_FORECAST] is FeatureOutcome.Available)
+        val search = engine.searchPlacesAsync(PlaceSearchRequest("Mexico City")).get(5, TimeUnit.SECONDS)
+        check(search is PlaceSearchResult.Found && search.places.single().name == "Mexico City")
+        check(search.attributions.single().url == "https://www.geonames.org")
     }
     val probe = MeridianProbe()
     check(probe.transform(" Meridian ", 5) == "meridian:5")

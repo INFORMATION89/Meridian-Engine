@@ -1,6 +1,6 @@
 # M0.2 public API changelog (pre-1.0)
 
-**Status:** record of changes to the experimental contract in PR #20, from the first prototype (CI #266, head `b32f5ab`) to the head `6c4a065`. The whole contract is under the `@ExperimentalWeatherContractSpike` opt-in marker and is not a stable API; these changes are breaking by design while the contract is pre-1.0. Behaviour is described in [`M0_2_PUBLIC_API_STORAGE.md`](M0_2_PUBLIC_API_STORAGE.md); the reasons are in the [O1](../design/M0_2_SAMPLE_PROVENANCE.md) and [O2](../design/M0_2_LIFECYCLE_CANCELLATION.md) designs. All items below were approved technical decisions (2026-11-28).
+**Status:** record of changes to the experimental contract in PR #20, from the first prototype (CI #266, head `b32f5ab`) to the head `6c4a065`. The whole contract is under the `@ExperimentalWeatherContractSpike` opt-in marker and is not a stable API; these changes are breaking by design while the contract is pre-1.0. Behaviour is described in [`M0_2_PUBLIC_API_STORAGE.md`](M0_2_PUBLIC_API_STORAGE.md); the reasons are in the [O1](../design/M0_2_SAMPLE_PROVENANCE.md) and [O2](../design/M0_2_LIFECYCLE_CANCELLATION.md) designs. The original M0.2 changes were approved on 2026-11-28. The S1 design was approved on 2026-12-03.
 
 ## Result model (task 8)
 
@@ -48,3 +48,11 @@
 
 - **CI:** a `changes` job skips the macOS Apple/iOS job only when the whole pull request touches nothing but Android, desktop or documentation files (`android-consumer`, `desktop-consumer`, `engine/src/androidMain`, `desktopMain`, `desktopTest`, `docs`, `*.md`). Common code, build files, CI scripts, the workflow itself and manual runs always run it. The Opus review checks this rule in task 11.
 - **Test client:** the Darwin probe sets `waitsForConnectivity = false` and an empty proxy dictionary (test evidence code only; the M1 HTTP client keeps system proxies).
+
+
+## Shared place search (S2)
+
+- `PlaceSearchRequest`, `PlaceSearchResult`, `Place`, `Attribution`, and `GridCell` use value equality and remain experimental. The engine exposes suspending `searchPlaces` and Java-friendly `searchPlacesAsync` on desktop and Android. Search uses the engine's existing cancellation and close behavior.
+- `WeatherRequest.elevationMeters` optionally supplies elevation to Open-Meteo. Cache keys distinguish elevations in 10-metre steps.
+- `WeatherResult.attributions` and `PlaceSearchResult.attributions` carry the applicable provider credits. `NativeResolution.gridCell` optionally identifies the model grid point. Cached grid coordinates use two decimal places.
+- Place search shares the forecast request budget and keeps queries and results transient. The CLI uses the same engine search path with live and fixture data.

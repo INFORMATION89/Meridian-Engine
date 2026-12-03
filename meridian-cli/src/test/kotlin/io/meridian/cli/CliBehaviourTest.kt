@@ -1,9 +1,15 @@
 package io.meridian.cli
 
+import io.meridian.contractspike.FixtureClock
+import io.meridian.contractspike.MeridianFixtures
+import io.meridian.contractspike.PlaceSearchRequest
+import io.meridian.contractspike.PlaceSearchResult
+import io.meridian.contractspike.StorageOption
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class CliBehaviourTest {
@@ -27,7 +33,7 @@ class CliBehaviourTest {
             arrayOf("forecast", "1", "2", "--hours", "49"), arrayOf("forecast", "1", "2", "--hours", "0"),
             arrayOf("forecast", "1", "2", "--days", "11"), arrayOf("forecast", "1", "2", "--timeout", "61"),
             arrayOf("forecast", "1", "2", "--units", "kelvin"), arrayOf("forecast", "1", "2", "--bogus"),
-            arrayOf("forecast", "1", "2", "3"),
+            arrayOf("forecast", "1", "2", "3"), arrayOf("forecast", "A"), arrayOf("forecast", "A".repeat(101)),
         )
         for (args in bad) {
             val run = runCli(*args)
@@ -83,15 +89,15 @@ class CliBehaviourTest {
     }
 
     @Test
-    fun geocodingResponseParsing() {
-        val body = """{"results":[{"name":"Paris","latitude":48.85,"longitude":2.35,"country":"France","admin1":"Ile-de-France","population":2138551},{"name":"Paris","latitude":33.66,"longitude":-95.55,"country":"United States","admin1":"Texas","population":24782}]}"""
-        val places = GeoParsing.parse(body)
-        assertEquals(2, places.size)
-        assertTrue(GeoParsing.choose("Paris", places) is GeoLookup.Found)
-        assertTrue(GeoParsing.choose("Paris", places.reversed()) is GeoLookup.Ambiguous)
-        assertEquals(0, GeoParsing.parse("""{"generationtime_ms":0.2}""").size)
-        assertTrue(GeoParsing.choose("x", emptyList()) is GeoLookup.NotFound)
-        assertNull(GeoParsing.parse(body)[0].timezone)
+    fun placeSelectionStaysInTheCli() = runBlocking {
+        MeridianFixtures.openMeteoEngine(FixtureClock(1_000), StorageOption.none()).use { engine ->
+            val city = assertIs<PlaceSearchResult.Found>(engine.searchPlaces(PlaceSearchRequest("Mexico City"))).places.single()
+            val springfields = assertIs<PlaceSearchResult.Found>(engine.searchPlaces(PlaceSearchRequest("Springfield"))).places
+            assertIs<GeoLookup.Found>(GeoParsing.choose("Mexico City", listOf(city, springfields.first())))
+            assertIs<GeoLookup.Ambiguous>(GeoParsing.choose("Springfield", springfields))
+            assertIs<GeoLookup.NotFound>(GeoParsing.choose("Nowhere", emptyList()))
+        }
+        Unit
     }
 
     @Test

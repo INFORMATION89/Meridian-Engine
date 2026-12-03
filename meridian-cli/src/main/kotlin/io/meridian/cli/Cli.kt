@@ -7,6 +7,10 @@ import io.meridian.contractspike.FixtureClock
 import io.meridian.contractspike.GeoCoordinates
 import io.meridian.contractspike.MeridianEngine
 import io.meridian.contractspike.MeridianFixtures
+import io.meridian.contractspike.PlaceSearchRequest
+import io.meridian.contractspike.PlaceSearchResult
+import io.meridian.contractspike.WeatherContractEngine
+import io.meridian.contractspike.WeatherProblemCode
 import io.meridian.contractspike.StorageOption
 import io.meridian.contractspike.WeatherRequest
 import kotlinx.coroutines.runBlocking
@@ -43,12 +47,28 @@ internal object Cli {
         }
 
     private suspend fun forecast(c: Command.Forecast, out: PrintStream, err: PrintStream, injected: Geocoder?): Int {
+        val engine = if (c.fixtures) {
+            MeridianFixtures.openMeteoEngine(FixtureClock(FIXTURE_NOW_MILLIS), StorageOption.none())
+        } else {
+            MeridianEngine.create(EngineConfig(listOf(EngineSource.openMeteo()), StorageOption.none()))
+        }
+        return engine.use { forecast(c, out, err, injected, it) }
+    }
+
+    private suspend fun forecast(
+        c: Command.Forecast,
+        out: PrintStream,
+        err: PrintStream,
+        injected: Geocoder?,
+        engine: WeatherContractEngine,
+    ): Int {
         var label: String
         var latitude: Double
         var longitude: Double
         var country: String? = null
         var admin: String? = null
-        val named = c.place is Place.Name
+        var elevationMeters: Double? = null
+        var locationCredit: String? = null
         when (val place = c.place) {
             is Place.Coordinates -> {
                 latitude = place.latitude
@@ -56,27 +76,41 @@ internal object Cli {
                 label = "Location"
             }
             is Place.Name -> {
-                val geo = injected ?: if (c.fixtures) FixtureGeocoder else OpenMeteoGeocoder()
-                when (val found = geo.lookup(place.text, c.timeoutSeconds)) {
+                val lookup = if (injected != null) {
+                    injected.lookup(place.text, c.timeoutSeconds)
+                } else {
+                    val result = engine.searchPlaces(PlaceSearchRequest(place.text, timeoutMillis = c.timeoutSeconds * 1000L))
+                    locationCredit = result.attributions.firstOrNull()?.linkedText()
+                    when (result) {
+                        is PlaceSearchResult.Found -> GeoParsing.choose(place.text, result.places)
+                        is PlaceSearchResult.Unavailable ->
+                            if (result.problems.any { it.code == WeatherProblemCode.RATE_LIMITED }) GeoLookup.RateLimited
+                            else GeoLookup.Unavailable
+                    }
+                }
+                val credit = locationCredit ?: Attribution.LOCATION_LINE
+                locationCredit = credit
+                when (val found = lookup) {
                     is GeoLookup.Found -> {
                         label = found.place.label()
-                        latitude = found.place.latitude
-                        longitude = found.place.longitude
+                        latitude = found.place.location.latitude
+                        longitude = found.place.location.longitude
                         country = found.place.country
                         admin = found.place.admin1
+                        elevationMeters = found.place.elevationMeters
                     }
                     GeoLookup.NotFound -> {
                         err.println("No place found called \"${place.text}\". Check the spelling or give a latitude and longitude.")
-                        if (c.json) out.print(JsonRenderer.placeError("not_found", place.text, emptyList()))
+                        if (c.json) out.print(JsonRenderer.placeError("not_found", place.text, emptyList(), credit))
                         return Exit.PLACE
                     }
                     is GeoLookup.Ambiguous -> {
                         err.println("\"${place.text}\" matches several places. Add the country or give a latitude and longitude:")
                         for (p in found.candidates) {
-                            err.println("  ${p.label()}: ${Fmt.two(p.latitude)} ${Fmt.two(p.longitude)}")
+                            err.println("  ${p.label()}: ${Fmt.two(p.location.latitude)} ${Fmt.two(p.location.longitude)}")
                         }
-                        err.println(Attribution.LOCATION_LINE)
-                        if (c.json) out.print(JsonRenderer.placeError("ambiguous", place.text, found.candidates))
+                        err.println(credit)
+                        if (c.json) out.print(JsonRenderer.placeError("ambiguous", place.text, found.candidates, credit))
                         return Exit.PLACE
                     }
                     GeoLookup.RateLimited -> {
@@ -92,13 +126,12 @@ internal object Cli {
         }
 
         val features = c.views.map { it.feature() }.toSet()
-        val request = WeatherRequest(GeoCoordinates(latitude, longitude), features, timeoutMillis = c.timeoutSeconds * 1000L)
-        val engine = if (c.fixtures) {
-            MeridianFixtures.openMeteoEngine(FixtureClock(FIXTURE_NOW_MILLIS), StorageOption.none())
-        } else {
-            MeridianEngine.create(EngineConfig(listOf(EngineSource.openMeteo()), StorageOption.none()))
-        }
-        val result = engine.use { it.fetch(request) }
+        val request = WeatherRequest(
+            GeoCoordinates(latitude, longitude), features,
+            timeoutMillis = c.timeoutSeconds * 1000L,
+            elevationMeters = elevationMeters,
+        )
+        val result = engine.fetch(request)
 
         val order = View.entries.filter { it in c.views }
         val views = linkedMapOf<View, ViewData?>()
@@ -122,7 +155,9 @@ internal object Cli {
 
         val report = Report(
             label = label, latitude = latitude, longitude = longitude, country = country, admin = admin,
-            named = named, fixtures = c.fixtures, units = c.units, fetchedAtMillis = result.completedAtEpochMillis,
+            weatherAttribution = result.attributions.single(),
+            locationCredit = locationCredit,
+            fixtures = c.fixtures, units = c.units, fetchedAtMillis = result.completedAtEpochMillis,
             views = views, problems = problems,
         )
         out.print(if (c.json) JsonRenderer.render(report) else TextRenderer.render(report))

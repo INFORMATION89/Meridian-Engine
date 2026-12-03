@@ -106,7 +106,7 @@ internal object Args {
                 throw UsageException("Give both a latitude and a longitude.")
             positional.size == 1 -> {
                 val name = positional[0].trim()
-                if (name.isEmpty()) throw UsageException("The place name is empty.")
+                if (name.length !in 2..100) throw UsageException("The place name must have 2 to 100 characters.")
                 Place.Name(name)
             }
             positional.size == 2 -> Place.Coordinates(
@@ -142,6 +142,8 @@ internal object Args {
         |  meridian forecast <latitude> <longitude> [options]
         |  meridian forecast "<place name>" [options]
         |  meridian --version | --help
+        |
+        |Place names must have 2 to 100 characters after trimming.
         |
         |Options:
         |  --current, --hourly, --daily   Show only these views (default: all three)

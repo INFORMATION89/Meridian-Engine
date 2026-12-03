@@ -1,5 +1,7 @@
 package io.meridian.contractspike
 
+import io.meridian.openmeteo.GEONAMES_ATTRIBUTION
+import io.meridian.openmeteo.OPEN_METEO_ATTRIBUTION
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.math.round
 import kotlinx.coroutines.CancellationException
@@ -86,6 +88,7 @@ class WeatherRequest(
      * shorten the engine's default of 15 s, never extend it; null uses the default.
      */
     val timeoutMillis: Long? = null,
+    val elevationMeters: Double? = null,
 ) : ValueObject() {
     init {
         require(features.isNotEmpty()) { "At least one weather feature must be requested." }
@@ -94,9 +97,12 @@ class WeatherRequest(
             "A stale-age limit is only valid with ALLOW_STALE."
         }
         require(timeoutMillis == null || timeoutMillis > 0) { "A request timeout must be positive." }
+        require(elevationMeters == null || elevationMeters in supportedElevationMeters) {
+            "Elevation must be finite and between -500 and 9000 metres."
+        }
     }
 
-    override val parts: List<Any?> get() = listOf(location, features, cachePolicy, maxStaleAgeMillis, timeoutMillis)
+    override val parts: List<Any?> get() = listOf(location, features, cachePolicy, maxStaleAgeMillis, timeoutMillis, elevationMeters)
 
     /** Test and implementation helper; not part of the consumer API. */
     internal fun copy(
@@ -105,7 +111,8 @@ class WeatherRequest(
         cachePolicy: CachePolicy = this.cachePolicy,
         maxStaleAgeMillis: Long = this.maxStaleAgeMillis,
         timeoutMillis: Long? = this.timeoutMillis,
-    ): WeatherRequest = WeatherRequest(location, features, cachePolicy, maxStaleAgeMillis, timeoutMillis)
+        elevationMeters: Double? = this.elevationMeters,
+    ): WeatherRequest = WeatherRequest(location, features, cachePolicy, maxStaleAgeMillis, timeoutMillis, elevationMeters)
 }
 
 @ExperimentalWeatherContractSpike
@@ -160,8 +167,9 @@ sealed interface FeatureOutcome {
 class WeatherResult internal constructor(
     val outcomes: Map<WeatherFeature, FeatureOutcome>,
     val completedAtEpochMillis: Long,
+    val attributions: List<Attribution>,
 ) : ValueObject() {
-    override val parts: List<Any?> get() = listOf(outcomes, completedAtEpochMillis)
+    override val parts: List<Any?> get() = listOf(outcomes, completedAtEpochMillis, attributions)
 }
 
 @ExperimentalWeatherContractSpike
@@ -169,6 +177,7 @@ internal data class FeatureCacheKey(
     val latitude: Double,
     val longitude: Double,
     val feature: WeatherFeature,
+    val elevationMeters: Int? = null,
 ) {
     companion object {
         /**
@@ -186,11 +195,12 @@ internal data class FeatureCacheKey(
          * Builds the cache identity from normalised coordinates: `-0.0` becomes `0.0`, and
          * coordinates are rounded to [CACHE_COORDINATE_DECIMALS] decimal places.
          */
-        fun of(location: GeoCoordinates, feature: WeatherFeature): FeatureCacheKey =
+        fun of(location: GeoCoordinates, feature: WeatherFeature, elevationMeters: Double? = null): FeatureCacheKey =
             FeatureCacheKey(
                 normalise(location.latitude),
                 normalise(location.longitude),
                 feature,
+                elevationMeters?.let { round(it / 10).toInt() * 10 },
             )
 
         internal fun normalise(value: Double): Double {
@@ -291,22 +301,25 @@ class WeatherContractEngine private constructor(
     private val source: WeatherSource,
     private val clock: WeatherClock,
     private val store: WeatherStore?,
+    private val placeSearcher: PlaceSearcher?,
     @Suppress("UNUSED_PARAMETER") internalStorageMarker: Unit,
 ) : AutoCloseable {
     // Engines are created by Meridian (fixtures today, a factory later), never by consumers.
     internal constructor(
         source: WeatherSource,
         clock: WeatherClock,
-    ) : this(source, clock, null, Unit)
+    ) : this(source, clock, null, null, Unit)
 
     internal constructor(
         source: WeatherSource,
         clock: WeatherClock,
         storage: StorageOption,
+        placeSearcher: PlaceSearcher? = null,
     ) : this(
         source,
         clock,
         if (storage.kind == StorageOption.Kind.IN_MEMORY) InMemoryWeatherStore() else null,
+        placeSearcher,
         Unit,
     )
 
@@ -314,7 +327,8 @@ class WeatherContractEngine private constructor(
         source: WeatherSource,
         clock: WeatherClock,
         store: WeatherStore,
-    ) : this(source, clock, store, Unit)
+        placeSearcher: PlaceSearcher? = null,
+    ) : this(source, clock, store, placeSearcher, Unit)
 
     private val engineJob = SupervisorJob()
     private val engineScope = CoroutineScope(engineJob)
@@ -334,12 +348,23 @@ class WeatherContractEngine private constructor(
     }
 
     @Throws(EngineClosedException::class, CancellationException::class)
-    suspend fun fetch(request: WeatherRequest): WeatherResult {
+    suspend fun fetch(request: WeatherRequest): WeatherResult = withEngine { fetchAllFeatures(request) }
+
+    @Throws(EngineClosedException::class, CancellationException::class)
+    suspend fun searchPlaces(request: PlaceSearchRequest): PlaceSearchResult = withEngine {
+        placeSearcher?.search(request) ?: PlaceSearchResult.Unavailable(
+            listOf(WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE)),
+            listOf(GEONAMES_ATTRIBUTION),
+            clock.nowEpochMillis(),
+        )
+    }
+
+    private suspend fun <T> withEngine(operation: suspend () -> T): T {
         if (closeSignal.isCompleted) throw EngineClosedException()
         // The work is a child of the engine's job so close can cancel it. It runs on the
         // caller's dispatcher, so callers keep their threading model.
         val dispatcher = currentCoroutineContext()[ContinuationInterceptor] ?: Dispatchers.Default
-        val work = engineScope.async(dispatcher) { fetchAllFeatures(request) }
+        val work = engineScope.async(dispatcher) { operation() }
         try {
             return work.await()
         } catch (cancelled: CancellationException) {
@@ -364,14 +389,14 @@ class WeatherContractEngine private constructor(
                 outcomes[feature] = outcome.await()
             }
         }
-        return WeatherResult(outcomes, clock.nowEpochMillis())
+        return WeatherResult(outcomes, clock.nowEpochMillis(), listOf(OPEN_METEO_ATTRIBUTION))
     }
 
     private suspend fun fetchFeature(
         request: WeatherRequest,
         feature: WeatherFeature,
     ): FeatureOutcome {
-        val key = FeatureCacheKey.of(request.location, feature)
+        val key = FeatureCacheKey.of(request.location, feature, request.elevationMeters)
         var cached: FeatureData? = null
         // Every storage problem during this request is reported, whatever the source outcome.
         val storageProblems = mutableListOf<WeatherProblem>()
@@ -442,7 +467,7 @@ class WeatherContractEngine private constructor(
             // A cancelled fetch never writes, even if the source already returned.
             currentCoroutineContext().ensureActive()
             try {
-                store.write(key, sourceOutcome.data)
+                store.write(key, sourceOutcome.data.withRoundedGridCells())
             } catch (cancelled: CancellationException) {
                 if (!currentCoroutineContext().isActive) throw cancelled
                 storageProblems += WeatherProblem(WeatherProblemCode.STORAGE_WRITE_FAILED)

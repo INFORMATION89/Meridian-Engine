@@ -9,6 +9,7 @@ import io.meridian.contractspike.Derivation
 import io.meridian.contractspike.ExperimentalWeatherContractSpike
 import io.meridian.contractspike.FeatureData
 import io.meridian.contractspike.FeatureOutcome
+import io.meridian.contractspike.GridCell
 import io.meridian.contractspike.MissingReason
 import io.meridian.contractspike.NativeResolution
 import io.meridian.contractspike.Provenance
@@ -72,12 +73,20 @@ internal object OpenMeteoParser {
         val expiry = if (feature == WeatherFeature.CURRENT_CONDITIONS) CURRENT_EXPIRY_MILLIS else FORECAST_EXPIRY_MILLIS
         val isBestMatch = model == OpenMeteoModel.BEST_MATCH
         val retrieval = Retrieval(fetchedAt, fetchedAt + expiry, DataFreshness.FRESH)
+        val latitude = (root["latitude"] as? Double)?.takeIf { it in -90.0..90.0 }
+        val longitude = (root["longitude"] as? Double)?.takeIf { it in -180.0..180.0 }
+        val cell = if (latitude != null && longitude != null) {
+            GridCell(latitude, longitude, (root["elevation"] as? Double)?.takeIf { it.isFinite() })
+        } else null
+        val resolution = if (isBestMatch || cell != null) {
+            NativeResolution(if (isBestMatch) HOUR_MILLIS else null, null, cell)
+        } else null
         fun provenance(productId: String?) = Provenance(
             DataNature.FORECAST,
             SourceIdentity("open-meteo", productId, null, null),
             null,
             retrieval,
-            if (isBestMatch) NativeResolution(HOUR_MILLIS, null) else null,
+            resolution,
             Derivation.Native,
         )
         val modelProvenance = provenance(model.productId)
