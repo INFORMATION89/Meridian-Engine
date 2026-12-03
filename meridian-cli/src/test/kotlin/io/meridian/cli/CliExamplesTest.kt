@@ -30,7 +30,12 @@ class CliExamplesTest {
             val expected = resource("/examples/${case[0]}")
             val run = runCli(*case.drop(2).toTypedArray())
             assertEquals(case[1].toInt(), run.code, "exit code for ${case[0]}: ${run.err}")
-            assertEquals(expected, run.out, "output for ${case[0]}; actual was:\n${run.out}")
+            if (case[0].endsWith(".stderr")) {
+                assertEquals("", run.out, "stdout for ${case[0]}")
+                assertEquals(expected, run.err.replace("\r\n", "\n"), "stderr for ${case[0]}")
+            } else {
+                assertEquals(expected, run.out, "stdout for ${case[0]}")
+            }
         }
     }
 

@@ -20,6 +20,7 @@ dependencies {
 application {
     mainClass.set("io.meridian.cli.MainKt")
     applicationName = "meridian"
+    applicationDefaultJvmArgs = listOf("-Djava.net.useSystemProxies=true")
 }
 
 distributions {

@@ -75,6 +75,7 @@ internal object Cli {
                         for (p in found.candidates) {
                             err.println("  ${p.label()}: ${Fmt.two(p.latitude)} ${Fmt.two(p.longitude)}")
                         }
+                        err.println(Attribution.LOCATION_LINE)
                         if (c.json) out.print(JsonRenderer.placeError("ambiguous", place.text, found.candidates))
                         return Exit.PLACE
                     }
