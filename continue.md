@@ -1,7 +1,7 @@
 # Meridian — what to do next
 
 **Updated:** 2026-12-03  
-**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. First: task 31b (any model, including ChatGPT) and Opus task S1. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.  
+**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. First: task 31b, then S2 (both can be done by ChatGPT or Sonnet). The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.  
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
@@ -132,7 +132,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 
 **Goal:** an Android app can depend on Meridian and show now, hourly and 10-day forecasts, search cities, use the phone's location, keep the last forecast offline, and show official alerts for Mexico. iOS comes after. "My location" needs only coordinates from the app; Meridian never reads the GPS itself. Proven with a standalone Android sample, never with Solstice code. Do these after tasks 31-32 and before 35-41.
 
-- **S1. [Opus] Public API for Solstice.** Proposed 2026-12-03 in `docs/design/S1_SOLSTICE_PUBLIC_API.md`; waiting for the owner's answers in its section 9. Design the public types: place search (GeoNames credit), opt-in on-device storage serving the last forecast as stale when offline, and alert queries. Public type change, so Opus. Done when the design doc is approved.
+- **S1. [Opus] Public API for Solstice.** Done: owner approved `docs/design/S1_SOLSTICE_PUBLIC_API.md` on 2026-12-03 (the app names "my location"; saved weather is kept out of phone backups; 7-day limit). Design the public types: place search (GeoNames credit), opt-in on-device storage serving the last forecast as stale when offline, and alert queries. Public type change, so Opus. Done when the design doc is approved.
 - **S2. Place search in the engine.** Move the CLI geocoder into common Ktor code with recorded fixtures; the CLI uses it. Done when tests pass on the full matrix.
 - **S3. On-device saving.** Task 29 revived: the optional SQLDelight store (Android driver first) with the O2 atomicity rules and the decision register's retention. Done when atomicity, migration, retention and offline-stale tests pass.
 - **S4. [Opus] Mexico alerts spec.** Refresh `docs/specs/M3_ALERTS.md` for SMN CAP alerts (through WMO SWIC or the FOSS Public Alert Server): terms, credit, limits. Owner yes on the source before any code.

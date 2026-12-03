@@ -1,6 +1,6 @@
 # S1: public API for Solstice-ready
 
-**Status:** proposed by Opus 2026-12-03, waiting for owner approval.
+**Status:** approved by the owner 2026-12-03 (answers in section 9).
 **Builds on:**
 - the M0.2 contract (`docs/specs/M0_2_PUBLIC_API_STORAGE.md`, O1 and O2 designs, ADR-0004, the decision register);
 - the M1 spec;
@@ -196,7 +196,7 @@ class OfficialAlert(
   - the public surface is read from Kotlin and Java (and later Swift) contract samples;
   - changelog entries are present.
 
-## 9. Owner questions (plain language)
+## 9. Owner questions (answered 2026-12-03: 1 yes, 2 yes, 3 seven days OK)
 
 1. **Naming "my location":** Meridian gives weather for the phone's position but can't name the town (no free service for that). The app names it with the phone's own built-in place lookup, or just shows "My location". **Recommended: yes, the app does it.**
 2. **Phone backups:** saved weather is kept out of the phone's cloud backup, because it shows roughly where the user has been. **Recommended: yes, keep it out.**
