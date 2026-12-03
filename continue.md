@@ -129,6 +129,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 
 ### 32. Owner: approve M1
 - **Do:** the agent gives the owner a plain-language summary and a way to try the CLI. On yes, the agent merges.
+- **macOS download:** Extract the `meridian-cli-macos` artifact ZIP, then extract `meridian-cli-macos.tar.gz` to get the app bundle. From the extracted folder, run `./meridian.app/Contents/MacOS/meridian forecast "Mexico City"`. Use a run that publishes the tar archive. Older downloads can fail bundle signature verification.
 
 ## Solstice-ready milestone (owner approved 2026-12-03)
 
