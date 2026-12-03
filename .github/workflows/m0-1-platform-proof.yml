@@ -185,6 +185,7 @@ jobs:
       - name: Build, test and execute packaged JVM consumer
         shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           .\gradlew.bat --warning-mode=all --stacktrace :engine:desktopTest :desktop-consumer:installDist
           .\desktop-consumer\build\install\desktop-consumer\bin\desktop-consumer.bat
           # Stop Gradle daemons so file locks do not prevent the Basic cache from being archived.
@@ -192,6 +193,7 @@ jobs:
       - name: Package and launch self-contained desktop app image
         shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           $inputDir = (Resolve-Path ".\desktop-consumer\build\install\desktop-consumer\lib").Path
           $mainJar = (Get-ChildItem $inputDir -Filter "desktop-consumer*.jar" | Select-Object -First 1).Name
           $destDir = ".\desktop-consumer\build\jpackage"

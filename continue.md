@@ -71,7 +71,7 @@ Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 
 ### Tasks 20-23: done 2026-11-29
 Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`.
-- 20 Leakage rules and frozen `splits.json` (SHA-256 `77874de6…f00d`; changing it breaks `CommittedSplitsTest` on purpose). 21 Baseline report `docs/reports/m0_3_baseline/` (INDICATIVE only, 7 runs).
+- 20 Leakage rules and frozen split manifest. splits.json SHA-256: `77874de6cca8b5cb804f76a3fa5e0cb34832fec9316e6ed8a0398d653491f00d`. 21 Baseline report `docs/reports/m0_3_baseline/` (INDICATIVE only, 7 runs).
 - 22 [Opus] Independent rerun byte-identical (`REPRODUCTION.md`). 23 Owner approved M0.3.
 
 ## First release: v0.1 (M1, plus parts of M2 and M5)
@@ -148,7 +148,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 
 ### 34. Second source adapter
 - **Merged:** [PR #61](https://github.com/INFORMATION89/Meridian-Engine/pull/61) added internal GFS and IFS requests. Both returned 10-day Mexico City forecasts, all 39 focused JVM tests passed, and the CLI fixture check passed. IFS daily UV stayed missing where the provider returned no values.
-- **Pending:** No platform run was found for the PR head or the merge commit. Run [MER-0.1 platform proof](https://github.com/INFORMATION89/Meridian-Engine/actions/workflows/m0-1-platform-proof.yml) on `main` and record the run before marking task 34 done.
+- **Platform verification pending:** [MER-0.1 platform proof #324](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47037455249) on `main` (`91b649d`) exposed a missing frozen-hash entry, CRLF conversion of `splits.json` on Windows, and a Windows step that masked the Gradle failure. Maven Central returned HTTP 429 during the licence audit. Record a passing run on `main` after the fixes land.
 - **Needs:** task 33.
 - **Do:** the same as tasks 25 and 26 for the second source, including its fixtures, credit and limits. If it needs an API key, the user supplies it through configuration and it is never stored in the repository.
 - **Done when:** its tests pass on the full matrix.
