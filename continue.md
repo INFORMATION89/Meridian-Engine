@@ -41,8 +41,8 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - Completion evidence is recorded for tasks 10–11, 15, 19, 22, 24, 30a, 31, S1, and 33. Task 22 reproduced the original report from pinned inputs in a fresh environment. A second implementation of the metrics remains unverified.
 - S4 is ready for specification work. The alert source still needs owner approval before S5. S9 follows the Android sample. Task 36 waits for S10 and task 35, and task 39 waits for tasks 31–38.
 - Independent Opus review is still unverified for [PR #60](https://github.com/INFORMATION89/Meridian-Engine/pull/60), [PR #72](https://github.com/INFORMATION89/Meridian-Engine/pull/72), and [PR #73](https://github.com/INFORMATION89/Meridian-Engine/pull/73). All three merged with “Opus review pending” in the title and no submitted GitHub reviews. The owner approved the task 33 source choice and the Codex exceptions for S2 and S3.
-- S3 sweeps expired records on database operations and tracks pending writes per engine instance. The cross-check should confirm how long bytes can remain in an idle database and what happens if two engines use the same store during a clear.
-- Task 34b's [main-branch platform run](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47040689304/attempts/2) passed, and [PR #66](https://github.com/INFORMATION89/Meridian-Engine/pull/66) still holds the proposed status update. Its evidence predates the later S2 and S3 runs.
+- S3's two storage cases reproduced on macOS arm64 at `380f018` with synthetic forecasts, a fixture clock, and a temporary SQLite database. After seven days plus 1 ms without store activity, a raw query still found the row. The next offline fetch returned no saved data and swept the row. In the shared-store check, a second engine paused before writing, the first engine cleared the database, and releasing the second engine's pending write restored a row. Android was outside these checks.
+- Task 34b's [main-branch platform run](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47040689304/attempts/2) passed at `07c2876`. The task entries below record the evidence previously proposed in [PR #66](https://github.com/INFORMATION89/Meridian-Engine/pull/66).
 
 ### [Opus] Independently cross-check the Opus task audit
 
@@ -168,21 +168,19 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 - **Do:** compare free candidates such as AccuWeather's free tier, MET Norway (Yr), and a second model from Open-Meteo. Check terms (free and non-commercial use, caching, redistribution, keys, rate limits), Mexico coverage, and **independence**: a source fed by the same model as the first adds little to a blend. Explain the options to the owner in plain language with pros, cons and a recommendation.
 - **Done when:** the owner has chosen, and an admission record like `docs/decisions/M0_3_DATASET_ADMISSION.md` is merged.
 
-### 34. Second source adapter
+### 34. Second source adapter (done)
 - **Merged:** [PR #61](https://github.com/INFORMATION89/Meridian-Engine/pull/61) added internal GFS and IFS requests. Both returned 10-day Mexico City forecasts, all 39 focused JVM tests passed, and the CLI fixture check passed. IFS daily UV stayed missing where the provider returned no values.
-- **Platform verification pending:** [MER-0.1 platform proof #324](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47037455249) on `main` (`91b649d`) exposed a missing frozen-hash entry, CRLF conversion of `splits.json` on Windows, and a Windows step that masked the Gradle failure. Maven Central returned HTTP 429 during the licence audit. Record a passing run on `main` after the fixes land.
+- **Platform verification:** [PR #65](https://github.com/INFORMATION89/Meridian-Engine/pull/65) fixed the manifest and Windows failures from the first run. The [full matrix](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47040689304/attempts/2) then passed on `main` at `07c2876`.
 - **Needs:** task 33.
 - **Do:** the same as tasks 25 and 26 for the second source, including its fixtures, credit and limits. If it needs an API key, the user supplies it through configuration and it is never stored in the repository.
 - **Done when:** its tests pass on the full matrix.
 
-### 34b. [Any model] Platform run for task 34
-- **Needs:** PR #61 merged (done).
-- **Do:** start `MER-0.1 platform proof` on `main` with `workflow_dispatch`. If it passes, record the run link under task 34 and mark task 34 done. If it fails, fix the cause in a PR, following the two-diagnosis rule.
-- **Done when:** the full matrix passes on `main`, with the run linked here.
+### 34b. [Any model] Platform run for task 34 (done)
+- The post-fix manual run on `main` passed. See the link under task 34.
 
 ### 35. Source catalog and fallback (M2 slice) — paused until S10
 - **Owner approved 2026-12-02:** each consuming app can order the Meridian sources it enables. Best Match is the default if no custom order is supplied.
-- **Review:** [PR #62](https://github.com/INFORMATION89/Meridian-Engine/pull/62) proposes per-feature fallback with typed reasons, model provenance, source-specific cache keys, and one shared Open-Meteo budget. Its [documentation check](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46976495040) passed. Public contract review and task 34 platform verification are pending.
+- **Review:** [PR #62](https://github.com/INFORMATION89/Meridian-Engine/pull/62) proposes per-feature fallback with typed reasons, model provenance, source-specific cache keys, and one shared Open-Meteo budget. Its [documentation check](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46976495040) passed. Public contract review is pending.
 - **Needs:** task 34.
 - **Do:** let the engine hold several sources: enable or disable each one in the configuration, per-source limits, request planning, and fallback when one fails, with the reasons exposed (spec `docs/specs/M2_PROVENANCE.md`). Each value keeps its own source in its provenance.
 - **Done when:** tests cover one source failing, both failing, rate limits, and partial success.
