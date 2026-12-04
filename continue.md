@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-04
 
-**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. S2 merged, and S3 passed the platform matrix and is open for review. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.
+**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. S2 and S3 merged. S4 is next. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
@@ -33,8 +33,22 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- **Next work:** S4, Mexico alerts specification, after S3 merges.
+- **Next work:** S4, Mexico alerts specification. The Opus cross-check below can run independently.
 - Still unverified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
+
+### Opus task audit (2026-12-04)
+
+- Completion evidence is recorded for tasks 10–11, 15, 19, 22, 24, 30a, 31, S1, and 33. Task 22 reproduced the original report from pinned inputs in a fresh environment. A second implementation of the metrics remains unverified.
+- S4 is ready for specification work. The alert source still needs owner approval before S5. S9 follows the Android sample. Task 36 waits for S10 and task 35, and task 39 waits for tasks 31–38.
+- Independent Opus review is still unverified for [PR #60](https://github.com/INFORMATION89/Meridian-Engine/pull/60), [PR #72](https://github.com/INFORMATION89/Meridian-Engine/pull/72), and [PR #73](https://github.com/INFORMATION89/Meridian-Engine/pull/73). All three merged with “Opus review pending” in the title and no submitted GitHub reviews. The owner approved the task 33 source choice and the Codex exceptions for S2 and S3.
+- S3 sweeps expired records on database operations and tracks pending writes per engine instance. The cross-check should confirm how long bytes can remain in an idle database and what happens if two engines use the same store during a clear.
+- Task 34b's [main-branch platform run](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47040689304/attempts/2) passed, and [PR #66](https://github.com/INFORMATION89/Meridian-Engine/pull/66) still holds the proposed status update. Its evidence predates the later S2 and S3 runs.
+
+### [Opus] Independently cross-check the Opus task audit
+
+- Verify the completion evidence, pending reviews, and prerequisites above. Compare the model-routing rules with the owner-approved S2 and S3 exceptions, and check the remaining task 34b documentation against the actual main-branch run.
+- Review the merged diffs for #60, #72, and #73. Check model provenance and attribution, S2's public API and cancellation against S1, and S3's write atomicity, migrations, seven-day retention, deletion across engine instances, and Android no-backup behavior. Identify which conclusions follow from the existing tests and which need targeted verification.
+- Done when a review report records the exact commits checked, evidence, findings by severity, and any follow-up or owner decision. Keep source admission and milestone approvals with the owner.
 
 ## Top goal (owner, 2026-11-29)
 
@@ -137,7 +151,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 
 - **S1. [Opus] Public API for Solstice (done 2026-12-03).** The owner approved the [design](docs/design/S1_SOLSTICE_PUBLIC_API.md), including app-owned location naming and excluding saved forecasts from cloud backups.
 - **S2. Place search in the engine (done).** Shared Ktor search, CLI integration, elevation, grid-cell metadata, and attribution merged in [PR #72](https://github.com/INFORMATION89/Meridian-Engine/pull/72). The [full platform matrix](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47235887525) and [packaged CLI checks](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47235887728) passed at `59c8861`.
-- **S3. On-device saving (implementation and verification done).** The optional SQLDelight forecast store for Android and JVM desktop is in [PR #73](https://github.com/INFORMATION89/Meridian-Engine/pull/73) for review. The [platform matrix](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47282534444) and [packaged CLI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47282534414) passed at `208449c`.
+- **S3. On-device saving (done).** The optional SQLDelight forecast store for Android and JVM desktop merged in [PR #73](https://github.com/INFORMATION89/Meridian-Engine/pull/73). The [platform matrix](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47284145185) and [packaged CLI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47284145092) passed at `744318a`. Independent Opus review is tracked above.
 - **S4. [Opus] Mexico alerts spec.** Refresh `docs/specs/M3_ALERTS.md` for SMN CAP alerts (through WMO SWIC or the FOSS Public Alert Server): terms, credit, limits. Owner yes on the source before any code.
 - **S5. Mexico alerts.** CAP parsing, point-in-area test, expiry and updates, fixtures. Done when tests pass on the full matrix.
 - **S6. Owner: how Solstice gets Meridian.** Recommend a free GitHub Release or GitHub Packages AAR. Include the mobile notice files.
