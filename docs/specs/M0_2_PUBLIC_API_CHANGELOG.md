@@ -56,3 +56,10 @@
 - `WeatherRequest.elevationMeters` optionally supplies elevation to Open-Meteo. Cache keys distinguish elevations in 10-metre steps.
 - `WeatherResult.attributions` and `PlaceSearchResult.attributions` carry the applicable provider credits. `NativeResolution.gridCell` optionally identifies the model grid point. Cached grid coordinates use two decimal places.
 - Place search shares the forecast request budget and keeps queries and results transient. The CLI uses the same engine search path with live and fixture data.
+
+## Optional on-device forecast storage (S3)
+
+- Android apps can opt in with `SqliteStorage.persistent(context)` from `meridian-storage-sqlite`. JVM desktop apps opt in with `SqliteStorage.persistent(appId)`. Pass the returned `StorageOption` to `EngineConfig`.
+- `WeatherContractEngine.clearStoredData()` and the JVM/Android `clearStoredDataAsync()` delete saved forecasts. An in-flight request started before a successful clear cannot repopulate the same engine's store.
+- Request `CachePolicy.ALLOW_STALE` with the desired stale age when fetching a forecast to use offline. A saved record expires at the forecast's expiry plus that age, with a maximum retention of seven days from the original fetch. An expired record inside the database retention window can report `CACHE_EXPIRED` if a later request permits a shorter stale period. Once swept, it is a cache miss.
+- The optional store uses a versioned SQLite database. Each committed row holds one complete, checksummed feature record, the rounded cache identity, and the retention cutoff. Android stores it in the app's no-backup directory. Schema versions newer than this implementation are left in place. An unreadable record is treated as a storage failure; a corrupt payload is removed if it still matches the inspected record.

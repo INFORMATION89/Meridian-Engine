@@ -9,6 +9,7 @@ kotlin {
 
 dependencies {
     implementation(project(":engine"))
+    implementation(project(":meridian-storage-sqlite"))
 }
 
 application {

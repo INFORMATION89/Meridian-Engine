@@ -1,0 +1,65 @@
+@file:OptIn(ExperimentalWeatherContractSpike::class, InternalMeridianApi::class)
+
+package io.meridian.storage.sqlite
+
+import app.cash.sqldelight.db.SqlDriver
+import io.meridian.contractspike.ExperimentalWeatherContractSpike
+import io.meridian.contractspike.InternalMeridianApi
+import io.meridian.contractspike.MeridianStorageInternals
+import io.meridian.contractspike.StorageOption
+import io.meridian.storage.sqlite.db.ForecastCacheDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+internal const val DATABASE_NAME = "meridian-forecast-cache.db"
+
+internal fun sqliteStorage(driver: () -> SqlDriver): StorageOption =
+    MeridianStorageInternals.persistent { now -> SqliteForecastStore(now, driver) }
+
+/** Connections are bounded to a single operation, so closing the engine never waits for SQLite. */
+internal class SqliteForecastStore(
+    private val nowEpochMillis: () -> Long,
+    private val openDriver: () -> SqlDriver,
+    /** Tests can interrupt the operation at the last point before commit. */
+    private val beforeCommit: () -> Unit = {},
+) : MeridianStorageInternals.Backend {
+    override suspend fun read(key: String): ByteArray? = transact {
+        forecastCacheQueries.readRecord(key).executeAsOneOrNull()
+    }
+
+    override suspend fun write(key: String, payload: ByteArray, retainUntilMillis: Long) {
+        transact {
+            if (retainUntilMillis > nowEpochMillis()) {
+                forecastCacheQueries.replaceRecord(key, retainUntilMillis, payload)
+                beforeCommit()
+                forecastCacheQueries.sweep(nowEpochMillis())
+            }
+        }
+    }
+
+    override suspend fun discard(key: String, payload: ByteArray) {
+        transact { forecastCacheQueries.discardRecord(key, payload) }
+    }
+
+    override suspend fun clear() {
+        transact { forecastCacheQueries.clearRecords() }
+    }
+
+    private suspend fun <T> transact(block: ForecastCacheDatabase.() -> T): T = withContext(Dispatchers.IO) {
+        val context = currentCoroutineContext()
+        context.ensureActive()
+        openDriver().use { driver ->
+            val database = ForecastCacheDatabase(driver)
+            context.ensureActive()
+            database.transactionWithResult {
+                driver.execute(null, "PRAGMA secure_delete = ON", 0)
+                database.forecastCacheQueries.sweep(nowEpochMillis())
+                val result = database.block()
+                context.ensureActive()
+                result
+            }
+        }
+    }
+}

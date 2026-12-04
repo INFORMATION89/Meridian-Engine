@@ -21,7 +21,7 @@ abstract class ValueObject internal constructor() {
 
 /** An open set of measured or forecast quantities, identified by a stable string id. */
 @ExperimentalWeatherContractSpike
-class Quantity private constructor(val id: String) : ValueObject() {
+class Quantity internal constructor(val id: String) : ValueObject() {
     override val parts: List<Any?> get() = listOf(id)
 
     companion object {
@@ -41,7 +41,7 @@ class Quantity private constructor(val id: String) : ValueObject() {
 }
 
 @ExperimentalWeatherContractSpike
-class VerticalReference private constructor(val id: String) : ValueObject() {
+class VerticalReference internal constructor(val id: String) : ValueObject() {
     override val parts: List<Any?> get() = listOf(id)
 
     companion object {

@@ -1,0 +1,23 @@
+CREATE TABLE forecast_record (
+    cache_key TEXT NOT NULL PRIMARY KEY,
+    retained_until_millis INTEGER NOT NULL,
+    payload BLOB NOT NULL
+);
+
+CREATE INDEX forecast_record_retention ON forecast_record(retained_until_millis);
+
+readRecord:
+SELECT payload FROM forecast_record WHERE cache_key = ?;
+
+replaceRecord:
+INSERT OR REPLACE INTO forecast_record(cache_key, retained_until_millis, payload)
+VALUES (?, ?, ?);
+
+discardRecord:
+DELETE FROM forecast_record WHERE cache_key = ? AND payload = ?;
+
+sweep:
+DELETE FROM forecast_record WHERE retained_until_millis <= ?;
+
+clearRecords:
+DELETE FROM forecast_record;
