@@ -2,6 +2,7 @@
 
 package io.meridian.storage.sqlite
 
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import io.meridian.contractspike.ExperimentalWeatherContractSpike
 import io.meridian.contractspike.InternalMeridianApi
@@ -54,7 +55,12 @@ internal class SqliteForecastStore(
             val database = ForecastCacheDatabase(driver)
             context.ensureActive()
             database.transactionWithResult {
-                driver.execute(null, "PRAGMA secure_delete = ON", 0)
+                // The assignment returns a row. Android's non-query statement API may
+                // reject row-producing SQLite statements.
+                driver.executeQuery(null, "PRAGMA secure_delete = ON", { cursor ->
+                    check(cursor.next().value && cursor.getLong(0) == 1L)
+                    QueryResult.Unit
+                }, 0)
                 database.forecastCacheQueries.sweep(nowEpochMillis())
                 val result = database.block()
                 context.ensureActive()
