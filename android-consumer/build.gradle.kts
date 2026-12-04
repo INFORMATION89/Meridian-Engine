@@ -16,6 +16,7 @@ android {
 
 dependencies {
     implementation(project(":engine"))
+    implementation(project(":meridian-storage-sqlite"))
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
 }

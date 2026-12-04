@@ -23,4 +23,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Meridian-MER-0.1"
-include(":engine", ":desktop-consumer", ":android-consumer", ":meridian-cli")
+include(":engine", ":desktop-consumer", ":android-consumer", ":meridian-cli", ":meridian-storage-sqlite")

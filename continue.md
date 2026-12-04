@@ -1,7 +1,8 @@
 # Meridian — what to do next
 
-**Updated:** 2026-12-03  
-**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. The owner approved M1 and the S1 design. S2 passed the platform matrix and is open for review. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.
+**Updated:** 2026-12-04
+
+**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. S2 merged, and S3 passed the platform matrix and is open for review. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
@@ -32,7 +33,7 @@ Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, 
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- **Next work:** S3, on-device saving, after S2 merges.
+- **Next work:** S4, Mexico alerts specification, after S3 merges.
 - Still unverified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
 
 ## Top goal (owner, 2026-11-29)
@@ -135,8 +136,8 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 **Goal:** an Android app can depend on Meridian and show now, hourly and 10-day forecasts, search cities, use the phone's location, keep the last forecast offline, and show official alerts for Mexico. iOS comes after. "My location" needs only coordinates from the app; Meridian never reads the GPS itself. Proven with a standalone Android sample, never with Solstice code. Do these after tasks 31-32 and before 35-41.
 
 - **S1. [Opus] Public API for Solstice (done 2026-12-03).** The owner approved the [design](docs/design/S1_SOLSTICE_PUBLIC_API.md), including app-owned location naming and excluding saved forecasts from cloud backups.
-- **S2. Place search in the engine (implementation and verification done).** Shared Ktor search, CLI integration, elevation, grid-cell metadata, and attribution are in [PR #72](https://github.com/INFORMATION89/Meridian-Engine/pull/72) for review. The [full platform matrix](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47235887525) and [packaged CLI checks](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47235887728) passed at `59c8861`.
-- **S3. On-device saving.** Task 29 revived: the optional SQLDelight store (Android driver first) with the O2 atomicity rules and the decision register's retention. Done when atomicity, migration, retention and offline-stale tests pass.
+- **S2. Place search in the engine (done).** Shared Ktor search, CLI integration, elevation, grid-cell metadata, and attribution merged in [PR #72](https://github.com/INFORMATION89/Meridian-Engine/pull/72). The [full platform matrix](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47235887525) and [packaged CLI checks](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47235887728) passed at `59c8861`.
+- **S3. On-device saving (implementation and verification done).** The optional SQLDelight forecast store for Android and JVM desktop is in [PR #73](https://github.com/INFORMATION89/Meridian-Engine/pull/73) for review. The [platform matrix](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47282534444) and [packaged CLI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47282534414) passed at `208449c`.
 - **S4. [Opus] Mexico alerts spec.** Refresh `docs/specs/M3_ALERTS.md` for SMN CAP alerts (through WMO SWIC or the FOSS Public Alert Server): terms, credit, limits. Owner yes on the source before any code.
 - **S5. Mexico alerts.** CAP parsing, point-in-area test, expiry and updates, fixtures. Done when tests pass on the full matrix.
 - **S6. Owner: how Solstice gets Meridian.** Recommend a free GitHub Release or GitHub Packages AAR. Include the mobile notice files.

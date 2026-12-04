@@ -199,7 +199,7 @@ def main() -> int:
         f"- Unique third-party coordinates with multiple declared license entries: **{len(multiple_license)}**",
         f"- Distinct license labels across unique third-party coordinates: **{len(all_label_counts)}**",
         f"- Coordinates represented in Gradle lockfiles: **{len(unique) - len(unmatched)}**",
-        f"- Coordinates absent from the three project lockfiles: **{len(unmatched)}** (review as buildscript/plugin/tool graph or inventory gap)",
+        f"- Coordinates absent from the supplied project lockfiles: **{len(unmatched)}** (review as buildscript/plugin/tool graph or inventory gap)",
         "",
         "## Unique third-party coordinates by license label",
         "",

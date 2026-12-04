@@ -15,6 +15,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -215,8 +216,17 @@ internal data class FeatureCacheKey(
  * but can never implement one (ADR-0004). The default is no persistence.
  */
 @ExperimentalWeatherContractSpike
-class StorageOption internal constructor(internal val kind: Kind) {
-    internal enum class Kind { NONE, IN_MEMORY }
+class StorageOption internal constructor(
+    internal val kind: Kind,
+    private val persistentFactory: ((WeatherClock) -> WeatherStore)? = null,
+) {
+    internal enum class Kind { NONE, IN_MEMORY, PERSISTENT }
+
+    internal fun createStore(clock: WeatherClock): WeatherStore? = when (kind) {
+        Kind.NONE -> null
+        Kind.IN_MEMORY -> InMemoryWeatherStore()
+        Kind.PERSISTENT -> requireNotNull(persistentFactory)(clock)
+    }
 
     companion object {
         /** No persistence. Cache policies other than NETWORK_ONLY then behave like NETWORK_ONLY. */
@@ -264,6 +274,7 @@ class EngineClosedException : Exception("The weather engine is closed.")
 internal interface WeatherStore {
     suspend fun read(key: FeatureCacheKey): FeatureData?
     suspend fun write(key: FeatureCacheKey, data: FeatureData)
+    suspend fun write(key: FeatureCacheKey, data: FeatureData, maxStaleAgeMillis: Long) = write(key, data)
     suspend fun clear()
 }
 
@@ -318,7 +329,7 @@ class WeatherContractEngine private constructor(
     ) : this(
         source,
         clock,
-        if (storage.kind == StorageOption.Kind.IN_MEMORY) InMemoryWeatherStore() else null,
+        storage.createStore(clock),
         placeSearcher,
         Unit,
     )
@@ -334,6 +345,8 @@ class WeatherContractEngine private constructor(
     private val engineScope = CoroutineScope(engineJob)
     private val closeSignal = CompletableDeferred<Unit>()
     private val sourcePermits = Semaphore(MAX_CONCURRENT_SOURCE_CALLS)
+    private val storageMutation = Mutex()
+    private val storageGeneration = MutableStateFlow(0L)
 
     /**
      * Idempotent and never waits for I/O. In-flight requests are cancelled, not drained;
@@ -359,6 +372,21 @@ class WeatherContractEngine private constructor(
         )
     }
 
+    /** Clear saved forecasts. Requests already in flight cannot refill this store after deletion. */
+    @Throws(EngineClosedException::class, CancellationException::class, IllegalStateException::class)
+    suspend fun clearStoredData(): Unit = withEngine {
+        storageMutation.withLock {
+            try {
+                store?.clear()
+                storageGeneration.value += 1
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error("Stored weather could not be cleared.")
+            }
+        }
+    }
+
     private suspend fun <T> withEngine(operation: suspend () -> T): T {
         if (closeSignal.isCompleted) throw EngineClosedException()
         // The work is a child of the engine's job so close can cancel it. It runs on the
@@ -381,10 +409,11 @@ class WeatherContractEngine private constructor(
 
     /** Features run concurrently; outcomes are returned in a deterministic order. */
     private suspend fun fetchAllFeatures(request: WeatherRequest): WeatherResult {
+        val generation = storageGeneration.value
         val outcomes = linkedMapOf<WeatherFeature, FeatureOutcome>()
         coroutineScope {
             val pending = request.features.sortedBy { it.name }
-                .map { feature -> feature to async { fetchFeature(request, feature) } }
+                .map { feature -> feature to async { fetchFeature(request, feature, generation) } }
             for ((feature, outcome) in pending) {
                 outcomes[feature] = outcome.await()
             }
@@ -395,6 +424,7 @@ class WeatherContractEngine private constructor(
     private suspend fun fetchFeature(
         request: WeatherRequest,
         feature: WeatherFeature,
+        generation: Long,
     ): FeatureOutcome {
         val key = FeatureCacheKey.of(request.location, feature, request.elevationMeters)
         var cached: FeatureData? = null
@@ -467,7 +497,12 @@ class WeatherContractEngine private constructor(
             // A cancelled fetch never writes, even if the source already returned.
             currentCoroutineContext().ensureActive()
             try {
-                store.write(key, sourceOutcome.data.withRoundedGridCells())
+                val rounded = sourceOutcome.data.withRoundedGridCells()
+                storageMutation.withLock {
+                    if (generation == storageGeneration.value) {
+                        store.write(key, rounded, request.maxStaleAgeMillis)
+                    }
+                }
             } catch (cancelled: CancellationException) {
                 if (!currentCoroutineContext().isActive) throw cancelled
                 storageProblems += WeatherProblem(WeatherProblemCode.STORAGE_WRITE_FAILED)

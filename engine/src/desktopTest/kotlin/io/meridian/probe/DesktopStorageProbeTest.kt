@@ -7,8 +7,7 @@ import kotlin.test.assertTrue
 
 class DesktopStorageProbeTest {
     @Test
-    fun sqliteDataSurvivesDriverReopen() {
-        assertTrue(DesktopStorageProbe.verifyReopen())
+    fun cioClientLifecycleWorks() {
         assertTrue(DesktopKtorProbe.verifyClientLifecycle())
     }
 

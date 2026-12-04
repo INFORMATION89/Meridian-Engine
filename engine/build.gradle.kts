@@ -41,7 +41,6 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.android)
-            implementation(libs.sqldelight.android.driver)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
@@ -50,7 +49,6 @@ kotlin {
 
         getByName("desktopMain").dependencies {
             implementation(libs.ktor.client.cio)
-            implementation(libs.sqldelight.sqlite.driver)
         }
         getByName("desktopTest").dependencies {
             implementation(kotlin("test"))

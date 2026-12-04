@@ -4,11 +4,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import io.meridian.probe.AndroidStorageProbe;
 import io.meridian.contractspike.AndroidContractSpike;
 import io.meridian.contractspike.CachePolicy;
+import io.meridian.contractspike.DataFreshness;
 import io.meridian.contractspike.FetchAsync;
 import io.meridian.contractspike.FixtureClock;
 import io.meridian.contractspike.FixtureObserver;
@@ -20,6 +22,8 @@ import io.meridian.contractspike.StorageOption;
 import io.meridian.contractspike.WeatherContractDemo;
 import io.meridian.contractspike.WeatherContractEngine;
 import io.meridian.contractspike.WeatherResult;
+import io.meridian.storage.sqlite.SqliteStorage;
+import java.io.File;
 import io.meridian.contractspike.FeatureOutcome;
 import io.meridian.contractspike.Sample;
 import io.meridian.contractspike.SampleValue;
@@ -100,6 +104,41 @@ public class AndroidProbeTest {
             assertEquals(1, found.getPlaces().size());
             assertEquals("Mexico City", found.getPlaces().get(0).getName());
             assertEquals("https://www.geonames.org", result.getAttributions().get(0).getUrl());
+        }
+    }
+
+    @Test
+    public void savesForecastsInTheNoBackupDirectoryAndReopensThem() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        StorageOption storage = SqliteStorage.persistent(context);
+        FixtureClock clock = new FixtureClock(1_000L);
+        try (WeatherContractEngine engine = MeridianFixtures.INSTANCE.engine(
+            FixtureScenario.ALL_AVAILABLE, clock, storage, null
+        )) {
+            FetchAsync.clearStoredDataAsync(engine).get(5, TimeUnit.SECONDS);
+            WeatherResult result = FetchAsync.fetchAsync(
+                engine, WeatherContractDemo.INSTANCE.sampleRequest(CachePolicy.ALLOW_STALE, 10_000L)
+            ).get(5, TimeUnit.SECONDS);
+            assertTrue(result.getOutcomes().get(WeatherFeature.CURRENT_CONDITIONS)
+                instanceof FeatureOutcome.Available);
+        }
+        String databaseName = "meridian-forecast-cache.db";
+        assertTrue(new File(context.getNoBackupFilesDir(), databaseName).isFile());
+        assertTrue(!context.getDatabasePath(databaseName).exists());
+        clock.advanceBy(1_500L);
+        try (WeatherContractEngine engine = MeridianFixtures.INSTANCE.engine(
+            FixtureScenario.SOURCE_FAILS, clock, storage, null
+        )) {
+            try {
+                WeatherResult result = FetchAsync.fetchAsync(
+                    engine, WeatherContractDemo.INSTANCE.sampleRequest(CachePolicy.ALLOW_STALE, 10_000L)
+                ).get(5, TimeUnit.SECONDS);
+                FeatureOutcome.Partial partial = (FeatureOutcome.Partial)
+                    result.getOutcomes().get(WeatherFeature.CURRENT_CONDITIONS);
+                assertEquals(DataFreshness.STALE, partial.getData().getFreshness());
+            } finally {
+                FetchAsync.clearStoredDataAsync(engine).get(5, TimeUnit.SECONDS);
+            }
         }
     }
 

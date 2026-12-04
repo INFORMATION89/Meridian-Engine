@@ -1,0 +1,7 @@
+CREATE TABLE forecast_record (
+    cache_key TEXT NOT NULL PRIMARY KEY,
+    retained_until_millis INTEGER NOT NULL,
+    payload BLOB NOT NULL
+);
+
+CREATE INDEX forecast_record_retention ON forecast_record(retained_until_millis);
