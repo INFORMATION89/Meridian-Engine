@@ -14,6 +14,8 @@ import io.meridian.contractspike.FixtureClock;
 import io.meridian.contractspike.FixtureObserver;
 import io.meridian.contractspike.FixtureScenario;
 import io.meridian.contractspike.MeridianFixtures;
+import io.meridian.contractspike.PlaceSearchRequest;
+import io.meridian.contractspike.PlaceSearchResult;
 import io.meridian.contractspike.StorageOption;
 import io.meridian.contractspike.WeatherContractDemo;
 import io.meridian.contractspike.WeatherContractEngine;
@@ -81,6 +83,23 @@ public class AndroidProbeTest {
             assertEquals("open-meteo", sample.getProvenance().getSource().getProviderId());
             assertTrue(result.getOutcomes().get(WeatherFeature.HOURLY_FORECAST)
                 instanceof FeatureOutcome.Available);
+        }
+    }
+
+    @Test
+    public void searchesPlacesFromJavaThroughThePublicApi() throws Exception {
+        try (WeatherContractEngine engine = MeridianFixtures.INSTANCE.openMeteoEngine(
+            new FixtureClock(1_700_000_000_000L),
+            StorageOption.Companion.none()
+        )) {
+            PlaceSearchResult result = FetchAsync.searchPlacesAsync(
+                engine, new PlaceSearchRequest("Mexico City", null, 5, null)
+            ).get(5, TimeUnit.SECONDS);
+            assertTrue(result instanceof PlaceSearchResult.Found);
+            PlaceSearchResult.Found found = (PlaceSearchResult.Found) result;
+            assertEquals(1, found.getPlaces().size());
+            assertEquals("Mexico City", found.getPlaces().get(0).getName());
+            assertEquals("https://www.geonames.org", result.getAttributions().get(0).getUrl());
         }
     }
 

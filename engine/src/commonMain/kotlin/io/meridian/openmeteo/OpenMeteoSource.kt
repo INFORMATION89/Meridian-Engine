@@ -3,20 +3,9 @@
 package io.meridian.openmeteo
 
 import io.ktor.client.HttpClient
-import io.ktor.client.request.get
-import io.ktor.client.request.header
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.http.HttpHeaders
-import io.ktor.http.URLBuilder
-import io.ktor.http.Url
-import io.ktor.http.isSuccess
-import io.ktor.http.takeFrom
-import io.ktor.utils.io.readRemaining
 import io.meridian.contractspike.ExperimentalWeatherContractSpike
 import io.meridian.contractspike.FeatureOutcome
 import io.meridian.contractspike.GeoCoordinates
-import io.meridian.contractspike.SourceResponseInvalidException
 import io.meridian.contractspike.WeatherClock
 import io.meridian.contractspike.WeatherFeature
 import io.meridian.contractspike.WeatherProblem
@@ -36,9 +25,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.io.readByteArray
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 /** A single Open-Meteo forecast product per request. Best Match uses the provider default. */
 internal enum class OpenMeteoModel(val productId: String, val maxForecastDays: Int) {
@@ -72,20 +60,20 @@ internal class OpenMeteoConfig(
  */
 internal class OpenMeteoSource(
     private val client: HttpClient,
-    private val clock: WeatherClock,
+    clock: WeatherClock,
     private val config: OpenMeteoConfig = OpenMeteoConfig(),
     private val ownsClient: Boolean = true,
-    /** Supply the same budget to sources that fetch different models from this service. */
-    private val budget: OpenMeteoBudget = OpenMeteoBudget(config.budgetPerMinute, config.budgetPerHour, config.budgetPerDay),
+    /** Supply the same budget to forecast models and place search. */
+    budget: OpenMeteoBudget = OpenMeteoBudget(config.budgetPerMinute, config.budgetPerHour, config.budgetPerDay),
 ) : WeatherSource {
 
-    private sealed interface CallResult {
-        class Parsed(val root: Map<*, *>, val fetchedAt: Long) : CallResult
-        class Problem(val code: WeatherProblemCode) : CallResult
-    }
+    private val http = OpenMeteoHttp(
+        client, clock, budget, config.pause,
+        redirectModel = config.model.takeUnless { it == OpenMeteoModel.BEST_MATCH }?.productId,
+    )
 
     private class InFlight {
-        val result = CompletableDeferred<CallResult>()
+        val result = CompletableDeferred<OpenMeteoResponse>()
         var waiters = 0
     }
 
@@ -99,12 +87,12 @@ internal class OpenMeteoSource(
                 InFlight().also { created ->
                     val job = scope.launch {
                         val outcome = try {
-                            call(request)
+                            http.get(buildUrl(request), weightOf(request), request.timeoutMillis)
                         } catch (e: CancellationException) {
                             created.result.cancel(e)
                             throw e
                         } catch (e: Exception) {
-                            CallResult.Problem(WeatherProblemCode.INTERNAL_ERROR)
+                            OpenMeteoResponse.Problem(WeatherProblemCode.INTERNAL_ERROR)
                         }
                         withContext(NonCancellable) {
                             mutex.withLock { if (inFlight[request] === created) inFlight.remove(request) }
@@ -117,8 +105,8 @@ internal class OpenMeteoSource(
         }
         try {
             return when (val result = flight.result.await()) {
-                is CallResult.Parsed -> OpenMeteoParser.parse(result.root, feature, result.fetchedAt, config.model)
-                is CallResult.Problem -> problemOutcome(result.code)
+                is OpenMeteoResponse.Parsed -> OpenMeteoParser.parse(result.root, feature, result.fetchedAt, config.model)
+                is OpenMeteoResponse.Problem -> problemOutcome(result.code)
             }
         } finally {
             withContext(NonCancellable) {
@@ -147,86 +135,6 @@ internal class OpenMeteoSource(
         }
     }
 
-    // ---- one HTTP call with retries ----
-
-    private suspend fun call(request: WeatherRequest): CallResult {
-        val deadline = minOf(request.timeoutMillis ?: DEFAULT_DEADLINE_MILLIS, DEFAULT_DEADLINE_MILLIS)
-        return withTimeoutOrNull(deadline) { callWithRetries(request) }
-            ?: CallResult.Problem(WeatherProblemCode.TIMEOUT)
-    }
-
-    private suspend fun callWithRetries(request: WeatherRequest): CallResult {
-        val weight = weightOf(request)
-        var url = buildUrl(request)
-        var rateLimitRetries = 0
-        var serverRetries = 0
-        var transportRetries = 0
-        var redirects = 0
-        while (true) {
-            if (!budget.tryAcquire(clock.nowEpochMillis(), weight)) {
-                return CallResult.Problem(WeatherProblemCode.RATE_LIMITED)
-            }
-            val response: HttpResponse
-            try {
-                response = client.get(url) {
-                    header(HttpHeaders.UserAgent, USER_AGENT)
-                    header(HttpHeaders.Accept, "application/json")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (transportRetries++ < 1) {
-                    config.pause(1_000)
-                    continue
-                }
-                return CallResult.Problem(WeatherProblemCode.TRANSPORT_FAILURE)
-            }
-            val status = response.status.value
-            when {
-                response.status.isSuccess() -> return readBody(response)
-                status in REDIRECTS -> {
-                    val target = sameHostTarget(url, response.headers[HttpHeaders.Location])
-                    if (target == null || redirects++ >= MAX_REDIRECTS) {
-                        return CallResult.Problem(WeatherProblemCode.SOURCE_FAILURE)
-                    }
-                    url = target
-                }
-                status == 429 -> {
-                    if (rateLimitRetries >= 2) return CallResult.Problem(WeatherProblemCode.RATE_LIMITED)
-                    val retryAfter = response.headers[HttpHeaders.RetryAfter]?.trim()?.toLongOrNull()
-                    val wait = if (retryAfter != null && retryAfter in 0..5) retryAfter * 1_000 else if (rateLimitRetries == 0) 1_000L else 2_000L
-                    rateLimitRetries++
-                    config.pause(wait)
-                }
-                status in 500..599 -> {
-                    if (serverRetries++ >= 1) return CallResult.Problem(WeatherProblemCode.SOURCE_UNAVAILABLE)
-                    config.pause(1_000)
-                }
-                else -> return CallResult.Problem(WeatherProblemCode.SOURCE_FAILURE)
-            }
-        }
-    }
-
-    private suspend fun readBody(response: HttpResponse): CallResult {
-        val length = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
-        if (length != null && length > MAX_BODY_BYTES) return CallResult.Problem(WeatherProblemCode.SOURCE_RESPONSE_INVALID)
-        val text = try {
-            val bytes = response.bodyAsChannel().readRemaining(MAX_BODY_BYTES + 1).readByteArray()
-            if (bytes.size > MAX_BODY_BYTES) return CallResult.Problem(WeatherProblemCode.SOURCE_RESPONSE_INVALID)
-            bytes.decodeToString()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            return CallResult.Problem(WeatherProblemCode.TRANSPORT_FAILURE)
-        }
-        val root = try {
-            MiniJson.parse(text) as? Map<*, *>
-        } catch (e: JsonFormatException) {
-            null
-        } ?: return CallResult.Problem(WeatherProblemCode.SOURCE_RESPONSE_INVALID)
-        return CallResult.Parsed(root, clock.nowEpochMillis())
-    }
-
     // ---- request construction ----
 
     private fun hasForecast(request: WeatherRequest) =
@@ -244,6 +152,7 @@ internal class OpenMeteoSource(
             .append("?latitude=").append(fixed(location.latitude, 2))
             .append("&longitude=").append(fixed(location.longitude, 2))
             .append("&timezone=auto&timeformat=unixtime&wind_speed_unit=ms")
+        request.elevationMeters?.let { query.append("&elevation=").append(it.roundToInt()) }
         if (hasForecast(request)) query.append("&forecast_days=").append(config.forecastDays)
         if (config.model != OpenMeteoModel.BEST_MATCH) query.append("&models=").append(config.model.productId)
         for (feature in WeatherFeature.entries) {
@@ -253,31 +162,5 @@ internal class OpenMeteoSource(
             }
         }
         return query.toString()
-    }
-
-    /** The redirect target if it stays on the same host (and is not downgraded from https), else null. */
-    private fun sameHostTarget(current: String, location: String?): String? {
-        if (location.isNullOrBlank()) return null
-        val from = Url(current)
-        val explicitModel = config.model != OpenMeteoModel.BEST_MATCH
-        val to = try {
-            val target = URLBuilder(current)
-            // Do not let the original query mask a missing model in the redirect location.
-            if (explicitModel) target.parameters.clear()
-            target.takeFrom(location).build()
-        } catch (e: Exception) {
-            return null
-        }
-        if (to.host != from.host || (from.protocol.name == "https" && to.protocol.name != "https")) return null
-        if (explicitModel && to.parameters.getAll("models") != listOf(config.model.productId)) return null
-        return to.toString()
-    }
-
-    private companion object {
-        const val DEFAULT_DEADLINE_MILLIS = 15_000L
-        const val MAX_BODY_BYTES = 2_000_000L
-        const val MAX_REDIRECTS = 2
-        val REDIRECTS = setOf(301, 302, 303, 307, 308)
-        const val USER_AGENT = "Meridian/0.1.0 (+https://github.com/INFORMATION89/Meridian-Engine)"
     }
 }

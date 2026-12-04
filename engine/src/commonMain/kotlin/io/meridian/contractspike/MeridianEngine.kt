@@ -2,6 +2,9 @@
 
 package io.meridian.contractspike
 
+import io.ktor.client.HttpClient
+import io.meridian.openmeteo.OpenMeteoBudget
+import io.meridian.openmeteo.OpenMeteoGeocoder
 import io.meridian.openmeteo.OpenMeteoSource
 import io.meridian.openmeteo.createOpenMeteoHttpClient
 import kotlin.time.Clock
@@ -38,19 +41,20 @@ class EngineConfig(
 @ExperimentalWeatherContractSpike
 object MeridianEngine {
     fun create(config: EngineConfig = EngineConfig()): WeatherContractEngine =
-        WeatherContractEngine(
-            OpenMeteoSource(createOpenMeteoHttpClient(), SystemWeatherClock),
-            SystemWeatherClock,
-            config.storage,
-        )
+        create(config, createOpenMeteoHttpClient(), SystemWeatherClock)
 
     /** Same wiring with a given HTTP client and clock, for fixtures and same-module tests. */
     internal fun create(
         config: EngineConfig,
-        client: io.ktor.client.HttpClient,
+        client: HttpClient,
         clock: WeatherClock,
-    ): WeatherContractEngine =
-        WeatherContractEngine(OpenMeteoSource(client, clock), clock, config.storage)
+        budget: OpenMeteoBudget = OpenMeteoBudget(),
+    ): WeatherContractEngine = WeatherContractEngine(
+        OpenMeteoSource(client, clock, budget = budget),
+        clock,
+        config.storage,
+        OpenMeteoGeocoder(client, clock, budget),
+    )
 }
 
 internal object SystemWeatherClock : WeatherClock {

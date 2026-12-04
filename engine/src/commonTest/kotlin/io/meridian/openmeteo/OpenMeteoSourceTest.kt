@@ -105,7 +105,8 @@ class OpenMeteoSourceTest {
                 for (sample in temperature + precipitation) {
                     assertEquals("open-meteo", sample.provenance.source?.providerId)
                     assertEquals(model.productId, sample.provenance.source?.productId)
-                    assertNull(sample.provenance.nativeResolution)
+                    assertNull(sample.provenance.nativeResolution?.timeStepMillis)
+                    assertTrue(sample.provenance.nativeResolution?.gridCell != null)
                     assertNull(sample.provenance.issuedAtEpochMillis)
                 }
                 val probability = hourly.series.single { it.quantity == Quantity.PRECIPITATION_PROBABILITY }.samples.first()

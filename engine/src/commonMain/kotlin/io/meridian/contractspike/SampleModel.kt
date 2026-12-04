@@ -234,8 +234,9 @@ class Retrieval internal constructor(
 class NativeResolution internal constructor(
     val timeStepMillis: Long?,
     val gridSpacingMeters: Double?,
+    val gridCell: GridCell? = null,
 ) : ValueObject() {
-    override val parts: List<Any?> get() = listOf(timeStepMillis, gridSpacingMeters)
+    override val parts: List<Any?> get() = listOf(timeStepMillis, gridSpacingMeters, gridCell)
 }
 
 @ExperimentalWeatherContractSpike
@@ -374,27 +375,26 @@ class FeatureData internal constructor(
     /** Same data with every retrieval marked [freshness]; equal provenance stays one instance. */
     internal fun withFreshness(freshness: DataFreshness): FeatureData {
         val interned = mutableMapOf<Provenance, Provenance>()
-        return FeatureData(
-            feature,
-            timeZone,
-            series.map { s ->
-                Series(
-                    s.quantity,
-                    s.unit,
-                    s.statistic,
-                    s.vertical,
-                    s.method,
-                    s.samples.map { sample ->
-                        Sample(
-                            sample.validTime,
-                            sample.value,
-                            sample.quality,
-                            sample.provenance.withFreshness(freshness, interned),
-                        )
-                    },
-                )
-            },
-        )
+        return mapProvenance { it.withFreshness(freshness, interned) }
+    }
+
+    /** Stored coordinates use the same precision as the cache key. */
+    internal fun withRoundedGridCells(): FeatureData {
+        val updated = mutableMapOf<Provenance, Provenance>()
+        val interner = ProvenanceInterner()
+        return mapProvenance { it.withRoundedGridCells(updated, interner) }
+    }
+
+    private fun mapProvenance(transform: (Provenance) -> Provenance): FeatureData {
+        val updated = series.map { s ->
+            val samples = s.samples.map { sample ->
+                val provenance = transform(sample.provenance)
+                if (provenance === sample.provenance) sample else Sample(sample.validTime, sample.value, sample.quality, provenance)
+            }
+            if (samples.indices.all { samples[it] === s.samples[it] }) s
+            else Series(s.quantity, s.unit, s.statistic, s.vertical, s.method, samples)
+        }
+        return if (updated.indices.all { updated[it] === series[it] }) this else FeatureData(feature, timeZone, updated)
     }
 }
 
@@ -427,6 +427,29 @@ internal fun Provenance.withFreshness(
         },
     )
     return interned.getOrPut(updated) { updated }
+}
+
+private fun Provenance.withRoundedGridCells(
+    updated: MutableMap<Provenance, Provenance>,
+    interner: ProvenanceInterner,
+): Provenance = updated.getOrPut(this) {
+    val resolution = nativeResolution
+    val cell = resolution?.gridCell
+    val normalized = if (cell == null) resolution else NativeResolution(
+        resolution.timeStepMillis,
+        resolution.gridSpacingMeters,
+        GridCell(FeatureCacheKey.normalise(cell.latitude), FeatureCacheKey.normalise(cell.longitude), cell.elevationMeters),
+    )
+    val origins = when (val d = derivation) {
+        is Derivation.Native -> d
+        is Derivation.Transformed -> Derivation.Transformed(d.kind, d.method, d.input.withRoundedGridCells(updated, interner))
+        is Derivation.Combined -> Derivation.Combined(
+            d.method,
+            d.contributions.map { Contribution(it.input.withRoundedGridCells(updated, interner), it.weight) },
+        )
+    }
+    if (normalized == resolution && origins == derivation) this
+    else interner.intern(Provenance(nature, source, issuedAtEpochMillis, retrieval, normalized, origins))
 }
 
 /** Builds shared provenance instances: equal records come back as one instance. */

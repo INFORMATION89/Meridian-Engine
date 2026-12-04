@@ -1,5 +1,7 @@
 package io.meridian.cli
 
+import io.meridian.contractspike.Attribution as SourceAttribution
+import io.meridian.contractspike.Place as SearchPlace
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -13,7 +15,8 @@ internal class Report(
     val longitude: Double,
     val country: String?,
     val admin: String?,
-    val named: Boolean,
+    val weatherAttribution: SourceAttribution,
+    val locationCredit: String?,
     val fixtures: Boolean,
     val units: Units,
     val fetchedAtMillis: Long,
@@ -130,8 +133,8 @@ internal object TextRenderer {
         }
         lines += ""
         // The weather credit is always the last line.
-        if (r.named) lines += Attribution.LOCATION_LINE
-        lines += Attribution.TEXT_LINE
+        r.locationCredit?.let { lines += it }
+        lines += r.weatherAttribution.weatherText()
         return lines.joinToString("\n") + "\n"
     }
 }
@@ -161,12 +164,12 @@ internal object JsonRenderer {
         "direction" to "°",
     )
 
-    fun attribution(named: Boolean): Map<String, Any?> = linkedMapOf(
-        "text" to Attribution.WEATHER_TEXT,
-        "url" to Attribution.WEATHER_URL,
-        "licence" to Attribution.LICENCE,
-        "licenceUrl" to Attribution.LICENCE_URL,
-        "changes" to Attribution.CHANGES,
+    private fun attribution(credit: SourceAttribution? = null): Map<String, Any?> = linkedMapOf(
+        "text" to (credit?.text ?: Attribution.WEATHER_TEXT),
+        "url" to (credit?.url ?: Attribution.WEATHER_URL),
+        "licence" to (credit?.licence ?: Attribution.LICENCE),
+        "licenceUrl" to (credit?.licenceUrl ?: Attribution.LICENCE_URL),
+        "changes" to (if (credit == null) Attribution.CHANGES else credit.changes),
     )
 
     fun render(r: Report): String {
@@ -192,13 +195,13 @@ internal object JsonRenderer {
             }
         }
         root["problems"] = r.problems.map { linkedMapOf("view" to it.first.name.lowercase(), "code" to it.second.lowercase()) }
-        root["attribution"] = attribution(r.named)
-        if (r.named) root["locationAttribution"] = Attribution.LOCATION_LINE
+        root["attribution"] = attribution(r.weatherAttribution)
+        r.locationCredit?.let { root["locationAttribution"] = it }
         return Json.write(root) + "\n"
     }
 
     /** Output for a place that was not found or is ambiguous. */
-    fun placeError(code: String, query: String, candidates: List<GeoPlace>): String {
+    fun placeError(code: String, query: String, candidates: List<SearchPlace>, locationCredit: String): String {
         val root = linkedMapOf<String, Any?>()
         root["schema"] = SCHEMA
         root["error"] = linkedMapOf(
@@ -207,13 +210,13 @@ internal object JsonRenderer {
             "candidates" to candidates.map {
                 linkedMapOf(
                     "name" to it.label(),
-                    "latitude" to Json.Raw(Fmt.two(it.latitude)),
-                    "longitude" to Json.Raw(Fmt.two(it.longitude)),
+                    "latitude" to Json.Raw(Fmt.two(it.location.latitude)),
+                    "longitude" to Json.Raw(Fmt.two(it.location.longitude)),
                 )
             },
         )
-        root["attribution"] = attribution(true)
-        root["locationAttribution"] = Attribution.LOCATION_LINE
+        root["attribution"] = attribution()
+        root["locationAttribution"] = locationCredit
         return Json.write(root) + "\n"
     }
 

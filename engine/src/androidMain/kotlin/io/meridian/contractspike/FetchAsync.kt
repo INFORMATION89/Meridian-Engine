@@ -22,3 +22,8 @@ private val asyncScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 @ExperimentalWeatherContractSpike
 fun WeatherContractEngine.fetchAsync(request: WeatherRequest): CompletableFuture<WeatherResult> =
     asyncScope.future { fetch(request) }
+
+/** Java-friendly place search with the same cancellation behaviour as [fetchAsync]. */
+@ExperimentalWeatherContractSpike
+fun WeatherContractEngine.searchPlacesAsync(request: PlaceSearchRequest): CompletableFuture<PlaceSearchResult> =
+    asyncScope.future { searchPlaces(request) }
