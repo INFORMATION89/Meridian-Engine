@@ -175,7 +175,7 @@ internal class SmnAlertService(
         const val RECENT_MILLIS = 7 * 24 * 60 * 60 * 1_000L
         const val MAX_DOWNLOADS_PER_READ = 20
         const val MAX_FEED_BYTES = 2_000_000L
-        const val MAX_MESSAGE_BYTES = 256_000L
+        const val MAX_MESSAGE_BYTES = 2_000_000L
         const val DEFAULT_DEADLINE_MILLIS = 15_000L
     }
 }
