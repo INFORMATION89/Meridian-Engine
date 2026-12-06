@@ -1,165 +1,65 @@
-@file:OptIn(ExperimentalWeatherContractSpike::class)
-
 package io.meridian.openmeteo
 
 import io.ktor.client.HttpClient
-import io.meridian.contractspike.ExperimentalWeatherContractSpike
-import io.meridian.contractspike.FeatureOutcome
-import io.meridian.contractspike.GeoCoordinates
-import io.meridian.contractspike.WeatherClock
-import io.meridian.contractspike.WeatherFeature
-import io.meridian.contractspike.WeatherProblem
-import io.meridian.contractspike.WeatherProblemCode
-import io.meridian.contractspike.WeatherRequest
-import io.meridian.contractspike.WeatherSource
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import io.meridian.Attribution
+import io.meridian.ForecastSource
+import io.meridian.Forecast
+import io.meridian.LatLon
+import io.meridian.SourceHttp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlin.math.max
-import kotlin.math.roundToInt
+import kotlin.time.Clock
 
-/** A single Open-Meteo forecast product per request. Best Match uses the provider default. */
-internal enum class OpenMeteoModel(val productId: String, val maxForecastDays: Int) {
-    BEST_MATCH("best_match", 16),
-    GFS_GLOBAL("ncep_gfs_global", 16),
-    IFS_HRES("ecmwf_ifs", 15),
-}
+private const val CC_BY_4 = "CC BY 4.0"
+private const val CC_BY_4_URL = "https://creativecommons.org/licenses/by/4.0/"
 
-/** Settings for [OpenMeteoSource]. Budget limits above the free limits are refused. */
-internal class OpenMeteoConfig(
-    val baseUrl: String = "https://api.open-meteo.com/v1/forecast",
-    val forecastDays: Int = 10,
-    val budgetPerMinute: Double = 10.0,
-    val budgetPerHour: Double = 100.0,
-    val budgetPerDay: Double = 1_000.0,
-    /** Waits between retries. Tests replace it so they never sleep. */
-    val pause: suspend (Long) -> Unit = { delay(it) },
-    val model: OpenMeteoModel = OpenMeteoModel.BEST_MATCH,
-) {
-    init {
-        require(forecastDays in 1..model.maxForecastDays) {
-            "forecast_days must be 1 to ${model.maxForecastDays} for ${model.productId}."
-        }
-    }
-}
+internal val OPEN_METEO_ATTRIBUTION =
+    Attribution("Weather data by Open-Meteo.com", "https://open-meteo.com/", CC_BY_4, CC_BY_4_URL)
+internal val GEONAMES_ATTRIBUTION =
+    Attribution("Location data based on GeoNames", "https://www.geonames.org", CC_BY_4, CC_BY_4_URL)
+
+internal const val MAX_BODY_BYTES = 2_000_000L
+private const val FORECAST_DAYS = 10
+private const val VARIABLES_PER_WEIGHT_UNIT = 10.0
+private const val DAYS_PER_WEIGHT_UNIT = 14.0
+
+internal val CURRENT_VARIABLES = listOf(
+    "temperature_2m", "apparent_temperature", "relative_humidity_2m", "precipitation", "wind_speed_10m",
+    "wind_direction_10m", "wind_gusts_10m", "cloud_cover", "weather_code", "is_day",
+)
+internal val HOURLY_VARIABLES = listOf(
+    "temperature_2m", "apparent_temperature", "precipitation_probability", "precipitation", "wind_speed_10m",
+    "wind_direction_10m", "wind_gusts_10m", "cloud_cover", "uv_index", "weather_code", "is_day",
+)
+internal val DAILY_VARIABLES = listOf(
+    "weather_code", "temperature_2m_max", "temperature_2m_min", "precipitation_sum", "precipitation_probability_max",
+    "wind_speed_10m_max", "wind_gusts_10m_max", "uv_index_max", "sunrise", "sunset",
+)
 
 /**
- * The Open-Meteo source (M1 spec). The engine calls [fetchFeature] once per feature; all
- * calls for one request share a single HTTP call, so the source makes one call per request.
- * Never logs coordinates, URLs or bodies.
+ * The Open-Meteo forecast source: one HTTP request returns current conditions, hours and days
+ * (M1 spec). Never logs coordinates, URLs or bodies.
  */
 internal class OpenMeteoSource(
-    private val client: HttpClient,
-    clock: WeatherClock,
-    private val config: OpenMeteoConfig = OpenMeteoConfig(),
-    private val ownsClient: Boolean = true,
-    /** Supply the same budget to forecast models and place search. */
-    budget: OpenMeteoBudget = OpenMeteoBudget(config.budgetPerMinute, config.budgetPerHour, config.budgetPerDay),
-) : WeatherSource {
+    client: HttpClient,
+    clock: Clock,
+    budget: OpenMeteoBudget,
+    pause: suspend (Long) -> Unit = { delay(it) },
+    private val baseUrl: String = "https://api.open-meteo.com/v1/forecast",
+) : ForecastSource {
+    private val http = SourceHttp(client, pause) { budget.tryAcquire(clock.now().toEpochMilliseconds(), it) }
 
-    private val http = OpenMeteoHttp(
-        client, clock, budget, config.pause,
-        redirectModel = config.model.takeUnless { it == OpenMeteoModel.BEST_MATCH }?.productId,
-    )
+    override suspend fun forecast(location: LatLon): Forecast =
+        parseForecast(http.get(url(location), MAX_BODY_BYTES, "application/json", WEIGHT))
 
-    private class InFlight {
-        val result = CompletableDeferred<OpenMeteoResponse>()
-        var waiters = 0
-    }
+    private fun url(location: LatLon): String =
+        "$baseUrl?latitude=${fixed(location.latitude, 2)}&longitude=${fixed(location.longitude, 2)}" +
+            "&timezone=auto&timeformat=unixtime&wind_speed_unit=ms&forecast_days=$FORECAST_DAYS" +
+            "&current=${CURRENT_VARIABLES.joinToString(",")}&hourly=${HOURLY_VARIABLES.joinToString(",")}" +
+            "&daily=${DAILY_VARIABLES.joinToString(",")}"
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val mutex = Mutex()
-    private val inFlight = HashMap<WeatherRequest, InFlight>()
-
-    override suspend fun fetchFeature(request: WeatherRequest, feature: WeatherFeature): FeatureOutcome {
-        val flight = mutex.withLock {
-            inFlight.getOrPut(request) {
-                InFlight().also { created ->
-                    val job = scope.launch {
-                        val outcome = try {
-                            http.get(buildUrl(request), weightOf(request), request.timeoutMillis)
-                        } catch (e: CancellationException) {
-                            created.result.cancel(e)
-                            throw e
-                        } catch (e: Exception) {
-                            OpenMeteoResponse.Problem(WeatherProblemCode.INTERNAL_ERROR)
-                        }
-                        withContext(NonCancellable) {
-                            mutex.withLock { if (inFlight[request] === created) inFlight.remove(request) }
-                        }
-                        created.result.complete(outcome)
-                    }
-                    created.result.invokeOnCompletion { job.cancel() }
-                }
-            }.also { it.waiters++ }
-        }
-        try {
-            return when (val result = flight.result.await()) {
-                is OpenMeteoResponse.Parsed -> OpenMeteoParser.parse(result.root, feature, result.fetchedAt, config.model)
-                is OpenMeteoResponse.Problem -> problemOutcome(result.code)
-            }
-        } finally {
-            withContext(NonCancellable) {
-                mutex.withLock {
-                    flight.waiters--
-                    if (flight.waiters == 0) {
-                        if (inFlight[request] === flight) inFlight.remove(request)
-                        // No one is waiting any more: stop the HTTP call.
-                        flight.result.cancel()
-                    }
-                }
-            }
-        }
-    }
-
-    override fun close() {
-        scope.cancel()
-        if (ownsClient) client.close()
-    }
-
-    private fun problemOutcome(code: WeatherProblemCode): FeatureOutcome {
-        val problem = WeatherProblem(code)
-        return when (code) {
-            WeatherProblemCode.RATE_LIMITED, WeatherProblemCode.SOURCE_UNAVAILABLE -> FeatureOutcome.Unavailable(problem)
-            else -> FeatureOutcome.Failed(problem)
-        }
-    }
-
-    // ---- request construction ----
-
-    private fun hasForecast(request: WeatherRequest) =
-        WeatherFeature.HOURLY_FORECAST in request.features || WeatherFeature.DAILY_FORECAST in request.features
-
-    private fun weightOf(request: WeatherRequest): Double {
-        val variables = request.features.sumOf { OpenMeteoSpecs.specsOf(it).size }
-        val days = if (hasForecast(request)) config.forecastDays else 1
-        return max(1.0, variables / 10.0) * max(1.0, days / 14.0)
-    }
-
-    private fun buildUrl(request: WeatherRequest): String {
-        val location: GeoCoordinates = request.location
-        val query = StringBuilder(config.baseUrl)
-            .append("?latitude=").append(fixed(location.latitude, 2))
-            .append("&longitude=").append(fixed(location.longitude, 2))
-            .append("&timezone=auto&timeformat=unixtime&wind_speed_unit=ms")
-        request.elevationMeters?.let { query.append("&elevation=").append(it.roundToInt()) }
-        if (hasForecast(request)) query.append("&forecast_days=").append(config.forecastDays)
-        if (config.model != OpenMeteoModel.BEST_MATCH) query.append("&models=").append(config.model.productId)
-        for (feature in WeatherFeature.entries) {
-            if (feature in request.features) {
-                query.append('&').append(OpenMeteoSpecs.sectionOf(feature)).append('=')
-                    .append(OpenMeteoSpecs.specsOf(feature).joinToString(",") { it.key })
-            }
-        }
-        return query.toString()
+    private companion object {
+        val WEIGHT = max(1.0, (CURRENT_VARIABLES.size + HOURLY_VARIABLES.size + DAILY_VARIABLES.size) / VARIABLES_PER_WEIGHT_UNIT) *
+            max(1.0, FORECAST_DAYS / DAYS_PER_WEIGHT_UNIT)
     }
 }

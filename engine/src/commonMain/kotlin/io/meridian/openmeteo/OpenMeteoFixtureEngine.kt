@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalWeatherContractSpike::class, InternalAPI::class)
+@file:OptIn(InternalAPI::class)
 
 package io.meridian.openmeteo
 
@@ -15,8 +15,6 @@ import io.ktor.http.headersOf
 import io.ktor.util.date.GMTDate
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.InternalAPI
-import io.meridian.contractspike.ExperimentalWeatherContractSpike
-import io.meridian.contractspike.WeatherFeature
 
 /**
  * A network-free HTTP engine that answers every request with a fixed, hand-built Open-Meteo
@@ -32,7 +30,7 @@ internal class OpenMeteoFixtureEngine(private val body: () -> String) : HttpClie
         headersOf(HttpHeaders.ContentType, "application/json"),
         HttpProtocolVersion.HTTP_1_1,
         ByteReadChannel(
-            (if (data.url.host == OpenMeteoGeocoder.HOST) {
+            (if (data.url.host == GEOCODING_HOST) {
                 fixtureGeocodingBody(data.url.parameters["name"].orEmpty())
             } else {
                 body()
@@ -50,8 +48,9 @@ internal class OpenMeteoFixtureEngine(private val body: () -> String) : HttpClie
 internal object OpenMeteoFixtureBody {
     private const val OFFSET_SECONDS = -21_600L
     private const val DAY = 86_400L
+    private const val HOUR = 3_600L
 
-    private fun valueOf(key: String): String = when (key) {
+    private fun valueOf(key: String, now: Long): String = when (key) {
         "weather_code" -> "3"
         "relative_humidity_2m", "cloud_cover", "precipitation_probability", "precipitation_probability_max" -> "40"
         "wind_direction_10m" -> "180"
@@ -60,33 +59,31 @@ internal object OpenMeteoFixtureBody {
         "temperature_2m_min" -> "11.0"
         "temperature_2m", "apparent_temperature" -> "18.0"
         "precipitation", "precipitation_sum" -> "0.2"
-        "uv_index_max" -> "7.0"
+        "uv_index", "uv_index_max" -> "7.0"
+        "sunrise" -> "${now - 6 * HOUR}"
+        "sunset" -> "${now + 6 * HOUR}"
         else -> "2.5"
     }
 
-    private fun section(feature: WeatherFeature, times: List<Long>): String {
-        val specs = OpenMeteoSpecs.specsOf(feature)
-        val name = OpenMeteoSpecs.sectionOf(feature)
-        val current = feature == WeatherFeature.CURRENT_CONDITIONS
-        val units = specs.joinToString(",") { "\"${it.key}\":\"${it.units.first()}\"" }
-        val unitsHead = if (current) "\"time\":\"unixtime\",\"interval\":\"seconds\"" else "\"time\":\"unixtime\""
+    private fun section(name: String, variables: List<String>, times: List<Long>, now: Long): String {
+        val current = name == "current"
+        val units = variables.joinToString(",") { "\"$it\":\"${UNITS.getValue(it).first()}\"" }
         val head = if (current) "\"time\":${times.single()},\"interval\":900" else "\"time\":${times.joinToString(",", "[", "]")}"
-        val values = specs.joinToString(",") { s ->
-            if (current) "\"${s.key}\":${valueOf(s.key)}" else "\"${s.key}\":[${times.joinToString(",") { valueOf(s.key) }}]"
+        val values = variables.joinToString(",") { key ->
+            val value = valueOf(key, now)
+            if (current) "\"$key\":$value" else "\"$key\":[${times.joinToString(",") { value }}]"
         }
-        return "\"${name}_units\":{$unitsHead,$units},\"$name\":{$head,$values}"
+        return "\"${name}_units\":{\"time\":\"unixtime\",$units},\"$name\":{$head,$values}"
     }
 
     fun forNow(nowEpochMillis: Long): String {
         val now = nowEpochMillis / 1_000
-        val hour = now - now.mod(3_600L)
-        val hours = List(3) { hour + it * 3_600L }
+        val hour = now - now.mod(HOUR)
         val localMidnight = (now + OFFSET_SECONDS) - (now + OFFSET_SECONDS).mod(DAY) - OFFSET_SECONDS
-        val days = List(2) { localMidnight + it * DAY }
         return "{\"timezone\":\"America/Mexico_City\",\"utc_offset_seconds\":$OFFSET_SECONDS," +
-            section(WeatherFeature.CURRENT_CONDITIONS, listOf(now)) + "," +
-            section(WeatherFeature.HOURLY_FORECAST, hours) + "," +
-            section(WeatherFeature.DAILY_FORECAST, days) + "}"
+            section("current", CURRENT_VARIABLES, listOf(now), now) + "," +
+            section("hourly", HOURLY_VARIABLES, List(3) { hour + it * HOUR }, now) + "," +
+            section("daily", DAILY_VARIABLES, List(2) { localMidnight + it * DAY }, now) + "}"
     }
 }
 

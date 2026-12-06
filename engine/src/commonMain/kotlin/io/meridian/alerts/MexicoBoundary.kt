@@ -8,7 +8,7 @@ package io.meridian.alerts
 internal object MexicoBoundary {
     const val MARGIN_KM = 5.0
 
-    private class Ring(val points: List<LatLon>) {
+    private class Ring(val points: List<Point>) {
         val minLat = points.minOf { it.lat }
         val maxLat = points.maxOf { it.lat }
         val minLon = points.minOf { it.lon }
@@ -20,13 +20,13 @@ internal object MexicoBoundary {
             Ring(
                 encoded.split(';').map {
                     val (lat, lon) = it.split(',')
-                    LatLon(lat.toDouble(), lon.toDouble())
+                    Point(lat.toDouble(), lon.toDouble())
                 },
             )
         }
     }
 
-    fun contains(point: LatLon): Boolean {
+    fun contains(point: Point): Boolean {
         // About 5 km of margin expressed in degrees (generous at these latitudes) for the cheap test.
         val pad = 0.06
         for (ring in rings) {

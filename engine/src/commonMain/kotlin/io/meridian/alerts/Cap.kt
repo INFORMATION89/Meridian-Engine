@@ -1,24 +1,21 @@
-@file:OptIn(ExperimentalWeatherContractSpike::class)
-
 package io.meridian.alerts
 
-import io.meridian.contractspike.AlertCategory
-import io.meridian.contractspike.AlertCertainty
-import io.meridian.contractspike.AlertId
-import io.meridian.contractspike.AlertMessageType
-import io.meridian.contractspike.AlertSeverity
-import io.meridian.contractspike.AlertUrgency
-import io.meridian.contractspike.AreaPrecision
-import io.meridian.contractspike.ExperimentalWeatherContractSpike
-import io.meridian.contractspike.OfficialAlert
+import io.meridian.AlertCategory
+import io.meridian.AlertCertainty
+import io.meridian.AlertId
+import io.meridian.AlertMessageType
+import io.meridian.AlertSeverity
+import io.meridian.AlertUrgency
+import io.meridian.AreaPrecision
+import io.meridian.OfficialAlert
 import kotlin.time.Instant
 
 internal class CapFormatException(message: String) : Exception(message)
 
 internal class CapArea(
     val description: String,
-    val polygons: List<List<LatLon>>,
-    val circles: List<Pair<LatLon, Double>>,
+    val polygons: List<List<Point>>,
+    val circles: List<Pair<Point, Double>>,
 )
 
 /** Only the CAP fields Meridian exposes. `parameter` and `contact` (they name forecasters) are never read. */
@@ -104,7 +101,7 @@ internal object CapParser {
         circles = node.all("circle").map { circle(it.text) },
     )
 
-    private fun polygon(text: String): List<LatLon> {
+    private fun polygon(text: String): List<Point> {
         val points = text.trim().split(Regex("\\s+")).map(::pair)
         if (points.size < 4 || points.first().lat != points.last().lat || points.first().lon != points.last().lon) {
             throw CapFormatException("Bad polygon.")
@@ -112,21 +109,21 @@ internal object CapParser {
         return points
     }
 
-    private fun circle(text: String): Pair<LatLon, Double> {
+    private fun circle(text: String): Pair<Point, Double> {
         val parts = text.trim().split(Regex("\\s+"))
         val radius = parts.getOrNull(1)?.toDoubleOrNull()
         if (parts.size != 2 || radius == null || !radius.isFinite() || radius < 0) throw CapFormatException("Bad circle.")
         return pair(parts[0]) to radius
     }
 
-    private fun pair(text: String): LatLon {
+    private fun pair(text: String): Point {
         val parts = text.split(',')
         val lat = parts.getOrNull(0)?.toDoubleOrNull()
         val lon = parts.getOrNull(1)?.toDoubleOrNull()
         if (parts.size != 2 || lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
             throw CapFormatException("Bad coordinate.")
         }
-        return LatLon(lat, lon)
+        return Point(lat, lon)
     }
 
     internal fun time(text: String): Long? = try {
@@ -153,7 +150,7 @@ internal object AlertAssembler {
 
     fun assemble(
         messages: List<CapMessage>,
-        point: LatLon,
+        point: Point,
         languageTag: String?,
         nowMillis: Long,
     ): AssembledAlerts {

@@ -1,200 +1,158 @@
-@file:OptIn(ExperimentalWeatherContractSpike::class)
-
 package io.meridian.openmeteo
 
-import io.meridian.contractspike.CalendarDate
-import io.meridian.contractspike.DataFreshness
-import io.meridian.contractspike.DataNature
-import io.meridian.contractspike.Derivation
-import io.meridian.contractspike.ExperimentalWeatherContractSpike
-import io.meridian.contractspike.FeatureData
-import io.meridian.contractspike.FeatureOutcome
-import io.meridian.contractspike.GridCell
-import io.meridian.contractspike.MissingReason
-import io.meridian.contractspike.NativeResolution
-import io.meridian.contractspike.Provenance
-import io.meridian.contractspike.QualityState
-import io.meridian.contractspike.Quantity
-import io.meridian.contractspike.Retrieval
-import io.meridian.contractspike.Sample
-import io.meridian.contractspike.SampleValue
-import io.meridian.contractspike.Series
-import io.meridian.contractspike.SourceIdentity
-import io.meridian.contractspike.TimeZoneId
-import io.meridian.contractspike.ValidTime
-import io.meridian.contractspike.WeatherFeature
-import io.meridian.contractspike.WeatherProblem
-import io.meridian.contractspike.WeatherProblemCode
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
+import io.meridian.Current
+import io.meridian.Day
+import io.meridian.Forecast
+import io.meridian.Hour
+import io.meridian.Problem
+import io.meridian.SourceException
+import io.meridian.conditionOf
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** Maps one decoded Open-Meteo response section to a feature outcome (M1 spec sections 5 and 6). */
-internal object OpenMeteoParser {
-    private const val HOUR_MILLIS = 3_600_000L
-    private const val CURRENT_EXPIRY_MILLIS = 15 * 60_000L
-    private const val FORECAST_EXPIRY_MILLIS = 60 * 60_000L
+private const val KMH_PER_MS = 3.6
+private const val MAX_OFFSET_SECONDS = 18 * 3600
+private val PERCENT = 0.0..100.0
+private val NON_NEGATIVE = 0.0..Double.MAX_VALUE
+private val ANY = -Double.MAX_VALUE..Double.MAX_VALUE
+private val DEGREES = 0.0..360.0
+private val json = Json { ignoreUnknownKeys = true }
 
-    private val invalid = WeatherProblem(WeatherProblemCode.SOURCE_RESPONSE_INVALID)
+/** What Open-Meteo may report as the unit of each variable; any other unit means the response is unusable. */
+internal val UNITS: Map<String, Set<String>> = buildMap {
+    fun units(vararg keys: String, unit: Set<String>) = keys.forEach { put(it, unit) }
+    units("temperature_2m", "apparent_temperature", "temperature_2m_max", "temperature_2m_min", unit = setOf("°C"))
+    units("relative_humidity_2m", "precipitation_probability", "cloud_cover", "precipitation_probability_max", unit = setOf("%"))
+    units("precipitation", "precipitation_sum", unit = setOf("mm"))
+    units("wind_speed_10m", "wind_gusts_10m", "wind_speed_10m_max", "wind_gusts_10m_max", unit = setOf("m/s"))
+    units("wind_direction_10m", unit = setOf("°"))
+    units("weather_code", unit = setOf("wmo code"))
+    units("is_day", unit = setOf("", "0/1"))
+    units("uv_index", "uv_index_max", unit = setOf("", "index"))
+    units("sunrise", "sunset", unit = setOf("unixtime"))
+}
 
-    private class DropFeature : Exception()
+@Serializable
+private class Response(
+    val timezone: String,
+    @SerialName("utc_offset_seconds") val utcOffsetSeconds: Int,
+    val current: JsonObject? = null,
+    @SerialName("current_units") val currentUnits: Map<String, String>? = null,
+    val hourly: JsonObject,
+    @SerialName("hourly_units") val hourlyUnits: Map<String, String>? = null,
+    val daily: JsonObject,
+    @SerialName("daily_units") val dailyUnits: Map<String, String>? = null,
+)
 
-    fun parse(
-        root: Map<*, *>,
-        feature: WeatherFeature,
-        fetchedAtMillis: Long,
-        model: OpenMeteoModel = OpenMeteoModel.BEST_MATCH,
-    ): FeatureOutcome =
-        try {
-            parseOrDrop(root, feature, fetchedAtMillis, model)
-        } catch (drop: DropFeature) {
-            FeatureOutcome.Failed(invalid)
-        } catch (bad: IllegalArgumentException) {
-            // A model rule rejected the data (for example samples out of order).
-            FeatureOutcome.Failed(invalid)
-        }
+private fun bad(): Nothing = throw SourceException(Problem.BAD_RESPONSE)
 
-    private fun parseOrDrop(
-        root: Map<*, *>, feature: WeatherFeature, fetchedAt: Long, model: OpenMeteoModel,
-    ): FeatureOutcome {
-        val section = root[OpenMeteoSpecs.sectionOf(feature)] as? Map<*, *> ?: throw DropFeature()
-        val units = root[OpenMeteoSpecs.sectionOf(feature) + "_units"] as? Map<*, *>
-        val zoneName = (root["timezone"] as? String)?.let { if (it == "GMT") "UTC" else it }
-        val zone = zoneName?.let { runCatching { TimeZone.of(it) }.getOrNull() }
-        val zoneId = zoneName?.let { runCatching { TimeZoneId(it) }.getOrNull() }
-        if (feature == WeatherFeature.DAILY_FORECAST && (zone == null || zoneId == null)) throw DropFeature()
+/** One response section as columns of numbers. A variable that is absent reads as all missing. */
+private class Section(data: JsonObject, private val units: Map<String, String>?, private val flat: Boolean) {
+    private val columns: Map<String, JsonArray> = data.mapValues { (_, value) ->
+        if (flat) JsonArray(listOf(value)) else value as? JsonArray ?: bad()
+    }
+    val size: Int = (columns["time"] ?: bad()).size
+    val times: List<Instant> = number("time").map { Instant.fromEpochSeconds(it ?: bad()) }
 
-        val expiry = if (feature == WeatherFeature.CURRENT_CONDITIONS) CURRENT_EXPIRY_MILLIS else FORECAST_EXPIRY_MILLIS
-        val isBestMatch = model == OpenMeteoModel.BEST_MATCH
-        val retrieval = Retrieval(fetchedAt, fetchedAt + expiry, DataFreshness.FRESH)
-        val latitude = (root["latitude"] as? Double)?.takeIf { it in -90.0..90.0 }
-        val longitude = (root["longitude"] as? Double)?.takeIf { it in -180.0..180.0 }
-        val cell = if (latitude != null && longitude != null) {
-            GridCell(latitude, longitude, (root["elevation"] as? Double)?.takeIf { it.isFinite() })
-        } else null
-        val resolution = if (isBestMatch || cell != null) {
-            NativeResolution(if (isBestMatch) HOUR_MILLIS else null, null, cell)
-        } else null
-        fun provenance(productId: String?) = Provenance(
-            DataNature.FORECAST,
-            SourceIdentity("open-meteo", productId, null, null),
-            null,
-            retrieval,
-            resolution,
-            Derivation.Native,
-        )
-        val modelProvenance = provenance(model.productId)
-        // The probability can come from an ensemble, and the response does not name it.
-        val probabilityProvenance = if (isBestMatch) modelProvenance else provenance(null)
-
-        val times: List<Instant>
-        val windowMillis: Long
-        if (feature == WeatherFeature.CURRENT_CONDITIONS) {
-            times = listOf(instantOf(section["time"]))
-            val interval = (section["interval"] as? Double)
-            windowMillis = if (interval != null && interval > 0 && interval == kotlin.math.floor(interval)) {
-                (interval * 1000).toLong()
-            } else {
-                throw DropFeature()
-            }
-        } else {
-            val list = section["time"] as? List<*> ?: throw DropFeature()
-            if (list.isEmpty()) throw DropFeature()
-            times = list.map { instantOf(it) }
-            windowMillis = HOUR_MILLIS
-        }
-
-        // Open-Meteo stamps every daily value with the response's one UTC offset, even across a
-        // clock change, so the date is read with that offset and the day's bounds with the zone.
-        val offsetSeconds = (root["utc_offset_seconds"] as? Double)
-            ?.takeIf { it == kotlin.math.floor(it) && kotlin.math.abs(it) <= 18 * 3600 }?.toInt()
-        val dayBounds: List<ValidTime.LocalDay>? =
-            if (feature == WeatherFeature.DAILY_FORECAST) times.map { dayOf(it, zone!!, offsetSeconds) } else null
-
-        var problem = false
-        val series = OpenMeteoSpecs.specsOf(feature).map { spec ->
-            val sampleProvenance = if (spec.quantity == Quantity.PRECIPITATION_PROBABILITY) {
-                probabilityProvenance
-            } else {
-                modelProvenance
-            }
-            val raw: List<Any?> = if (feature == WeatherFeature.CURRENT_CONDITIONS) {
-                if (!section.containsKey(spec.key)) throw DropFeature()
-                listOf(section[spec.key])
-            } else {
-                val list = section[spec.key] as? List<*> ?: throw DropFeature()
-                if (list.size != times.size) throw DropFeature()
-                list
-            }
-            val unit = units?.get(spec.key) as? String
-            // Open-Meteo uses "undefined" as the unit when a named model omits a field.
-            val unavailable = !isBestMatch && unit == "undefined" && raw.all { it == null }
-            val unitOk = unavailable || unit in spec.units
-            val samples = raw.mapIndexed { i, value ->
-                val validTime = when (spec.timeKind) {
-                    TimeKind.INSTANT -> ValidTime.At(times[i].toEpochMilliseconds())
-                    TimeKind.PRECEDING_WINDOW -> {
-                        val end = times[i].toEpochMilliseconds()
-                        ValidTime.Interval(end - windowMillis, end)
-                    }
-                    TimeKind.DAY -> dayBounds!![i]
-                }
-                val (sampleValue, quality) = when {
-                    !unitOk -> SampleValue.Missing(MissingReason.INVALID_AT_SOURCE) to QualityState.UNKNOWN
-                    value == null -> SampleValue.Missing(MissingReason.NOT_PROVIDED) to QualityState.UNKNOWN
-                    else -> {
-                        val converted = (value as? Double)?.let { it / spec.divisor }
-                        if (converted == null || !acceptable(spec, converted, value)) {
-                            SampleValue.Missing(MissingReason.INVALID_AT_SOURCE) to QualityState.UNKNOWN
-                        } else {
-                            SampleValue.Present(converted) to QualityState.VALID
-                        }
-                    }
-                }
-                if (sampleValue is SampleValue.Missing && sampleValue.reason == MissingReason.INVALID_AT_SOURCE) problem = true
-                Sample(validTime, sampleValue, quality, sampleProvenance)
-            }
-            Series(spec.quantity, spec.unit, spec.statistic, spec.vertical, spec.method, samples)
-        }
-        val data = FeatureData(feature, zoneId, series)
-        return if (problem) FeatureOutcome.Partial(data, listOf(invalid)) else FeatureOutcome.Available(data)
+    private fun number(key: String): List<Long?> = columns.getValue(key).map { element ->
+        val value = (element as? JsonPrimitive)?.takeIf { !it.isString && it !is JsonNull }?.doubleOrNull ?: return@map null
+        if (value == floor(value) && abs(value) < Int.MAX_VALUE * 2.0) value.toLong() else bad()
     }
 
-    private fun acceptable(spec: VariableSpec, converted: Double, raw: Double): Boolean =
-        converted.isFinite() &&
-            (spec.min == null || converted >= spec.min) &&
-            (spec.max == null || converted <= spec.max) &&
-            spec.isAllowed(raw)
-
-    private fun instantOf(value: Any?): Instant {
-        val seconds = value as? Double ?: throw DropFeature()
-        if (!seconds.isFinite() || seconds != kotlin.math.floor(seconds) || kotlin.math.abs(seconds) > 253_402_300_799.0) {
-            throw DropFeature()
+    /** Values times [scale]; a value outside [range] is missing. */
+    fun column(key: String, range: ClosedFloatingPointRange<Double> = ANY, scale: Double = 1.0): List<Double?> {
+        val array = columns[key] ?: return List(size) { null }
+        if (array.size != size || units?.get(key) !in UNITS.getValue(key)) bad()
+        return array.map { element ->
+            if (element is JsonNull) return@map null
+            val primitive = (element as? JsonPrimitive)?.takeIf { !it.isString } ?: bad()
+            (primitive.doubleOrNull ?: bad()).takeIf { it.isFinite() }?.let { it * scale }?.takeIf { it in range }
         }
-        return Instant.fromEpochSeconds(seconds.toLong())
     }
 
-    /** A daily timestamp must be local midnight (at the response offset if given, else in [zone]); the day ends at the next local midnight in [zone]. */
-    private fun dayOf(instant: Instant, zone: TimeZone, offsetSeconds: Int?): ValidTime.LocalDay {
-        val local = if (offsetSeconds == null) {
-            instant.toLocalDateTime(zone)
-        } else {
-            (instant + offsetSeconds.seconds).toLocalDateTime(TimeZone.UTC)
-        }
-        val date: LocalDate = local.date
-        val start = date.atStartOfDayIn(zone)
-        if (local.time != LocalTime(0, 0) || (offsetSeconds == null && start != instant)) throw DropFeature()
-        val end = date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone)
-        return ValidTime.LocalDay(
-            CalendarDate(date.year, date.month.ordinal + 1, date.day),
-            start.toEpochMilliseconds(),
-            end.toEpochMilliseconds(),
+    fun instants(key: String): List<Instant?> = column(key).map {
+        it?.let { seconds -> Instant.fromEpochSeconds(seconds.toLong()) }
+    }
+}
+
+private fun List<Double?>.flags(): List<Boolean?> = map { if (it == 0.0 || it == 1.0) it == 1.0 else null }
+
+internal fun parseForecast(body: String): Forecast {
+    val response = try {
+        json.decodeFromString<Response>(body)
+    } catch (_: SerializationException) {
+        bad()
+    }
+    val zone = if (response.timezone == "GMT") "UTC" else response.timezone
+    val timeZone = try {
+        TimeZone.of(zone)
+    } catch (_: IllegalArgumentException) {
+        bad()
+    }
+    if (abs(response.utcOffsetSeconds) > MAX_OFFSET_SECONDS) bad()
+    val current = response.current?.let { current(Section(it, response.currentUnits, flat = true)) }
+    val hourly = hours(Section(response.hourly, response.hourlyUnits, flat = false))
+    val daily = days(Section(response.daily, response.dailyUnits, flat = false), response.utcOffsetSeconds)
+    return Forecast(timeZone.id, current, hourly, daily)
+}
+
+private fun current(s: Section): Current = s.run {
+    Current(
+        times.single(), column("temperature_2m").single(), column("apparent_temperature").single(),
+        column("relative_humidity_2m", PERCENT).single(), column("precipitation", NON_NEGATIVE).single(),
+        column("wind_speed_10m", NON_NEGATIVE, KMH_PER_MS).single(), column("wind_direction_10m", DEGREES).single(),
+        column("wind_gusts_10m", NON_NEGATIVE, KMH_PER_MS).single(), column("cloud_cover", PERCENT).single(),
+        conditionOf(column("weather_code").single()), column("is_day").flags().single(),
+    )
+}
+
+private fun hours(s: Section): List<Hour> = s.run {
+    val temperature = column("temperature_2m")
+    val apparent = column("apparent_temperature")
+    val probability = column("precipitation_probability", PERCENT)
+    val precipitation = column("precipitation", NON_NEGATIVE)
+    val wind = column("wind_speed_10m", NON_NEGATIVE, KMH_PER_MS)
+    val direction = column("wind_direction_10m", DEGREES)
+    val gusts = column("wind_gusts_10m", NON_NEGATIVE, KMH_PER_MS)
+    val cloud = column("cloud_cover", PERCENT)
+    val uv = column("uv_index", NON_NEGATIVE)
+    val code = column("weather_code")
+    val day = column("is_day").flags()
+    List(size) { i ->
+        Hour(
+            times[i], temperature[i], apparent[i], probability[i], precipitation[i], wind[i], direction[i], gusts[i],
+            cloud[i], uv[i], conditionOf(code[i]), day[i],
         )
+    }
+}
+
+/** Open-Meteo stamps every daily value with the response's one UTC offset, even across a clock change. */
+private fun days(s: Section, offsetSeconds: Int): List<Day> = s.run {
+    val code = column("weather_code")
+    val max = column("temperature_2m_max")
+    val min = column("temperature_2m_min")
+    val precipitation = column("precipitation_sum", NON_NEGATIVE)
+    val probability = column("precipitation_probability_max", PERCENT)
+    val wind = column("wind_speed_10m_max", NON_NEGATIVE, KMH_PER_MS)
+    val gusts = column("wind_gusts_10m_max", NON_NEGATIVE, KMH_PER_MS)
+    val uv = column("uv_index_max", NON_NEGATIVE)
+    val sunrise = instants("sunrise")
+    val sunset = instants("sunset")
+    List(size) { i ->
+        val date = (times[i] + offsetSeconds.seconds).toLocalDateTime(TimeZone.UTC).date
+        Day(date, max[i], min[i], precipitation[i], probability[i], wind[i], gusts[i], uv[i], conditionOf(code[i]), sunrise[i], sunset[i])
     }
 }
