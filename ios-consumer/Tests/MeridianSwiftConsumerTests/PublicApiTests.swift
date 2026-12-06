@@ -67,9 +67,10 @@ final class PublicApiTests: XCTestCase {
             observer: observer
         )
         let finished = expectation(description: "fetchForecast ends after Task cancellation")
-        let operation = Task {
+        let location = mexicoCity
+        let operation = Task { [engine, location, finished] in
             do {
-                _ = try await fetchForecast(engine: engine, location: mexicoCity, cache: CacheNetworkOnly.shared)
+                _ = try await fetchForecast(engine: engine, location: location, cache: CacheNetworkOnly.shared)
                 XCTFail("Expected the cancelled call not to return a result")
             } catch is CancellationError {
                 // Expected.
