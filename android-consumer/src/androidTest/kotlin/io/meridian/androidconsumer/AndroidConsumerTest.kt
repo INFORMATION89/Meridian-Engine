@@ -13,8 +13,10 @@ import io.meridian.Storage
 import io.meridian.storage.sqlite.sqlite
 import java.io.File
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -72,11 +74,9 @@ class AndroidConsumerTest {
         }
     }
 
-    private fun awaitTrue(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + 5_000_000_000L
-        while (!condition()) {
-            assertTrue("Timed out waiting for the source call", System.nanoTime() < deadline)
-            Thread.sleep(10)
+    private suspend fun awaitTrue(condition: () -> Boolean) {
+        withTimeout(5.seconds) {
+            while (!condition()) delay(10)
         }
     }
 }

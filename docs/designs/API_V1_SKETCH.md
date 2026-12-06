@@ -93,3 +93,4 @@ Decisions the sketch left to the implementation. Names and shapes are as sketche
 - **Swift.** `MeridianSwift` has `forecast`, `alerts` and `searchPlaces` (callbacks plus a `CallHandle`) and `allowStale(maxAgeMillis:)`, because Swift cannot build a Kotlin `Duration`.
 - **Fixtures.** `MeridianFixtures.create(scenario, clock, storage = None, observer = null)`: the real adapters on built-in sample responses; the scenarios only change the forecast source.
 - **CLI.** `--timeout` is kept as a deadline around each call. JSON schema is `meridian-cli/2` (see `docs/specs/MERIDIAN_CLI_JSON_SCHEMA.md`).
+- **Outcome bound.** `Outcome<out T : Any>` and `Ok<out T : Any>`: an unbounded `T` exports to Objective-C as nullable, so Swift would see `value` as optional. Every result type is non-null.

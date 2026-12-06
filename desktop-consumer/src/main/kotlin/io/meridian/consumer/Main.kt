@@ -10,9 +10,12 @@ import io.meridian.MeridianFixtures
 import io.meridian.Outcome
 import io.meridian.Storage
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 private val mexicoCity = LatLon(19.4326, -99.1332)
 
@@ -53,17 +56,13 @@ private suspend fun cancellingTheCallCancelsTheSourceCall() {
     MeridianFixtures.create(FixtureScenario.SOURCE_WAITS_UNTIL_CANCELLED, FixtureClock(1_000), observer = observer).use { engine ->
         coroutineScope {
             val call = launch { engine.forecast(mexicoCity) }
-            awaitTrue("source call started") { observer.started }
+            awaitTrue { observer.started }
             call.cancelAndJoin()
-            awaitTrue("source call cancelled") { observer.cancelled }
+            awaitTrue { observer.cancelled }
         }
     }
 }
 
-private fun awaitTrue(what: String, timeoutMillis: Long = 5_000, condition: () -> Boolean) {
-    val deadline = System.nanoTime() + timeoutMillis * 1_000_000
-    while (!condition()) {
-        check(System.nanoTime() < deadline) { "Timed out waiting for: $what" }
-        Thread.sleep(10)
-    }
+private suspend fun awaitTrue(condition: () -> Boolean) = withTimeout(5.seconds) {
+    while (!condition()) delay(10)
 }

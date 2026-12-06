@@ -68,7 +68,7 @@ internal object Cli {
         engine.use { block(it) }
     }
 
-    private suspend fun <T> within(seconds: Int, call: suspend () -> Outcome<T>): Outcome<T> =
+    private suspend fun <T : Any> within(seconds: Int, call: suspend () -> Outcome<T>): Outcome<T> =
         withTimeoutOrNull(seconds * MILLIS_PER_SECOND) { call() } ?: Outcome.Failed(Problem.TIMEOUT, emptyList())
 
     private fun exitFor(problem: Problem) = if (problem == Problem.RATE_LIMITED) Exit.RATE_LIMITED else Exit.NO_DATA

@@ -61,9 +61,9 @@ public sealed interface Cache {
     public data class AllowStale(val maxAge: Duration) : Cache
 }
 
-public sealed interface Outcome<out T> {
+public sealed interface Outcome<out T : Any> {
     /** [stale] is true when [value] is saved data that was returned because the network failed. */
-    public data class Ok<T>(
+    public data class Ok<out T : Any>(
         val value: T,
         val fetchedAt: Instant,
         val stale: Boolean,
@@ -110,7 +110,7 @@ internal fun interface Geocoder {
 internal class SourceException(val problem: Problem) : Exception(problem.name)
 
 @Serializable
-private class Record<T>(val fetchedAtMillis: Long, val value: T)
+private class Record<T : Any>(val fetchedAtMillis: Long, val value: T)
 
 private const val STORAGE_FAILED = "Storage failed."
 private val SOURCE_TIMEOUT = 15.seconds
@@ -236,7 +236,7 @@ public class Meridian internal constructor(
     private fun rounded(location: LatLon) = "${fixed(location.latitude, 2)}:${fixed(location.longitude, 2)}"
 
     /** Runs a source call under the engine's deadline; a source never throws out of here. */
-    private suspend fun <T> attempt(credits: List<Attribution>, fetch: suspend () -> T): Outcome<T> {
+    private suspend fun <T : Any> attempt(credits: List<Attribution>, fetch: suspend () -> T): Outcome<T> {
         val problem = try {
             val value = withTimeout(timeout) { fetch() }
             return Outcome.Ok(value, clock.now(), false, credits)
@@ -255,7 +255,7 @@ public class Meridian internal constructor(
         return Outcome.Failed(problem, credits)
     }
 
-    private suspend fun <T> load(
+    private suspend fun <T : Any> load(
         key: String,
         cache: Cache,
         codec: KSerializer<T>,
@@ -277,11 +277,11 @@ public class Meridian internal constructor(
     /** The store's clear count, or null when there is no store or it could not say (nothing is saved then). */
     private suspend fun clearGeneration(): Long? = store?.let { backend -> storage { backend.clearGeneration() }.getOrNull() }
 
-    private suspend fun <T> readSaved(cache: Cache, key: String, codec: KSerializer<Record<T>>): Result<Record<T>?>? =
+    private suspend fun <T : Any> readSaved(cache: Cache, key: String, codec: KSerializer<Record<T>>): Result<Record<T>?>? =
         store?.takeIf { cache != Cache.NetworkOnly }?.let { backend -> storage { readRecord(backend, key, codec) } }
 
     /** The network failed: saved data within the caller's limit, else the network's problem (or the storage's, if it was the fallback). */
-    private fun <T> fallback(failed: Outcome<T>, cache: Cache, saved: Record<T>?, storageFailed: Boolean, credits: List<Attribution>): Outcome<T> {
+    private fun <T : Any> fallback(failed: Outcome<T>, cache: Cache, saved: Record<T>?, storageFailed: Boolean, credits: List<Attribution>): Outcome<T> {
         val usable = (cache as? Cache.AllowStale)?.let { allow -> saved?.takeIf { age(it) <= allow.maxAge } }
         return when {
             usable != null -> usable.asOutcome(true, credits)
@@ -292,10 +292,10 @@ public class Meridian internal constructor(
 
     private fun age(record: Record<*>): Duration = clock.now() - Instant.fromEpochMilliseconds(record.fetchedAtMillis)
 
-    private fun <T> Record<T>.asOutcome(stale: Boolean, credits: List<Attribution>): Outcome<T> =
+    private fun <T : Any> Record<T>.asOutcome(stale: Boolean, credits: List<Attribution>): Outcome<T> =
         Outcome.Ok(value, Instant.fromEpochMilliseconds(fetchedAtMillis), stale, credits)
 
-    private suspend fun <T> readRecord(backend: MeridianStorageInternals.Backend, key: String, codec: KSerializer<Record<T>>): Record<T>? {
+    private suspend fun <T : Any> readRecord(backend: MeridianStorageInternals.Backend, key: String, codec: KSerializer<Record<T>>): Record<T>? {
         val bytes = backend.read(key) ?: return null
         return try {
             json.decodeFromString(codec, bytes.decodeToString())
@@ -307,7 +307,7 @@ public class Meridian internal constructor(
     }
 
     /** Saving is best effort: a failed write never hides data that was fetched. */
-    private suspend fun <T> save(key: String, codec: KSerializer<Record<T>>, fetched: Outcome.Ok<T>, generation: Long?) {
+    private suspend fun <T : Any> save(key: String, codec: KSerializer<Record<T>>, fetched: Outcome.Ok<T>, generation: Long?) {
         val backend = store ?: return
         if (generation == null) return
         // A cancelled call never writes, even if the source already returned.
