@@ -6,6 +6,12 @@ CREATE TABLE forecast_record (
 
 CREATE INDEX forecast_record_retention ON forecast_record(retained_until_millis);
 
+-- No seed row: a missing row means clear generation 0.
+CREATE TABLE store_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    clear_generation INTEGER NOT NULL
+);
+
 readRecord:
 SELECT payload FROM forecast_record WHERE cache_key = ?;
 
@@ -21,3 +27,10 @@ DELETE FROM forecast_record WHERE retained_until_millis <= ?;
 
 clearRecords:
 DELETE FROM forecast_record;
+
+clearGeneration:
+SELECT coalesce(max(clear_generation), 0) FROM store_state;
+
+bumpClearGeneration:
+INSERT OR REPLACE INTO store_state(id, clear_generation)
+SELECT 1, coalesce(max(clear_generation), 0) + 1 FROM store_state;

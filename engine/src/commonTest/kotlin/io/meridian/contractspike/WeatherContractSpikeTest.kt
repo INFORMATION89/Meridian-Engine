@@ -592,6 +592,53 @@ class WeatherContractSpikeTest {
     }
 
     @Test
+    fun clearGenerationReadFailureKeepsDataReportsStorageFailureAndWritesNothing() = runBlocking {
+        val request = WeatherContractDemo.sampleRequest(CachePolicy.PREFER_FRESH)
+            .copy(features = setOf(WeatherFeature.CURRENT_CONDITIONS))
+        var writes = 0
+        val store = object : WeatherStore {
+            override suspend fun read(key: FeatureCacheKey): FeatureData? = null
+
+            override suspend fun clearGeneration(): Long = throw IllegalStateException("fixture token failure")
+
+            override suspend fun write(key: FeatureCacheKey, data: FeatureData) {
+                writes++
+            }
+
+            override suspend fun write(
+                key: FeatureCacheKey,
+                data: FeatureData,
+                maxStaleAgeMillis: Long,
+                expectedClearGeneration: Long,
+            ) {
+                writes++
+            }
+
+            override suspend fun clear() = Unit
+        }
+        val engine = WeatherContractEngine(
+            source = object : WeatherSource {
+                override suspend fun fetchFeature(
+                    request: WeatherRequest,
+                    feature: WeatherFeature,
+                ): FeatureOutcome = FeatureOutcome.Available(
+                    cachedCurrent(fetchedAt = 1_500, expiresAt = 3_000, sourceId = "fixture-network"),
+                )
+            },
+            clock = fixedClock(1_500),
+            store = store,
+        )
+
+        val partial = assertIs<FeatureOutcome.Partial>(
+            engine.fetch(request).outcomes.getValue(WeatherFeature.CURRENT_CONDITIONS),
+        )
+
+        assertEquals(18.0, partial.data.firstValue)
+        assertTrue(partial.problems.any { it.code == WeatherProblemCode.STORAGE_WRITE_FAILED })
+        assertEquals(0, writes)
+    }
+
+    @Test
     fun untrustedExceptionMessagesAreNotExposedInWeatherProblems() = runBlocking {
         val sensitiveMessage = "token=secret-value&latitude=19.4326"
         val request = WeatherContractDemo.sampleRequest()

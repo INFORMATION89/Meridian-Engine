@@ -114,7 +114,7 @@ class Place(
   - Offline, it gets the saved forecast as a `Partial` with `DataFreshness.STALE` and `STALE_CACHE_USED`, plus the network problem. The app shows "Last updated …" from `Retrieval.fetchedAtEpochMillis`.
   - Past the stale limit, it gets `Unavailable(CACHE_EXPIRED)`.
   - The sample app shows this.
-- **Deletion:** `clearStoredData()` removes everything at once and immediately. Per-category clearing comes with the archive categories (not part of Solstice-ready).
+- **Deletion:** `clearStoredData()` removes everything at once and immediately. Per-category clearing comes with the archive categories (not part of Solstice-ready). The promise covers every engine that shares the store: the clear generation is kept in the database, so a request still in flight in another engine or process cannot restore a forecast after the clear. Meridian runs no background job, so a record past its retention limit stays in the file until the store is next used, and is deleted then; reads never return expired data.
 
 ## 7. Official alerts (S5; the source needs owner approval in S4)
 

@@ -275,6 +275,22 @@ internal interface WeatherStore {
     suspend fun read(key: FeatureCacheKey): FeatureData?
     suspend fun write(key: FeatureCacheKey, data: FeatureData)
     suspend fun write(key: FeatureCacheKey, data: FeatureData, maxStaleAgeMillis: Long) = write(key, data)
+
+    /**
+     * A token that changes whenever [clear] runs, for every engine sharing this store. A write
+     * made with an older token must be dropped by the store itself. Stores that only one engine
+     * can reach keep the default and rely on the engine's own generation.
+     */
+    suspend fun clearGeneration(): Long = 0
+
+    /** Writes only if the store has not been cleared since [expectedClearGeneration] was read. */
+    suspend fun write(
+        key: FeatureCacheKey,
+        data: FeatureData,
+        maxStaleAgeMillis: Long,
+        expectedClearGeneration: Long,
+    ) = write(key, data, maxStaleAgeMillis)
+
     suspend fun clear()
 }
 
@@ -372,7 +388,11 @@ class WeatherContractEngine private constructor(
         )
     }
 
-    /** Clear saved forecasts. Requests already in flight cannot refill this store after deletion. */
+    /**
+     * Clear saved forecasts. Requests already in flight cannot refill this store after deletion,
+     * including requests of other engines (or processes) that share the same persistent store:
+     * the clear generation lives in the store, and a write made under an older one is dropped.
+     */
     @Throws(EngineClosedException::class, CancellationException::class, IllegalStateException::class)
     suspend fun clearStoredData(): Unit = withEngine {
         storageMutation.withLock {
@@ -410,10 +430,19 @@ class WeatherContractEngine private constructor(
     /** Features run concurrently; outcomes are returned in a deterministic order. */
     private suspend fun fetchAllFeatures(request: WeatherRequest): WeatherResult {
         val generation = storageGeneration.value
+        // Read before any source call. Null means the store could not tell us, so nothing is saved.
+        val storeGeneration: Long? = if (store == null) null else try {
+            store.clearGeneration()
+        } catch (cancelled: CancellationException) {
+            if (!currentCoroutineContext().isActive) throw cancelled
+            null
+        } catch (_: Exception) {
+            null
+        }
         val outcomes = linkedMapOf<WeatherFeature, FeatureOutcome>()
         coroutineScope {
             val pending = request.features.sortedBy { it.name }
-                .map { feature -> feature to async { fetchFeature(request, feature, generation) } }
+                .map { feature -> feature to async { fetchFeature(request, feature, generation, storeGeneration) } }
             for ((feature, outcome) in pending) {
                 outcomes[feature] = outcome.await()
             }
@@ -425,6 +454,7 @@ class WeatherContractEngine private constructor(
         request: WeatherRequest,
         feature: WeatherFeature,
         generation: Long,
+        storeGeneration: Long?,
     ): FeatureOutcome {
         val key = FeatureCacheKey.of(request.location, feature, request.elevationMeters)
         var cached: FeatureData? = null
@@ -500,7 +530,11 @@ class WeatherContractEngine private constructor(
                 val rounded = sourceOutcome.data.withRoundedGridCells()
                 storageMutation.withLock {
                     if (generation == storageGeneration.value) {
-                        store.write(key, rounded, request.maxStaleAgeMillis)
+                        if (storeGeneration == null) {
+                            storageProblems += WeatherProblem(WeatherProblemCode.STORAGE_WRITE_FAILED)
+                        } else {
+                            store.write(key, rounded, request.maxStaleAgeMillis, storeGeneration)
+                        }
                     }
                 }
             } catch (cancelled: CancellationException) {

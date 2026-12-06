@@ -63,3 +63,9 @@
 - `WeatherContractEngine.clearStoredData()` and the JVM/Android `clearStoredDataAsync()` delete saved forecasts. An in-flight request started before a successful clear cannot repopulate the same engine's store.
 - Request `CachePolicy.ALLOW_STALE` with the desired stale age when fetching a forecast to use offline. A saved record expires at the forecast's expiry plus that age, with a maximum retention of seven days from the original fetch. An expired record inside the database retention window can report `CACHE_EXPIRED` if a later request permits a shorter stale period. Once swept, it is a cache miss.
 - The optional store uses a versioned SQLite database. Each committed row holds one complete, checksummed feature record, the rounded cache identity, and the retention cutoff. Android stores it in the app's no-backup directory. Schema versions newer than this implementation are left in place. An unreadable record is treated as a storage failure; a corrupt payload is removed if it still matches the inspected record.
+
+## Clear generation shared across engines (A1)
+
+- No public type changed. `clearStoredData()` now also stops in-flight writes of other engines or processes that share the same SQLite file: the clear generation lives in the database (schema version 2, table `store_state`) and a write made under an older generation is dropped inside the same transaction.
+- Databases at version 1 migrate in place and keep their records. A missing generation row means generation 0.
+- Records past retention are deleted at the next use of the store; there is no background job.
