@@ -90,6 +90,18 @@ object MeridianFixtures {
             clock.asWeatherClock(),
         )
 
+    /**
+     * An engine whose SMN alert source reads one synthetic CAP feed and message instead of the
+     * network (an area around Mexico City; expires about 9 hours after the fixed fixture clock).
+     * Forecast and place search are served by the same Open-Meteo fixture as [openMeteoEngine]. Not recorded data.
+     */
+    fun alertsEngine(clock: FixtureClock, storage: StorageOption): WeatherContractEngine =
+        MeridianEngine.create(EngineConfig(storage = storage), io.meridian.alerts.AlertFixtureEngine.client(
+                io.meridian.openmeteo.OpenMeteoFixtureEngine { io.meridian.openmeteo.OpenMeteoFixtureBody.forNow(clock.nowEpochMillis()) },
+            ),
+            clock.asWeatherClock(),
+        )
+
     private class ScenarioSource(
         private val scenario: FixtureScenario,
         private val clock: WeatherClock,

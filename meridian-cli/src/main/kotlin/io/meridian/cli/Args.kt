@@ -23,6 +23,17 @@ internal sealed interface Command {
         /** Built-in sample data, no network. For tests and CI. */
         val fixtures: Boolean,
     ) : Command
+
+    class Alerts(
+        val latitude: Double,
+        val longitude: Double,
+        val languageTag: String?,
+        val timeoutSeconds: Int,
+        /** Print only coverage, alert count and problem codes (no alert text). For CI logs. */
+        val summary: Boolean,
+        /** Built-in synthetic alert feed, no network. For tests and CI. */
+        val fixtures: Boolean,
+    ) : Command
 }
 
 /** A mistake in how the command was typed. [message] is one plain sentence. */
@@ -38,6 +49,7 @@ internal object Args {
             "--help", "-h", "help" -> return Command.Help
             "--version" -> return Command.Version
             "forecast" -> return forecast(args.drop(1))
+            "alerts" -> return alerts(args.drop(1))
             else -> throw UsageException("Unknown command \"${args[0]}\". Try: meridian --help")
         }
     }
@@ -127,6 +139,49 @@ internal object Args {
         )
     }
 
+    private fun alerts(args: List<String>): Command {
+        var lat: Double? = null
+        var lon: Double? = null
+        var lang: String? = null
+        var timeout = 15
+        var summary = false
+        var fixtures = false
+        var i = 0
+        while (i < args.size) {
+            val token = args[i]
+            if (!token.startsWith("--")) throw UsageException("alerts takes options only, for example: meridian alerts --lat 19.43 --lon -99.13")
+            val eq = token.indexOf('=')
+            val name = if (eq >= 0) token.substring(0, eq) else token
+            fun value(): String {
+                if (eq >= 0) return token.substring(eq + 1)
+                i++
+                if (i >= args.size) throw UsageException("$name needs a value.")
+                return args[i]
+            }
+            when (name) {
+                "--lat" -> lat = coordinate("latitude", value(), 90.0)
+                "--lon" -> lon = coordinate("longitude", value(), 180.0)
+                "--lang" -> {
+                    val tag = value()
+                    if (runCatching { io.meridian.contractspike.AlertRequest(io.meridian.contractspike.GeoCoordinates(0.0, 0.0), tag) }.isFailure) throw UsageException("--lang must be a BCP 47 language tag, for example es-MX.")
+                    lang = tag
+                }
+                "--timeout" -> {
+                    val n = value().toIntOrNull()
+                    if (n == null || n !in 1..60) throw UsageException("--timeout must be a whole number from 1 to 60.")
+                    timeout = n
+                }
+                "--summary" -> summary = true
+                "--fixtures" -> fixtures = true
+                "--help" -> return Command.Help
+                else -> throw UsageException("Unknown option \"$name\". Try: meridian --help")
+            }
+            i++
+        }
+        if (lat == null || lon == null) throw UsageException("Give both --lat and --lon.")
+        return Command.Alerts(lat, lon, lang, timeout, summary, fixtures)
+    }
+
     private fun coordinate(name: String, text: String, limit: Double): Double {
         val v = text.toDoubleOrNull()
         if (v == null || !v.isFinite() || v < -limit || v > limit) {
@@ -141,6 +196,7 @@ internal object Args {
         |Usage:
         |  meridian forecast <latitude> <longitude> [options]
         |  meridian forecast "<place name>" [options]
+        |  meridian alerts --lat <latitude> --lon <longitude> [--lang <tag>] [--timeout <1-60>] [--summary]
         |  meridian --version | --help
         |
         |Place names must have 2 to 100 characters after trimming.
@@ -153,6 +209,11 @@ internal object Args {
         |  --json                         JSON output (schema meridian-cli/1)
         |  --timeout <1-60>               Request timeout in seconds (default 15)
         |  --fixtures                     Use built-in sample data, no network (for tests)
+        |
+        |alerts: official Mexico alerts (SMN). Outside Mexico it reports "not covered" and
+        |asks the network for nothing. --summary prints only coverage, alert count and problem
+        |codes. Exit codes for alerts: 0 ok or not covered, 1 alerts incomplete or saved
+        |copy, 4 alerts unknown, 5 rate limited, 2 wrong usage.
         |
         |Exit codes: 0 ok, 1 partial, 2 wrong usage, 3 place not found or ambiguous,
         |4 no data, 5 rate limited, 10 internal error.

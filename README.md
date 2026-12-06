@@ -22,6 +22,10 @@ Desktop applications can bundle a compatible Java runtime. Android ARM64 runtime
 
 The shared core uses Kotlin Multiplatform and Ktor for HTTP. The approved storage option is SQLDelight/SQLite. Rust/UniFFI and native desktop ABIs are deferred unless a consumer needs them. See [PLAN.md](PLAN.md), [ADR-0003](docs/decisions/ADR-0003-approved-production-technology-baseline.md), [PR #19](https://github.com/INFORMATION89/Meridian-Engine/pull/19), and the approved [M0.2 contract specification](docs/specs/M0_2_PUBLIC_API_STORAGE.md).
 
+## Desktop CLI
+
+Experimental. `meridian forecast <lat> <lon>` (or `"<place name>"`) prints current, hourly and daily forecasts. `meridian alerts --lat <lat> --lon <lon> [--lang <tag>]` prints official SMN alerts for a place in Mexico (event, severity, urgency, area, effective and expiry times, headline) and the SMN credit; outside Mexico it reports "not covered". Run `meridian --help` for options and exit codes. Both commands show their data credits.
+
 ## Use Meridian in an Android app
 
 Experimental. Each tagged version gets a **draft** GitHub release with `meridian-android-<version>.zip`; the owner makes it public. It holds the engine AAR, the optional `meridian-storage-sqlite` AAR (saves the last forecast on the device), `LICENSE`, `THIRD-PARTY-NOTICES.md` and `CREDITS.md`.
