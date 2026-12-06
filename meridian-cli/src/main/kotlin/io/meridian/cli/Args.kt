@@ -12,7 +12,7 @@ internal sealed interface Place {
 internal sealed interface Command {
     object Help : Command
     object Version : Command
-    class Forecast(
+    data class Forecast(
         val place: Place,
         val views: Set<View>,
         val hours: Int,
@@ -24,7 +24,7 @@ internal sealed interface Command {
         val fixtures: Boolean,
     ) : Command
 
-    class Alerts(
+    data class Alerts(
         val latitude: Double,
         val longitude: Double,
         val languageTag: String?,
@@ -42,148 +42,212 @@ internal class UsageException(message: String) : IllegalArgumentException(messag
 internal object Args {
     const val MAX_DAYS = 10
     const val MAX_HOURS = 48
+    private const val DEFAULT_HOURS = 24
+    private const val DEFAULT_TIMEOUT = 15
+    private const val MAX_TIMEOUT = 60
+    private const val MAX_PLACE_NAME = 100
+    private const val MAX_LATITUDE = 90.0
+    private const val MAX_LONGITUDE = 180.0
+
+    private val COMMANDS: Map<String, (List<String>) -> Command> = mapOf(
+        "--help" to { _ -> Command.Help },
+        "-h" to { _ -> Command.Help },
+        "help" to { _ -> Command.Help },
+        "--version" to { _ -> Command.Version },
+        "forecast" to { rest -> forecast(rest) },
+        "alerts" to { rest -> alerts(rest) },
+    )
 
     fun parse(args: List<String>): Command {
-        if (args.isEmpty()) throw UsageException("Tell Meridian what to do, for example: meridian forecast 19.43 -99.13")
-        when (args[0]) {
-            "--help", "-h", "help" -> return Command.Help
-            "--version" -> return Command.Version
-            "forecast" -> return forecast(args.drop(1))
-            "alerts" -> return alerts(args.drop(1))
-            else -> throw UsageException("Unknown command \"${args[0]}\". Try: meridian --help")
+        val word = args.firstOrNull()
+            ?: throw UsageException("Tell Meridian what to do, for example: meridian forecast 19.43 -99.13")
+        val command = COMMANDS[word] ?: throw UsageException("Unknown command \"$word\". Try: meridian --help")
+        return command(args.drop(1))
+    }
+
+    /** The arguments of one command, read left to right. */
+    private class Reader(private val args: List<String>) {
+        private var index = 0
+
+        fun hasNext() = index < args.size
+
+        fun next(): String = args[index++]
+
+        /** The value of option [name]: its inline `=value`, else the next argument. */
+        fun value(name: String, inline: String?): String {
+            if (inline != null) return inline
+            if (!hasNext()) throw UsageException("$name needs a value.")
+            return next()
         }
     }
 
-    private fun looksLikeNumber(token: String) =
-        token.isNotEmpty() && (token[0].isDigit() || ((token[0] == '-' || token[0] == '+' || token[0] == '.') && token.length > 1 && (token[1].isDigit() || token[1] == '.')))
+    /** What each option of a command does to its settings [S]: flags take no value, valued options take one. */
+    private class Options<S>(
+        private val flags: Map<String, S.() -> Unit>,
+        private val valued: Map<String, S.(String) -> Unit>,
+    ) {
+        /** Applies the `--name[=value]` option in [token]; true when it is `--help`, which changes nothing. */
+        fun apply(settings: S, token: String, reader: Reader): Boolean {
+            val (name, inline) = split(token)
+            val flag = flags[name]
+            val setter = valued[name]
+            when {
+                name == "--help" -> return true
+                flag != null -> flag(settings)
+                setter != null -> setter(settings, reader.value(name, inline))
+                else -> throw UsageException("Unknown option \"$name\". Try: meridian --help")
+            }
+            return false
+        }
+    }
 
-    private fun forecast(args: List<String>): Command {
-        val positional = mutableListOf<String>()
+    /** Splits `--name=value` into the name and the inline value (null without `=`). */
+    private fun split(token: String): Pair<String, String?> {
+        val eq = token.indexOf('=')
+        return if (eq >= 0) token.substring(0, eq) to token.substring(eq + 1) else token to null
+    }
+
+    private fun looksLikeNumber(token: String): Boolean =
+        token.firstOrNull()?.let { it.isDigit() || (it in "-+." && startsDigits(token.drop(1))) } == true
+
+    private fun startsDigits(rest: String) = rest.firstOrNull()?.let { it.isDigit() || it == '.' } == true
+
+    private class ForecastSettings {
         val views = linkedSetOf<View>()
-        var hours = 24
+        var hours = DEFAULT_HOURS
         var days = MAX_DAYS
         var units = Units.METRIC
         var json = false
-        var timeout = 15
+        var timeout = DEFAULT_TIMEOUT
         var fixtures = false
 
-        var i = 0
-        fun valueOf(name: String, inline: String?): String {
-            if (inline != null) return inline
-            i++
-            if (i >= args.size) throw UsageException("$name needs a value.")
-            return args[i]
-        }
-
-        fun intOf(name: String, text: String, range: IntRange): Int {
-            val n = text.toIntOrNull()
-            if (n == null || n !in range) throw UsageException("$name must be a whole number from ${range.first} to ${range.last}.")
-            return n
-        }
-
-        while (i < args.size) {
-            val token = args[i]
-            if (token.startsWith("--")) {
-                val eq = token.indexOf('=')
-                val name = if (eq >= 0) token.substring(0, eq) else token
-                val inline = if (eq >= 0) token.substring(eq + 1) else null
-                when (name) {
-                    "--current" -> views += View.CURRENT
-                    "--hourly" -> views += View.HOURLY
-                    "--daily" -> views += View.DAILY
-                    "--json" -> json = true
-                    "--fixtures" -> fixtures = true
-                    "--hours" -> hours = intOf(name, valueOf(name, inline), 1..MAX_HOURS)
-                    "--days" -> days = intOf(name, valueOf(name, inline), 1..MAX_DAYS)
-                    "--timeout" -> timeout = intOf(name, valueOf(name, inline), 1..60)
-                    "--units" -> units = when (valueOf(name, inline).lowercase()) {
-                        "metric" -> Units.METRIC
-                        "imperial" -> Units.IMPERIAL
-                        else -> throw UsageException("--units must be metric or imperial.")
-                    }
-                    "--help" -> return Command.Help
-                    else -> throw UsageException("Unknown option \"$name\". Try: meridian --help")
-                }
-            } else if (token.startsWith("-") && !looksLikeNumber(token)) {
-                throw UsageException("Unknown option \"$token\". Try: meridian --help")
-            } else {
-                positional += token
-            }
-            i++
-        }
-
-        val place = when {
-            positional.isEmpty() -> throw UsageException("Give a latitude and longitude, or a place name in quotes.")
-            positional.size == 1 && looksLikeNumber(positional[0]) ->
-                throw UsageException("Give both a latitude and a longitude.")
-            positional.size == 1 -> {
-                val name = positional[0].trim()
-                if (name.length !in 2..100) throw UsageException("The place name must have 2 to 100 characters.")
-                Place.Name(name)
-            }
-            positional.size == 2 -> Place.Coordinates(
-                coordinate("latitude", positional[0], 90.0),
-                coordinate("longitude", positional[1], 180.0),
-            )
-            else -> throw UsageException("Too many values. Put a place name in quotes, for example: meridian forecast \"Mexico City\"")
-        }
-        return Command.Forecast(
-            place = place,
-            views = if (views.isEmpty()) View.entries.toSet() else views,
-            hours = hours,
-            days = days,
-            units = units,
-            json = json,
-            timeoutSeconds = timeout,
-            fixtures = fixtures,
+        fun build(place: Place) = Command.Forecast(
+            place, if (views.isEmpty()) View.entries.toSet() else views, hours, days, units, json, timeout, fixtures,
         )
     }
 
-    private fun alerts(args: List<String>): Command {
+    private val FORECAST_OPTIONS = Options<ForecastSettings>(
+        flags = mapOf(
+            "--current" to { views += View.CURRENT },
+            "--hourly" to { views += View.HOURLY },
+            "--daily" to { views += View.DAILY },
+            "--json" to { json = true },
+            "--fixtures" to { fixtures = true },
+        ),
+        valued = mapOf(
+            "--hours" to { hours = intOf("--hours", it, 1..MAX_HOURS) },
+            "--days" to { days = intOf("--days", it, 1..MAX_DAYS) },
+            "--timeout" to { timeout = intOf("--timeout", it, 1..MAX_TIMEOUT) },
+            "--units" to { units = unitsOf(it) },
+        ),
+    )
+
+    private fun forecast(args: List<String>): Command {
+        val reader = Reader(args)
+        val settings = ForecastSettings()
+        val positional = mutableListOf<String>()
+        while (reader.hasNext()) {
+            if (consume(reader.next(), reader, settings, positional)) return Command.Help
+        }
+        return settings.build(placeOf(positional))
+    }
+
+    /** Handles one forecast argument: an option, or a value for the place. True when it is `--help`. */
+    private fun consume(
+        token: String,
+        reader: Reader,
+        settings: ForecastSettings,
+        positional: MutableList<String>,
+    ): Boolean {
+        if (!token.startsWith("--")) {
+            positional += positionalOf(token)
+            return false
+        }
+        return FORECAST_OPTIONS.apply(settings, token, reader)
+    }
+
+    /** A value that is not an option: negative numbers are values, other dashes are mistakes. */
+    private fun positionalOf(token: String): String {
+        if (token.startsWith("-") && !looksLikeNumber(token)) {
+            throw UsageException("Unknown option \"$token\". Try: meridian --help")
+        }
+        return token
+    }
+
+    private fun placeOf(positional: List<String>): Place = when (positional.size) {
+        0 -> throw UsageException("Give a latitude and longitude, or a place name in quotes.")
+        1 -> singlePlace(positional[0])
+        2 -> Place.Coordinates(
+            coordinate("latitude", positional[0], MAX_LATITUDE),
+            coordinate("longitude", positional[1], MAX_LONGITUDE),
+        )
+        else -> throw UsageException(
+            "Too many values. Put a place name in quotes, for example: meridian forecast \"Mexico City\"",
+        )
+    }
+
+    private fun singlePlace(text: String): Place {
+        if (looksLikeNumber(text)) throw UsageException("Give both a latitude and a longitude.")
+        val name = text.trim()
+        if (name.length !in 2..MAX_PLACE_NAME) throw UsageException("The place name must have 2 to 100 characters.")
+        return Place.Name(name)
+    }
+
+    private fun intOf(name: String, text: String, range: IntRange): Int =
+        text.toIntOrNull()?.takeIf { it in range }
+            ?: throw UsageException("$name must be a whole number from ${range.first} to ${range.last}.")
+
+    private fun unitsOf(text: String): Units = when (text.lowercase()) {
+        "metric" -> Units.METRIC
+        "imperial" -> Units.IMPERIAL
+        else -> throw UsageException("--units must be metric or imperial.")
+    }
+
+    private class AlertsSettings {
         var lat: Double? = null
         var lon: Double? = null
         var lang: String? = null
-        var timeout = 15
+        var timeout = DEFAULT_TIMEOUT
         var summary = false
         var fixtures = false
-        var i = 0
-        while (i < args.size) {
-            val token = args[i]
-            if (!token.startsWith("--")) throw UsageException("alerts takes options only, for example: meridian alerts --lat 19.43 --lon -99.13")
-            val eq = token.indexOf('=')
-            val name = if (eq >= 0) token.substring(0, eq) else token
-            fun value(): String {
-                if (eq >= 0) return token.substring(eq + 1)
-                i++
-                if (i >= args.size) throw UsageException("$name needs a value.")
-                return args[i]
-            }
-            when (name) {
-                "--lat" -> lat = coordinate("latitude", value(), 90.0)
-                "--lon" -> lon = coordinate("longitude", value(), 180.0)
-                "--lang" -> lang = value() // checked by the engine: a bad tag is a usage error
 
-                "--timeout" -> {
-                    val n = value().toIntOrNull()
-                    if (n == null || n !in 1..60) throw UsageException("--timeout must be a whole number from 1 to 60.")
-                    timeout = n
-                }
-                "--summary" -> summary = true
-                "--fixtures" -> fixtures = true
-                "--help" -> return Command.Help
-                else -> throw UsageException("Unknown option \"$name\". Try: meridian --help")
-            }
-            i++
+        fun build(): Command {
+            val latitude = lat
+            val longitude = lon
+            if (latitude == null || longitude == null) throw UsageException("Give both --lat and --lon.")
+            return Command.Alerts(latitude, longitude, lang, timeout, summary, fixtures)
         }
-        if (lat == null || lon == null) throw UsageException("Give both --lat and --lon.")
-        return Command.Alerts(lat, lon, lang, timeout, summary, fixtures)
+    }
+
+    private val ALERTS_OPTIONS = Options<AlertsSettings>(
+        flags = mapOf(
+            "--summary" to { summary = true },
+            "--fixtures" to { fixtures = true },
+        ),
+        valued = mapOf(
+            "--lat" to { lat = coordinate("latitude", it, MAX_LATITUDE) },
+            "--lon" to { lon = coordinate("longitude", it, MAX_LONGITUDE) },
+            "--lang" to { lang = it }, // checked by the engine: a bad tag is a usage error
+            "--timeout" to { timeout = intOf("--timeout", it, 1..MAX_TIMEOUT) },
+        ),
+    )
+
+    private fun alerts(args: List<String>): Command {
+        val reader = Reader(args)
+        val settings = AlertsSettings()
+        while (reader.hasNext()) {
+            val token = reader.next()
+            if (!token.startsWith("--")) {
+                throw UsageException("alerts takes options only, for example: meridian alerts --lat 19.43 --lon -99.13")
+            }
+            if (ALERTS_OPTIONS.apply(settings, token, reader)) return Command.Help
+        }
+        return settings.build()
     }
 
     private fun coordinate(name: String, text: String, limit: Double): Double {
-        val v = text.toDoubleOrNull()
-        if (v == null || !v.isFinite() || v < -limit || v > limit) {
-            throw UsageException("The $name must be a number from -${limit.toInt()} to ${limit.toInt()}.")
-        }
+        val v = text.toDoubleOrNull()?.takeIf { it.isFinite() && it in -limit..limit }
+            ?: throw UsageException("The $name must be a number from -${limit.toInt()} to ${limit.toInt()}.")
         return if (v == 0.0) 0.0 else v
     }
 

@@ -41,7 +41,7 @@ public object MeridianSwift {
         onCancelled: () -> Unit,
     ): CallHandle = start(onResult, onError, onCancelled) { engine.forecast(location, cache) }
 
-    @Suppress("LongParameterList")
+    @Suppress("LongParameterList") // Swift has no default arguments or trailing lambdas through the bridge.
     public fun alerts(
         engine: Meridian,
         location: LatLon,
@@ -52,6 +52,7 @@ public object MeridianSwift {
         onCancelled: () -> Unit,
     ): CallHandle = start(onResult, onError, onCancelled) { engine.alerts(location, language, cache) }
 
+    // One callback per outcome keeps Swift call sites flat; a parameter object would not read better there.
     @Suppress("LongParameterList")
     public fun searchPlaces(
         engine: Meridian,
@@ -72,24 +73,20 @@ public object MeridianSwift {
         call: suspend () -> T,
     ): CallHandle {
         val job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            var result: T? = null
-            var failure: Throwable? = null
-            try {
-                result = call()
-            } catch (_: CancellationException) {
-                // Neither result nor failure: reported as cancelled below.
-            } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
-                // Every other failure, including an Error, is reported, so exactly one callback fires.
-                failure = error
-            }
+            val settled = settle(call)
             // The callbacks run outside the try, so an exception they throw cannot trigger a second one.
-            val failed = failure
-            when {
-                failed != null -> onError(failed)
-                result != null -> onResult(result)
-                else -> onCancelled()
-            }
+            if (settled == null) onCancelled() else settled.fold(onResult, onError)
         }
         return CallHandle(job)
+    }
+
+    /** The call's result or failure; null when it was cancelled, so exactly one callback fires. */
+    private suspend fun <T : Any> settle(call: suspend () -> T): Result<T>? = try {
+        Result.success(call())
+    } catch (_: CancellationException) {
+        null
+    } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
+        // Every other failure, including an Error, is reported.
+        Result.failure(error)
     }
 }

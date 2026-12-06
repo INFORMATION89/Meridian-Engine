@@ -1,22 +1,22 @@
-# Starting thresholds from docs/designs/SIMPLIFY_PLAN.md. Existing findings are in each
-# module's detekt-baseline.xml; the baseline only shrinks. Tighten these as code shrinks (Z3).
+# Final thresholds from docs/designs/SIMPLIFY_PLAN.md (Z3). There is no detekt baseline:
+# fix findings, or use a narrow inline @Suppress with a one-line reason comment.
 complexity:
   CyclomaticComplexMethod:
     active: true
-    threshold: 8
+    threshold: 6
   LongMethod:
     active: true
-    threshold: 30
+    threshold: 25
   LargeClass:
     active: true
-    threshold: 300
+    threshold: 250
   NestedBlockDepth:
     active: true
     threshold: 3
   LongParameterList:
     active: true
-    functionThreshold: 6
-    constructorThreshold: 6
+    functionThreshold: 5
+    constructorThreshold: 5
   ComplexCondition:
     active: true
     threshold: 3
@@ -43,9 +43,17 @@ style:
   UnusedParameter:
     active: true
   MaxLineLength:
+    active: true
+    maxLineLength: 120
+  ForbiddenSuppress:
     active: false
   WildcardImport:
     active: false
+potential-bugs:
+  UnsafeCallOnNullableType:
+    active: true
+  UnsafeCast:
+    active: true
 exceptions:
   SwallowedException:
     active: true

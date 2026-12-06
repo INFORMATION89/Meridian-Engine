@@ -105,13 +105,17 @@ internal class SmnAlertService(
         } catch (_: CapFormatException) {
             rejected += url
         } catch (failure: SourceException) {
-            // An unusable message is skipped for good; a failed download is retried a few times.
-            val unusable = failure.problem == Problem.BAD_RESPONSE
-            val count = (failures[url] ?: 0) + 1
-            failures[url] = count
-            if (unusable || count >= MAX_DOWNLOAD_FAILURES) rejected += url
-            if (!unusable) throw failure
+            noteFailure(url, failure)
         }
+    }
+
+    /** An unusable message is skipped for good; a failed download is retried a few times. */
+    private fun noteFailure(url: String, failure: SourceException) {
+        val unusable = failure.problem == Problem.BAD_RESPONSE
+        val count = (failures[url] ?: 0) + 1
+        failures[url] = count
+        if (unusable || count >= MAX_DOWNLOAD_FAILURES) rejected += url
+        if (!unusable) throw failure
     }
 
     /** A message without an expiry is unusable, never given an estimate. */
@@ -135,5 +139,6 @@ internal class SmnAlertService(
         }
     }
 
-    private fun hostOf(url: String): String = url.removePrefix("https://").substringBefore('/').substringBefore('?').lowercase()
+    private fun hostOf(url: String): String =
+        url.removePrefix("https://").substringBefore('/').substringBefore('?').lowercase()
 }

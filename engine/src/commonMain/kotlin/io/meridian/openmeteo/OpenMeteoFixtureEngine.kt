@@ -40,7 +40,8 @@ internal class OpenMeteoFixtureEngine(private val body: () -> String) : HttpClie
     )
 
     companion object {
-        fun client(body: () -> String): HttpClient = HttpClient(OpenMeteoFixtureEngine(body)) { followRedirects = false }
+        fun client(body: () -> String): HttpClient =
+            HttpClient(OpenMeteoFixtureEngine(body)) { followRedirects = false }
     }
 }
 
@@ -63,9 +64,8 @@ internal object OpenMeteoFixtureBody {
         for (key in listOf("temperature_2m", "apparent_temperature")) put(key, "18.0")
         for (key in listOf("precipitation", "precipitation_sum")) put(key, "0.2")
         for (key in listOf("uv_index", "uv_index_max")) put(key, "7.0")
-        for (key in listOf("relative_humidity_2m", "cloud_cover", "precipitation_probability", "precipitation_probability_max")) {
-            put(key, "40")
-        }
+        val percents = listOf("relative_humidity_2m", "cloud_cover", "precipitation_probability")
+        for (key in percents + "precipitation_probability_max") put(key, "40")
     }
 
     private fun valueOf(key: String, now: Long): String = fixed[key] ?: when (key) {
@@ -77,7 +77,11 @@ internal object OpenMeteoFixtureBody {
     private fun section(name: String, variables: List<String>, times: List<Long>, now: Long): String {
         val current = name == "current"
         val units = variables.joinToString(",") { "\"$it\":\"${UNITS.getValue(it).first()}\"" }
-        val head = if (current) "\"time\":${times.single()},\"interval\":900" else "\"time\":${times.joinToString(",", "[", "]")}"
+        val head = if (current) {
+            "\"time\":${times.single()},\"interval\":900"
+        } else {
+            "\"time\":${times.joinToString(",", "[", "]")}"
+        }
         val values = variables.joinToString(",") { key ->
             val value = valueOf(key, now)
             if (current) "\"$key\":$value" else "\"$key\":[${times.joinToString(",") { value }}]"
@@ -96,8 +100,12 @@ internal object OpenMeteoFixtureBody {
     }
 }
 
+// One-line sample JSON, as the real service returns it.
+@Suppress("MaxLineLength")
 private const val MEXICO_CITY = """{"results":[{"id":3530597,"name":"Mexico City","latitude":19.42847,"longitude":-99.12766,"elevation":2240.0,"feature_code":"PPLC","country_code":"MX","timezone":"America/Mexico_City","population":12294193,"country":"Mexico","admin1":"Mexico City"}],"generationtime_ms":0.5}"""
 private const val EMPTY = """{"generationtime_ms":0.3}"""
+// One-line sample JSON, as the real service returns it.
+@Suppress("MaxLineLength")
 private const val SPRINGFIELD = """{"results":[{"id":1,"name":"Springfield","latitude":39.80172,"longitude":-89.64371,"elevation":177.0,"feature_code":"PPLA","country_code":"US","timezone":"America/Chicago","population":114394,"country":"United States","admin1":"Illinois"},{"id":2,"name":"Springfield","latitude":42.10148,"longitude":-72.58981,"elevation":21.0,"feature_code":"PPLA2","country_code":"US","timezone":"America/New_York","population":153060,"country":"United States","admin1":"Massachusetts"},{"id":3,"name":"Springfield","latitude":37.21533,"longitude":-93.29824,"elevation":397.0,"feature_code":"PPLA2","country_code":"US","timezone":"America/Chicago","population":169176,"country":"United States","admin1":"Missouri"}],"generationtime_ms":0.6}"""
 
 private fun fixtureGeocodingBody(name: String): String = when (name.substringBefore(',').trim().lowercase()) {

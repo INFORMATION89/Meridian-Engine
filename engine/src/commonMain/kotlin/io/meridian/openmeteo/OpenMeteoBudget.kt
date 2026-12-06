@@ -26,11 +26,10 @@ internal class OpenMeteoBudget(
     /** Records [weight] and returns true if every window stays within its limit; otherwise records nothing. */
     suspend fun tryAcquire(nowMillis: Long, weight: Double): Boolean = mutex.withLock {
         while (spent.isNotEmpty() && nowMillis - spent.first().atMillis >= DAY_MILLIS) spent.removeFirst()
-        if (sum(nowMillis, DAY_MILLIS) + weight > perDay) return@withLock false
-        if (sum(nowMillis, HOUR_MILLIS) + weight > perHour) return@withLock false
-        if (sum(nowMillis, MINUTE_MILLIS) + weight > perMinute) return@withLock false
-        spent.addLast(Spent(nowMillis, weight))
-        true
+        val limits = listOf(DAY_MILLIS to perDay, HOUR_MILLIS to perHour, MINUTE_MILLIS to perMinute)
+        val fits = limits.all { (window, limit) -> sum(nowMillis, window) + weight <= limit }
+        if (fits) spent.addLast(Spent(nowMillis, weight))
+        fits
     }
 
     private fun sum(nowMillis: Long, windowMillis: Long): Double =

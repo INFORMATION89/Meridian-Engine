@@ -57,6 +57,8 @@ def main(src, out):
 package io.meridian.alerts
 
 internal object MexicoBoundaryData {{
+    // One encoded ring per line; the coordinate data is generated, so lines are not wrapped.
+    @Suppress("MaxLineLength")
     val rings: List<String> = listOf(
 {chr(10).join(lines)}
     )

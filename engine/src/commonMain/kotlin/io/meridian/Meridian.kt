@@ -38,7 +38,9 @@ import kotlin.time.Instant
 /** A coordinate pair in degrees. Construction fails for values outside the valid range. */
 public data class LatLon(val latitude: Double, val longitude: Double) {
     init {
-        require(latitude.isFinite() && latitude in -MAX_LATITUDE..MAX_LATITUDE) { "Latitude must be between -90 and 90 degrees." }
+        require(latitude.isFinite() && latitude in -MAX_LATITUDE..MAX_LATITUDE) {
+            "Latitude must be between -90 and 90 degrees."
+        }
         require(longitude.isFinite() && longitude in -MAX_LONGITUDE..MAX_LONGITUDE) {
             "Longitude must be between -180 and 180 degrees."
         }
@@ -121,14 +123,14 @@ private val RETENTION = 7.days
 private val LANGUAGE = Regex("[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*")
 private val json = Json
 
+internal class Sources(val forecast: ForecastSource, val alerts: AlertSource, val geocoder: Geocoder)
+
 /**
  * Weather, place search and official alerts. Creating an engine does no network or disk work.
  * Results never throw for source or storage failures; they are [Outcome.Failed].
  */
 public class Meridian internal constructor(
-    private val source: ForecastSource,
-    private val alertSource: AlertSource,
-    private val geocoder: Geocoder,
+    private val sources: Sources,
     private val store: MeridianStorageInternals.Backend?,
     private val clock: Clock,
 ) : AutoCloseable {
@@ -139,13 +141,12 @@ public class Meridian internal constructor(
 
         internal fun create(storage: Storage, client: HttpClient, clock: Clock): Meridian {
             val budget = OpenMeteoBudget()
-            return Meridian(
+            val sources = Sources(
                 OpenMeteoSource(client, clock, budget),
                 SmnAlertService(client, clock),
                 OpenMeteoGeocoder(client, clock, budget),
-                storage.open(clock),
-                clock,
-            ).also { it.release = client::close }
+            )
+            return Meridian(sources, storage.open(clock), clock).also { it.release = client::close }
         }
     }
 
@@ -170,9 +171,9 @@ public class Meridian internal constructor(
     @Throws(EngineClosedException::class, CancellationException::class)
     public suspend fun forecast(location: LatLon, cache: Cache = Cache.NetworkOnly): Outcome<Forecast> =
         running {
-            load("forecast:${rounded(location)}", cache, Forecast.serializer(), listOf(OPEN_METEO_ATTRIBUTION)) {
-                source.forecast(location)
-            }
+            val key = "forecast:${rounded(location)}"
+            val query = Query(key, cache, Forecast.serializer(), listOf(OPEN_METEO_ATTRIBUTION))
+            load(query) { sources.forecast.forecast(location) }
         }
 
     @Throws(EngineClosedException::class, CancellationException::class)
@@ -181,7 +182,7 @@ public class Meridian internal constructor(
         require(text.length in 2..MAX_QUERY_LENGTH) { "A place query must have 2 to 100 characters." }
         require(language == null || LANGUAGE.matches(language)) { "A language tag must be BCP 47." }
         require(limit in 1..MAX_RESULTS) { "Place search must ask for 1 to 10 results." }
-        return running { attempt(listOf(GEONAMES_ATTRIBUTION)) { geocoder.search(text, language, limit) } }
+        return running { attempt(listOf(GEONAMES_ATTRIBUTION)) { sources.geocoder.search(text, language, limit) } }
     }
 
     /**
@@ -191,17 +192,23 @@ public class Meridian internal constructor(
      * ordered; their text is not altered.
      */
     @Throws(EngineClosedException::class, CancellationException::class)
-    public suspend fun alerts(location: LatLon, language: String? = null, cache: Cache = Cache.NetworkOnly): Outcome<Alerts> {
+    public suspend fun alerts(
+        location: LatLon,
+        language: String? = null,
+        cache: Cache = Cache.NetworkOnly,
+    ): Outcome<Alerts> {
         require(language == null || LANGUAGE.matches(language)) { "A language tag must be BCP 47." }
         val key = "alerts:${rounded(location)}:${language?.lowercase().orEmpty()}"
-        return when (val outcome = running { load(key, cache, Alerts.serializer(), listOf(SMN_ATTRIBUTION)) { alertSource.alerts(location, language) } }) {
+        val query = Query(key, cache, Alerts.serializer(), listOf(SMN_ATTRIBUTION))
+        return when (val outcome = running { load(query) { sources.alerts.alerts(location, language) } }) {
             // A saved copy can outlive its alerts: hide what has expired since it was saved.
             is Outcome.Ok -> outcome.copy(value = outcome.value.notExpiredAt(clock.now().toEpochMilliseconds()))
             is Outcome.Failed -> outcome
         }
     }
 
-    private fun Alerts.notExpiredAt(nowMillis: Long) = copy(alerts = alerts.filter { it.expiresAtEpochMillis > nowMillis })
+    private fun Alerts.notExpiredAt(nowMillis: Long) =
+        copy(alerts = alerts.filter { it.expiresAtEpochMillis > nowMillis })
 
     /**
      * Deletes saved data. Calls already in flight cannot refill the store afterwards, including
@@ -255,37 +262,50 @@ public class Meridian internal constructor(
         return Outcome.Failed(problem, credits)
     }
 
-    private suspend fun <T : Any> load(
-        key: String,
-        cache: Cache,
-        codec: KSerializer<T>,
-        credits: List<Attribution>,
-        fetch: suspend () -> T,
-    ): Outcome<T> {
-        val recordCodec = Record.serializer(codec)
+    private class Query<T : Any>(
+        val key: String,
+        val cache: Cache,
+        val codec: KSerializer<T>,
+        val credits: List<Attribution>,
+    )
+
+    private suspend fun <T : Any> load(query: Query<T>, fetch: suspend () -> T): Outcome<T> {
+        val recordCodec = Record.serializer(query.codec)
         val generation = clearGeneration()
-        val read = readSaved(cache, key, recordCodec)
+        val read = readSaved(query.cache, query.key, recordCodec)
         val saved = read?.getOrNull()
-        val fresh = saved?.takeIf { cache == Cache.PreferFresh && age(it) < FRESH_FOR }
-        if (fresh != null) return fresh.asOutcome(false, credits)
-        return when (val outcome = attempt(credits, fetch)) {
-            is Outcome.Ok -> outcome.also { save(key, recordCodec, it, generation) }
-            is Outcome.Failed -> fallback(outcome, cache, saved, read?.isFailure == true, credits)
+        freshOutcome(query, saved)?.let { return it }
+        return when (val outcome = attempt(query.credits, fetch)) {
+            is Outcome.Ok -> outcome.also { save(query.key, recordCodec, it, generation) }
+            is Outcome.Failed -> fallback(outcome, query, saved, read?.isFailure == true)
         }
     }
 
-    /** The store's clear count, or null when there is no store or it could not say (nothing is saved then). */
-    private suspend fun clearGeneration(): Long? = store?.let { backend -> storage { backend.clearGeneration() }.getOrNull() }
+    private fun <T : Any> freshOutcome(query: Query<T>, saved: Record<T>?): Outcome<T>? =
+        saved?.takeIf { query.cache == Cache.PreferFresh && age(it) < FRESH_FOR }?.asOutcome(false, query.credits)
 
-    private suspend fun <T : Any> readSaved(cache: Cache, key: String, codec: KSerializer<Record<T>>): Result<Record<T>?>? =
+    /** The store's clear count, or null when there is no store or it could not say (nothing is saved then). */
+    private suspend fun clearGeneration(): Long? =
+        store?.let { backend -> storage { backend.clearGeneration() }.getOrNull() }
+
+    private suspend fun <T : Any> readSaved(
+        cache: Cache,
+        key: String,
+        codec: KSerializer<Record<T>>,
+    ): Result<Record<T>?>? =
         store?.takeIf { cache != Cache.NetworkOnly }?.let { backend -> storage { readRecord(backend, key, codec) } }
 
-    /** The network failed: saved data within the caller's limit, else the network's problem (or the storage's, if it was the fallback). */
-    private fun <T : Any> fallback(failed: Outcome<T>, cache: Cache, saved: Record<T>?, storageFailed: Boolean, credits: List<Attribution>): Outcome<T> {
-        val usable = (cache as? Cache.AllowStale)?.let { allow -> saved?.takeIf { age(it) <= allow.maxAge } }
+    /** The network failed: saved data within the caller's limit, else the network's problem (or the storage's). */
+    private fun <T : Any> fallback(
+        failed: Outcome<T>,
+        query: Query<T>,
+        saved: Record<T>?,
+        storageFailed: Boolean,
+    ): Outcome<T> {
+        val usable = (query.cache as? Cache.AllowStale)?.let { allow -> saved?.takeIf { age(it) <= allow.maxAge } }
         return when {
-            usable != null -> usable.asOutcome(true, credits)
-            storageFailed -> Outcome.Failed(Problem.STORAGE_ERROR, credits)
+            usable != null -> usable.asOutcome(true, query.credits)
+            storageFailed -> Outcome.Failed(Problem.STORAGE_ERROR, query.credits)
             else -> failed
         }
     }
@@ -295,7 +315,11 @@ public class Meridian internal constructor(
     private fun <T : Any> Record<T>.asOutcome(stale: Boolean, credits: List<Attribution>): Outcome<T> =
         Outcome.Ok(value, Instant.fromEpochMilliseconds(fetchedAtMillis), stale, credits)
 
-    private suspend fun <T : Any> readRecord(backend: MeridianStorageInternals.Backend, key: String, codec: KSerializer<Record<T>>): Record<T>? {
+    private suspend fun <T : Any> readRecord(
+        backend: MeridianStorageInternals.Backend,
+        key: String,
+        codec: KSerializer<Record<T>>,
+    ): Record<T>? {
         val bytes = backend.read(key) ?: return null
         return try {
             json.decodeFromString(codec, bytes.decodeToString())
@@ -307,7 +331,12 @@ public class Meridian internal constructor(
     }
 
     /** Saving is best effort: a failed write never hides data that was fetched. */
-    private suspend fun <T : Any> save(key: String, codec: KSerializer<Record<T>>, fetched: Outcome.Ok<T>, generation: Long?) {
+    private suspend fun <T : Any> save(
+        key: String,
+        codec: KSerializer<Record<T>>,
+        fetched: Outcome.Ok<T>,
+        generation: Long?,
+    ) {
         val backend = store ?: return
         if (generation == null) return
         // A cancelled call never writes, even if the source already returned.

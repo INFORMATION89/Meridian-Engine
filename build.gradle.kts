@@ -16,8 +16,7 @@ allprojects {
     }
 }
 
-// Lint: detekt on the shipped library modules and the CLI. Existing findings live in each
-// module's detekt-baseline.xml so new code is held to config/detekt.yml.
+// Lint: detekt on the shipped library modules and the CLI, held to config/detekt.yml (no baseline).
 val lintedModules = setOf(":engine", ":meridian-storage-sqlite", ":meridian-cli")
 subprojects {
     if (path in lintedModules) {
@@ -26,7 +25,6 @@ subprojects {
         configurations.matching { it.name == "detekt" }.configureEach { resolutionStrategy.deactivateDependencyLocking() }
         extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
             config.setFrom(rootProject.file("config/detekt.yml"))
-            baseline = file("detekt-baseline.xml")
             buildUponDefaultConfig = true
             source.setFrom(fileTree("src") { include("*Main/kotlin/**/*.kt", "main/kotlin/**/*.kt") })
         }
