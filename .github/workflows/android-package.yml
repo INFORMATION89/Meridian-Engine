@@ -1,9 +1,19 @@
 name: Android package
 
-# Builds the Android library zip. A pushed version tag (v*) uploads it to a DRAFT GitHub release only.
-# A draft is visible only to people with write access; the owner publishes it by hand.
-# A manual run builds the zip and keeps it as a workflow artifact; it never touches releases.
+# Builds the Android library zip.
+# - Pull request (packaging or build files changed): builds the zip and keeps it as a workflow artifact only.
+# - Pushed version tag (v*): also uploads the zip to a DRAFT GitHub release. A draft is visible only to
+#   people with write access; the owner publishes it by hand.
+# - Manual run: same as a pull request.
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-package.yml'
+      - 'ci/android-package/**'
+      - 'engine/build.gradle.kts'
+      - 'meridian-storage-sqlite/build.gradle.kts'
+      - 'gradle/libs.versions.toml'
   push:
     tags: ['v*']
   workflow_dispatch:
@@ -20,11 +30,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
-      contents: write # create/update a draft release; nothing else
+      contents: read
     env:
       VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('dev-{0}', github.sha) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
@@ -38,15 +50,30 @@ jobs:
         run: ./gradlew --no-daemon --stacktrace :engine:bundleAndroidMainAar :meridian-storage-sqlite:bundleAndroidMainAar
       - name: Assemble the zip with licence, notices and credits
         run: ci/android-package/build-zip.sh "$VERSION" dist
+      - name: List the zip contents
+        run: unzip -l "dist/meridian-android-${VERSION}.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: meridian-android-${{ env.VERSION }}
+          name: meridian-android-zip
           path: dist/*.zip
           retention-days: 14
-      - name: Upload to a draft release (tags only)
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ github.token }}
+
+  release:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create/update a draft release; nothing else
+      actions: read   # download this run's artifact
+    env:
+      VERSION: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download the zip built by the package job
+        run: gh run download "${{ github.run_id }}" --name meridian-android-zip --dir dist
+      - name: Upload to a draft release
         run: |
           zip="dist/meridian-android-${VERSION}.zip"
           if gh release view "$VERSION" >/dev/null 2>&1; then
