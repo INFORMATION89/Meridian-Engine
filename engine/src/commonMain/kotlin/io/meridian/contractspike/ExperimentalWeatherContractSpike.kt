@@ -17,4 +17,4 @@ package io.meridian.contractspike
     AnnotationTarget.FUNCTION,
     AnnotationTarget.PROPERTY,
 )
-annotation class ExperimentalWeatherContractSpike
+public annotation class ExperimentalWeatherContractSpike

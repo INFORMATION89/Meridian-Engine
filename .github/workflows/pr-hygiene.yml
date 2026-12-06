@@ -26,3 +26,23 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 ci/pr_hygiene.py "$BASE_SHA" "$HEAD_SHA"
+      - name: Check the non-test Kotlin line budget
+        run: python3 ci/loc_budget.py
+
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      - name: detekt (config/detekt.yml; existing findings are in each detekt-baseline.xml)
+        run: ./gradlew --no-daemon :engine:detekt :meridian-storage-sqlite:detekt :meridian-cli:detekt

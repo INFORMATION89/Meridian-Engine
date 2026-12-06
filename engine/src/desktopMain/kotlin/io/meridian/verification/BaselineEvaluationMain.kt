@@ -229,9 +229,9 @@ internal fun runBaseline(root: File, commit: String, command: String): Pair<Stri
 }
 
 /** `--out <dir>` (required), `--commit <hash>` (default "unknown"), `--dataset <dir>` (default ../datasets/m0_3_mexico_sample). */
-object BaselineEvaluationMain {
+public object BaselineEvaluationMain {
     @JvmStatic
-    fun main(args: Array<String>) {
+    public fun main(args: Array<String>) {
         val options = args.toList().chunked(2).associate { it[0] to it.getOrElse(1) { "" } }
         val out = File(options["--out"] ?: error("--out <dir> is required"))
         val root = File(options["--dataset"] ?: "../datasets/m0_3_mexico_sample")

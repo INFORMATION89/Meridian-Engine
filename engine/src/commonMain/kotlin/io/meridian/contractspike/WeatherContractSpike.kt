@@ -23,31 +23,30 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * M0.2 design spike only. These types are deliberately isolated from the stable
- * probe package and are not an approved or versioned public API.
+ * M0.2 design spike only. These types are not an approved or versioned public API.
  */
 @ExperimentalWeatherContractSpike
-enum class WeatherFeature {
+public enum class WeatherFeature {
     CURRENT_CONDITIONS,
     HOURLY_FORECAST,
     DAILY_FORECAST,
 }
 
 @ExperimentalWeatherContractSpike
-enum class DataFreshness {
+public enum class DataFreshness {
     FRESH,
     STALE,
 }
 
 @ExperimentalWeatherContractSpike
-enum class CachePolicy {
+public enum class CachePolicy {
     NETWORK_ONLY,
     PREFER_FRESH,
     ALLOW_STALE,
 }
 
 @ExperimentalWeatherContractSpike
-enum class WeatherProblemCode {
+public enum class WeatherProblemCode {
     SOURCE_UNAVAILABLE,
     SOURCE_FAILURE,
     TRANSPORT_FAILURE,
@@ -62,9 +61,9 @@ enum class WeatherProblemCode {
 }
 
 @ExperimentalWeatherContractSpike
-class GeoCoordinates(
-    val latitude: Double,
-    val longitude: Double,
+public class GeoCoordinates(
+    public val latitude: Double,
+    public val longitude: Double,
 ) : ValueObject() {
     init {
         require(latitude.isFinite() && latitude in -90.0..90.0) {
@@ -79,17 +78,17 @@ class GeoCoordinates(
 }
 
 @ExperimentalWeatherContractSpike
-class WeatherRequest(
-    val location: GeoCoordinates,
-    val features: Set<WeatherFeature>,
-    val cachePolicy: CachePolicy = CachePolicy.NETWORK_ONLY,
-    val maxStaleAgeMillis: Long = 0,
+public class WeatherRequest(
+    public val location: GeoCoordinates,
+    public val features: Set<WeatherFeature>,
+    public val cachePolicy: CachePolicy = CachePolicy.NETWORK_ONLY,
+    public val maxStaleAgeMillis: Long = 0,
     /**
      * Optional deadline in milliseconds for each source call of this request. It can only
      * shorten the engine's default of 15 s, never extend it; null uses the default.
      */
-    val timeoutMillis: Long? = null,
-    val elevationMeters: Double? = null,
+    public val timeoutMillis: Long? = null,
+    public val elevationMeters: Double? = null,
 ) : ValueObject() {
     init {
         require(features.isNotEmpty()) { "At least one weather feature must be requested." }
@@ -117,27 +116,27 @@ class WeatherRequest(
 }
 
 @ExperimentalWeatherContractSpike
-class WeatherProblem internal constructor(
-    val code: WeatherProblemCode,
-    val detail: String? = null,
+public class WeatherProblem internal constructor(
+    public val code: WeatherProblemCode,
+    public val detail: String? = null,
 ) : ValueObject() {
     override val parts: List<Any?> get() = listOf(code, detail)
 }
 
 @ExperimentalWeatherContractSpike
-sealed interface FeatureOutcome {
-    class Available internal constructor(val data: FeatureData) : ValueObject(), FeatureOutcome {
+public sealed interface FeatureOutcome {
+    public class Available internal constructor(public val data: FeatureData) : ValueObject(), FeatureOutcome {
         override val parts: List<Any?> get() = listOf(data)
     }
 
-    class Partial internal constructor(
-        val data: FeatureData,
-        val problems: List<WeatherProblem>,
+    public class Partial internal constructor(
+        public val data: FeatureData,
+        public val problems: List<WeatherProblem>,
     ) : ValueObject(), FeatureOutcome {
         override val parts: List<Any?> get() = listOf(data, problems)
     }
 
-    class Unavailable internal constructor(val problems: List<WeatherProblem>) : ValueObject(), FeatureOutcome {
+    public class Unavailable internal constructor(public val problems: List<WeatherProblem>) : ValueObject(), FeatureOutcome {
         internal constructor(problem: WeatherProblem) : this(listOf(problem))
 
         init {
@@ -145,12 +144,12 @@ sealed interface FeatureOutcome {
         }
 
         /** The primary problem; further problems, such as storage failures, follow it. */
-        val problem: WeatherProblem get() = problems.first()
+        public val problem: WeatherProblem get() = problems.first()
 
         override val parts: List<Any?> get() = listOf(problems)
     }
 
-    class Failed internal constructor(val problems: List<WeatherProblem>) : ValueObject(), FeatureOutcome {
+    public class Failed internal constructor(public val problems: List<WeatherProblem>) : ValueObject(), FeatureOutcome {
         internal constructor(problem: WeatherProblem) : this(listOf(problem))
 
         init {
@@ -158,17 +157,17 @@ sealed interface FeatureOutcome {
         }
 
         /** The primary problem; further problems, such as storage failures, follow it. */
-        val problem: WeatherProblem get() = problems.first()
+        public val problem: WeatherProblem get() = problems.first()
 
         override val parts: List<Any?> get() = listOf(problems)
     }
 }
 
 @ExperimentalWeatherContractSpike
-class WeatherResult internal constructor(
-    val outcomes: Map<WeatherFeature, FeatureOutcome>,
-    val completedAtEpochMillis: Long,
-    val attributions: List<Attribution>,
+public class WeatherResult internal constructor(
+    public val outcomes: Map<WeatherFeature, FeatureOutcome>,
+    public val completedAtEpochMillis: Long,
+    public val attributions: List<Attribution>,
 ) : ValueObject() {
     override val parts: List<Any?> get() = listOf(outcomes, completedAtEpochMillis, attributions)
 }
@@ -216,7 +215,7 @@ internal data class FeatureCacheKey(
  * but can never implement one (ADR-0004). The default is no persistence.
  */
 @ExperimentalWeatherContractSpike
-class StorageOption internal constructor(
+public class StorageOption internal constructor(
     internal val kind: Kind,
     private val persistentFactory: ((WeatherClock) -> WeatherStore)? = null,
 ) {
@@ -228,12 +227,12 @@ class StorageOption internal constructor(
         Kind.PERSISTENT -> requireNotNull(persistentFactory)(clock)
     }
 
-    companion object {
+    public companion object {
         /** No persistence. Cache policies other than NETWORK_ONLY then behave like NETWORK_ONLY. */
-        fun none(): StorageOption = StorageOption(Kind.NONE)
+        public fun none(): StorageOption = StorageOption(Kind.NONE)
 
         /** Ephemeral cache that lives as long as the engine. */
-        fun inMemory(): StorageOption = StorageOption(Kind.IN_MEMORY)
+        public fun inMemory(): StorageOption = StorageOption(Kind.IN_MEMORY)
     }
 }
 
@@ -264,7 +263,7 @@ internal class SourceResponseInvalidException(message: String? = null) : Excepti
 
 /** Thrown to callers whose request was interrupted by, or started after, engine close. */
 @ExperimentalWeatherContractSpike
-class EngineClosedException : Exception("The weather engine is closed.")
+public class EngineClosedException : Exception("The weather engine is closed.")
 
 /**
  * A storage port for the spike. A null store means no persistence at all.
@@ -324,7 +323,7 @@ private const val MAX_CONCURRENT_SOURCE_CALLS = 8
  * background scheduler, or consumer-application dependency.
  */
 @ExperimentalWeatherContractSpike
-class WeatherContractEngine private constructor(
+public class WeatherContractEngine private constructor(
     private val source: WeatherSource,
     private val clock: WeatherClock,
     private val store: WeatherStore?,
@@ -381,10 +380,10 @@ class WeatherContractEngine private constructor(
     }
 
     @Throws(EngineClosedException::class, CancellationException::class)
-    suspend fun fetch(request: WeatherRequest): WeatherResult = withEngine { fetchAllFeatures(request) }
+    public suspend fun fetch(request: WeatherRequest): WeatherResult = withEngine { fetchAllFeatures(request) }
 
     @Throws(EngineClosedException::class, CancellationException::class)
-    suspend fun searchPlaces(request: PlaceSearchRequest): PlaceSearchResult = withEngine {
+    public suspend fun searchPlaces(request: PlaceSearchRequest): PlaceSearchResult = withEngine {
         placeSearcher?.search(request) ?: PlaceSearchResult.Unavailable(
             listOf(WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE)),
             listOf(GEONAMES_ATTRIBUTION),
@@ -398,7 +397,7 @@ class WeatherContractEngine private constructor(
      * [AlertCoverage.NOT_COVERED] and nothing is requested.
      */
     @Throws(EngineClosedException::class, CancellationException::class)
-    suspend fun getAlerts(request: AlertRequest): AlertResult = withEngine {
+    public suspend fun getAlerts(request: AlertRequest): AlertResult = withEngine {
         alertProvider?.alerts(request) ?: AlertResult(
             AlertCoverage.UNKNOWN, emptyList(), listOf(WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE)),
             DataFreshness.FRESH, null, emptyList(), clock.nowEpochMillis(),
@@ -411,7 +410,7 @@ class WeatherContractEngine private constructor(
      * the clear generation lives in the store, and a write made under an older one is dropped.
      */
     @Throws(EngineClosedException::class, CancellationException::class, IllegalStateException::class)
-    suspend fun clearStoredData(): Unit = withEngine {
+    public suspend fun clearStoredData(): Unit = withEngine {
         storageMutation.withLock {
             try {
                 store?.clear()
@@ -658,7 +657,7 @@ class WeatherContractEngine private constructor(
  * consumers in this design spike. It is not a weather provider.
  */
 @ExperimentalWeatherContractSpike
-object WeatherContractDemo {
+public object WeatherContractDemo {
     private class FixedClock(private val now: Long) : WeatherClock {
         override fun nowEpochMillis(): Long = now
     }
@@ -688,14 +687,14 @@ object WeatherContractDemo {
     }
 
     /** Creates an independent fixture engine without exposing storage injection. */
-    fun createEngine(): WeatherContractEngine =
+    public fun createEngine(): WeatherContractEngine =
         WeatherContractEngine(FixtureSource(), FixedClock(1_500))
 
     /** Internal seam for same-module tests of optional storage behaviour. */
     internal fun createEngine(store: WeatherStore): WeatherContractEngine =
         WeatherContractEngine(FixtureSource(), FixedClock(1_500), store)
 
-    fun sampleRequest(
+    public fun sampleRequest(
         cachePolicy: CachePolicy = CachePolicy.NETWORK_ONLY,
         maxStaleAgeMillis: Long = 0,
     ): WeatherRequest = WeatherRequest(
@@ -711,7 +710,7 @@ object WeatherContractDemo {
      * its original times. Run by the JVM, Android and Swift consumers.
      */
     @Throws(IllegalStateException::class, CancellationException::class)
-    suspend fun verifyOfflineCache(): String {
+    public suspend fun verifyOfflineCache(): String {
         val clock = FixtureClock(1_000)
         return MeridianFixtures.engine(
             FixtureScenario.AVAILABLE_THEN_FAILS,
@@ -745,7 +744,7 @@ object WeatherContractDemo {
             "problems=${codes.joinToString(",")}"
     }
 
-    suspend fun verifySampleRequest(): String {
+    public suspend fun verifySampleRequest(): String {
         val result = createEngine().use { engine -> engine.fetch(sampleRequest()) }
         val current = result.outcomes[WeatherFeature.CURRENT_CONDITIONS]
         val hourly = result.outcomes[WeatherFeature.HOURLY_FORECAST]

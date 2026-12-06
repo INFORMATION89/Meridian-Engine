@@ -208,7 +208,7 @@ internal class ForecastObservationMatcher(private val rules: MatchingRules = Mat
             val end = ends.minByOrNull { abs(it - window.endEpochMillis) }
             val fits = (window.endEpochMillis - window.startEpochMillis) % HOUR_MILLIS == 0L &&
                 end != null && abs(end - window.endEpochMillis) <= rules.precipitationWindowEndToleranceMillis
-            if (fits && end != null) {
+            if (fits) {
                 groups.getOrPut(end to hours) { mutableListOf() }.add(observation)
             }
         }

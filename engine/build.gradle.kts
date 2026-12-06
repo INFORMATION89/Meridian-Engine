@@ -7,6 +7,8 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
+    explicitApi()
+    compilerOptions { allWarningsAsErrors.set(true) }
 
     android {
         namespace = "io.meridian.engine"

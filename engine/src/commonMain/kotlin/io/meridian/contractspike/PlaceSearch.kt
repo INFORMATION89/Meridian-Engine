@@ -3,13 +3,13 @@
 package io.meridian.contractspike
 
 @ExperimentalWeatherContractSpike
-class PlaceSearchRequest(
+public class PlaceSearchRequest(
     query: String,
-    val languageTag: String? = null,
-    val maxResults: Int = 5,
-    val timeoutMillis: Long? = null,
+    public val languageTag: String? = null,
+    public val maxResults: Int = 5,
+    public val timeoutMillis: Long? = null,
 ) : ValueObject() {
-    val query: String = query.trim()
+    public val query: String = query.trim()
 
     init {
         require(this.query.length in 2..100) { "A place query must have 2 to 100 characters." }
@@ -47,20 +47,20 @@ class PlaceSearchRequest(
 }
 
 @ExperimentalWeatherContractSpike
-sealed interface PlaceSearchResult {
-    val attributions: List<Attribution>
-    val completedAtEpochMillis: Long
+public sealed interface PlaceSearchResult {
+    public val attributions: List<Attribution>
+    public val completedAtEpochMillis: Long
 
-    class Found internal constructor(
-        val places: List<Place>,
+    public class Found internal constructor(
+        public val places: List<Place>,
         override val attributions: List<Attribution>,
         override val completedAtEpochMillis: Long,
     ) : ValueObject(), PlaceSearchResult {
         override val parts: List<Any?> get() = listOf(places, attributions, completedAtEpochMillis)
     }
 
-    class Unavailable internal constructor(
-        val problems: List<WeatherProblem>,
+    public class Unavailable internal constructor(
+        public val problems: List<WeatherProblem>,
         override val attributions: List<Attribution>,
         override val completedAtEpochMillis: Long,
     ) : ValueObject(), PlaceSearchResult {
@@ -73,36 +73,36 @@ sealed interface PlaceSearchResult {
 }
 
 @ExperimentalWeatherContractSpike
-class Place internal constructor(
-    val name: String,
-    val admin1: String?,
-    val country: String?,
-    val countryCode: String?,
-    val location: GeoCoordinates,
-    val elevationMeters: Double?,
-    val timeZone: TimeZoneId?,
-    val population: Long?,
+public class Place internal constructor(
+    public val name: String,
+    public val admin1: String?,
+    public val country: String?,
+    public val countryCode: String?,
+    public val location: GeoCoordinates,
+    public val elevationMeters: Double?,
+    public val timeZone: TimeZoneId?,
+    public val population: Long?,
 ) : ValueObject() {
     override val parts: List<Any?>
         get() = listOf(name, admin1, country, countryCode, location, elevationMeters, timeZone, population)
 }
 
 @ExperimentalWeatherContractSpike
-class Attribution internal constructor(
-    val text: String,
-    val url: String,
-    val licence: String,
-    val licenceUrl: String,
-    val changes: String? = null,
+public class Attribution internal constructor(
+    public val text: String,
+    public val url: String,
+    public val licence: String,
+    public val licenceUrl: String,
+    public val changes: String? = null,
 ) : ValueObject() {
     override val parts: List<Any?> get() = listOf(text, url, licence, licenceUrl, changes)
 }
 
 @ExperimentalWeatherContractSpike
-class GridCell internal constructor(
-    val latitude: Double,
-    val longitude: Double,
-    val elevationMeters: Double? = null,
+public class GridCell internal constructor(
+    public val latitude: Double,
+    public val longitude: Double,
+    public val elevationMeters: Double? = null,
 ) : ValueObject() {
     override val parts: List<Any?> get() = listOf(latitude, longitude, elevationMeters)
 }

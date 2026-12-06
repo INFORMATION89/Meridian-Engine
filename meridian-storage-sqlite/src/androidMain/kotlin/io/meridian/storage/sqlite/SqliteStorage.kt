@@ -10,9 +10,9 @@ import io.meridian.storage.sqlite.db.ForecastCacheDatabase
 
 /** Official optional Android storage. Forecasts stay in the app's no-backup directory. */
 @ExperimentalWeatherContractSpike
-object SqliteStorage {
+public object SqliteStorage {
     @JvmStatic
-    fun persistent(context: Context): StorageOption {
+    public fun persistent(context: Context): StorageOption {
         val application = context.applicationContext ?: context
         return sqliteStorage {
             AndroidSqliteDriver(

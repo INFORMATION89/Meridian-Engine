@@ -8,15 +8,15 @@ import kotlinx.coroutines.runBlocking
  * JVM entry point used by the standalone Android instrumentation consumer.
  * This belongs to the M0.2 design spike, not the stable engine API.
  */
-object AndroidContractSpike {
+public object AndroidContractSpike {
     @JvmStatic
-    fun verifySampleRequest(): String = runBlocking {
+    public fun verifySampleRequest(): String = runBlocking {
         WeatherContractDemo.verifySampleRequest()
     }
 
     /** F8: offline behaviour through the public API, run by the Android consumer. */
     @JvmStatic
-    fun verifyOfflineCache(): String = runBlocking {
+    public fun verifyOfflineCache(): String = runBlocking {
         WeatherContractDemo.verifyOfflineCache()
     }
 }

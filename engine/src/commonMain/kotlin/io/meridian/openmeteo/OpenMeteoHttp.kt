@@ -99,6 +99,7 @@ internal class OpenMeteoHttp(
         val length = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
         if (length != null && length > MAX_BODY_BYTES) return OpenMeteoResponse.Problem(WeatherProblemCode.SOURCE_RESPONSE_INVALID)
         val text = try {
+            @Suppress("DEPRECATION")
             val bytes = response.bodyAsChannel().readRemaining(MAX_BODY_BYTES + 1).readByteArray()
             if (bytes.size > MAX_BODY_BYTES) return OpenMeteoResponse.Problem(WeatherProblemCode.SOURCE_RESPONSE_INVALID)
             bytes.decodeToString()

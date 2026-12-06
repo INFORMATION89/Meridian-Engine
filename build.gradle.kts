@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.sqldelight) apply false
+    alias(libs.plugins.detekt) apply false
 }
 
 // Lock every resolvable configuration so platform CI consumes the committed lockfiles.
@@ -12,5 +13,20 @@ plugins {
 allprojects {
     dependencyLocking {
         lockAllConfigurations()
+    }
+}
+
+// Lint: detekt on the shipped library modules and the CLI. Existing findings live in each
+// module's detekt-baseline.xml so new code is held to config/detekt.yml.
+val lintedModules = setOf(":engine", ":meridian-storage-sqlite", ":meridian-cli")
+subprojects {
+    if (path in lintedModules) {
+        apply(plugin = "io.gitlab.arturbosch.detekt")
+        extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
+            config.setFrom(rootProject.file("config/detekt.yml"))
+            baseline = file("detekt-baseline.xml")
+            buildUponDefaultConfig = true
+            source.setFrom(fileTree("src") { include("*Main/kotlin/**/*.kt", "main/kotlin/**/*.kt") })
+        }
     }
 }

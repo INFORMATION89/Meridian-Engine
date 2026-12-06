@@ -4,13 +4,13 @@ package io.meridian.contractspike
 
 /** Official alerts (S5). Facts only: wording, thresholds and notifications belong to the app. */
 @ExperimentalWeatherContractSpike
-class AlertRequest(
-    val location: GeoCoordinates,
+public class AlertRequest(
+    public val location: GeoCoordinates,
     /** Picks the CAP info block; null uses the feed's first block. */
-    val languageTag: String? = null,
-    val cachePolicy: CachePolicy = CachePolicy.NETWORK_ONLY,
-    val maxStaleAgeMillis: Long = 0,
-    val timeoutMillis: Long? = null,
+    public val languageTag: String? = null,
+    public val cachePolicy: CachePolicy = CachePolicy.NETWORK_ONLY,
+    public val maxStaleAgeMillis: Long = 0,
+    public val timeoutMillis: Long? = null,
 ) : ValueObject() {
     init {
         require(languageTag == null || PlaceSearchRequest.isLanguageTag(languageTag)) {
@@ -27,7 +27,7 @@ class AlertRequest(
 }
 
 @ExperimentalWeatherContractSpike
-enum class AlertCoverage {
+public enum class AlertCoverage {
     /** The place is inside a supported region and the alerts are current. An empty list means no alerts. */
     COVERED,
 
@@ -39,66 +39,66 @@ enum class AlertCoverage {
 }
 
 @ExperimentalWeatherContractSpike
-class AlertResult internal constructor(
-    val coverage: AlertCoverage,
-    val alerts: List<OfficialAlert>,
-    val problems: List<WeatherProblem>,
-    val freshness: DataFreshness,
-    val fetchedAtEpochMillis: Long?,
-    val attributions: List<Attribution>,
-    val completedAtEpochMillis: Long,
+public class AlertResult internal constructor(
+    public val coverage: AlertCoverage,
+    public val alerts: List<OfficialAlert>,
+    public val problems: List<WeatherProblem>,
+    public val freshness: DataFreshness,
+    public val fetchedAtEpochMillis: Long?,
+    public val attributions: List<Attribution>,
+    public val completedAtEpochMillis: Long,
 ) : ValueObject() {
     override val parts: List<Any?>
         get() = listOf(coverage, alerts, problems, freshness, fetchedAtEpochMillis, attributions, completedAtEpochMillis)
 }
 
 @ExperimentalWeatherContractSpike
-class AlertId internal constructor(val sender: String, val identifier: String) : ValueObject() {
+public class AlertId internal constructor(public val sender: String, public val identifier: String) : ValueObject() {
     override val parts: List<Any?> get() = listOf(sender, identifier)
 }
 
 @ExperimentalWeatherContractSpike
-enum class AlertSeverity { EXTREME, SEVERE, MODERATE, MINOR, UNKNOWN }
+public enum class AlertSeverity { EXTREME, SEVERE, MODERATE, MINOR, UNKNOWN }
 
 @ExperimentalWeatherContractSpike
-enum class AlertUrgency { IMMEDIATE, EXPECTED, FUTURE, PAST, UNKNOWN }
+public enum class AlertUrgency { IMMEDIATE, EXPECTED, FUTURE, PAST, UNKNOWN }
 
 @ExperimentalWeatherContractSpike
-enum class AlertCertainty { OBSERVED, LIKELY, POSSIBLE, UNLIKELY, UNKNOWN }
+public enum class AlertCertainty { OBSERVED, LIKELY, POSSIBLE, UNLIKELY, UNKNOWN }
 
 @ExperimentalWeatherContractSpike
-enum class AlertCategory { GEO, MET, SAFETY, SECURITY, RESCUE, FIRE, HEALTH, ENV, TRANSPORT, INFRA, CBRNE, OTHER }
+public enum class AlertCategory { GEO, MET, SAFETY, SECURITY, RESCUE, FIRE, HEALTH, ENV, TRANSPORT, INFRA, CBRNE, OTHER }
 
 @ExperimentalWeatherContractSpike
-enum class AlertMessageType { ALERT, UPDATE }
+public enum class AlertMessageType { ALERT, UPDATE }
 
 @ExperimentalWeatherContractSpike
-enum class AreaPrecision { POLYGON, CIRCLE, REGION_CODE_ONLY }
+public enum class AreaPrecision { POLYGON, CIRCLE, REGION_CODE_ONLY }
 
 @ExperimentalWeatherContractSpike
-class OfficialAlert internal constructor(
-    val id: AlertId,
-    val senderName: String,
-    val event: String,
-    val headline: String?,
-    val description: String?,
-    val instruction: String?,
-    val web: String?,
-    val languageTag: String?,
-    val severity: AlertSeverity,
-    val urgency: AlertUrgency,
-    val certainty: AlertCertainty,
-    val categories: Set<AlertCategory>,
-    val messageType: AlertMessageType,
-    val sentAtEpochMillis: Long,
-    val effectiveAtEpochMillis: Long,
-    val onsetAtEpochMillis: Long?,
-    val expiresAtEpochMillis: Long,
+public class OfficialAlert internal constructor(
+    public val id: AlertId,
+    public val senderName: String,
+    public val event: String,
+    public val headline: String?,
+    public val description: String?,
+    public val instruction: String?,
+    public val web: String?,
+    public val languageTag: String?,
+    public val severity: AlertSeverity,
+    public val urgency: AlertUrgency,
+    public val certainty: AlertCertainty,
+    public val categories: Set<AlertCategory>,
+    public val messageType: AlertMessageType,
+    public val sentAtEpochMillis: Long,
+    public val effectiveAtEpochMillis: Long,
+    public val onsetAtEpochMillis: Long?,
+    public val expiresAtEpochMillis: Long,
     /** Always false in this version: a message without an expiry is dropped, never given an estimate. */
-    val expiryEstimated: Boolean,
-    val areaDescription: String,
-    val areaPrecision: AreaPrecision,
-    val routes: List<String>,
+    public val expiryEstimated: Boolean,
+    public val areaDescription: String,
+    public val areaPrecision: AreaPrecision,
+    public val routes: List<String>,
 ) : ValueObject() {
     override val parts: List<Any?>
         get() = listOf(

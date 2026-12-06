@@ -15,8 +15,8 @@ import kotlinx.coroutines.launch
  * to call from any thread, any number of times.
  */
 @ExperimentalWeatherContractSpike
-class FetchHandle internal constructor(private val job: Job) {
-    fun cancel() {
+public class FetchHandle internal constructor(private val job: Job) {
+    public fun cancel() {
         job.cancel()
     }
 }
@@ -28,10 +28,10 @@ class FetchHandle internal constructor(private val job: Job) {
  * The Swift `async throws` wrapper that uses it ships in the Swift package.
  */
 @ExperimentalWeatherContractSpike
-object MeridianSwift {
+public object MeridianSwift {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    fun fetch(
+    public fun fetch(
         engine: WeatherContractEngine,
         request: WeatherRequest,
         onResult: (WeatherResult) -> Unit,
