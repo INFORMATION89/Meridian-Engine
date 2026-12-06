@@ -61,7 +61,7 @@ jobs:
         run: |
           python3 ci/smn_record_fixture.py smn-fixture
           # The files are trimmed, carry no parameter or contact data and are CC BY 4.0.
-          for f in smn-fixture/*; do echo "== $f"; cat "$f"; echo; echo "== end $f"; done
+          for f in smn-fixture/*; do echo "== $f"; sed -E '/^[[:space:]]*$/d' "$f"; echo; echo "== end $f"; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: inputs.record && runner.os == 'Linux'
         with:
