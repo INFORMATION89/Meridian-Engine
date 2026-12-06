@@ -107,3 +107,7 @@ class OfficialAlert internal constructor(
             expiresAtEpochMillis, expiryEstimated, areaDescription, areaPrecision, routes,
         )
 }
+
+internal fun interface AlertProvider {
+    suspend fun alerts(request: AlertRequest): AlertResult
+}

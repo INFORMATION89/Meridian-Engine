@@ -28,6 +28,11 @@ fun WeatherContractEngine.fetchAsync(request: WeatherRequest): CompletableFuture
 fun WeatherContractEngine.searchPlacesAsync(request: PlaceSearchRequest): CompletableFuture<PlaceSearchResult> =
     asyncScope.future { searchPlaces(request) }
 
+/** Java-friendly official alerts with the same cancellation behaviour as [fetchAsync]. */
+@ExperimentalWeatherContractSpike
+fun WeatherContractEngine.getAlertsAsync(request: AlertRequest): CompletableFuture<AlertResult> =
+    asyncScope.future { getAlerts(request) }
+
 /** Java-friendly cache deletion with the same cancellation behaviour as [fetchAsync]. */
 @ExperimentalWeatherContractSpike
 fun WeatherContractEngine.clearStoredDataAsync(): CompletableFuture<Unit> =
