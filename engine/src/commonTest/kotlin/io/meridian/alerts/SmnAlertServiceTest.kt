@@ -82,7 +82,10 @@ class SmnAlertServiceTest {
         // Real SMN messages carry polygons with tens of thousands of points: the 2026-12-06 live
         // run saw 280 KB and 476 KB files (S5d). Points along the bottom edge keep the square.
         fun message(points: Int, id: String): String {
-            val edge = (0 until points).joinToString(" ") { "19.00000,${"%.5f".format(-99.5 + 0.7 * it / points)}" }
+            val edge = (0 until points).joinToString(" ") {
+                val units = 9_950_000 - 70_000L * it / points // longitude in 1e-5 degrees, west of Greenwich
+                "19.00000,-${units / 100_000}.${(units % 100_000).toString().padStart(5, '0')}"
+            }
             return CapFixtures.message(id, area = "<areaDesc>Zona grande</areaDesc><polygon>$edge 19.0,-98.8 19.8,-98.8 19.8,-99.5 19.00000,-99.50000</polygon>")
         }
         val big = message(30_000, "big")
