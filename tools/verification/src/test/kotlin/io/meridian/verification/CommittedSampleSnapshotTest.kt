@@ -39,7 +39,7 @@ import kotlin.test.assertTrue
  */
 class CommittedSampleSnapshotTest {
     private val hour = 3_600_000L
-    private val sample = File("../datasets/m0_3_mexico_sample")
+    private val sample = File("../../datasets/m0_3_mexico_sample")
 
     @Test
     fun theCommittedSampleIngestsAsTwentyOneIssuedSnapshotsAndIsIdempotent() = runBlocking {

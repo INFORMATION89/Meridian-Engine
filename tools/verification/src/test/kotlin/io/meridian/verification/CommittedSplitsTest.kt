@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 
 /** Test 17: the committed splits.json parses, matches the hash recorded in continue.md and holds every committed run in DEVELOPMENT. */
 class CommittedSplitsTest {
-    private val sample = File("../datasets/m0_3_mexico_sample")
+    private val sample = File("../../datasets/m0_3_mexico_sample")
 
     private fun millis(text: String) = Instant.parse(text).toEpochMilli()
 
@@ -20,7 +20,7 @@ class CommittedSplitsTest {
     fun theCommittedSplitsAreFrozenAndKeepEveryCommittedRunInDevelopment() {
         val bytes = File(sample, "splits.json").readBytes()
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        val continueText = File("../continue.md").readText()
+        val continueText = File("../../continue.md").readText()
         assertTrue(continueText.contains("splits.json SHA-256: `$hash`"), "continue.md must record the frozen hash $hash")
 
         val root = Json.parse(String(bytes, Charsets.UTF_8)) as Map<*, *>

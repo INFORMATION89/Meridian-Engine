@@ -2,6 +2,8 @@
 
 package io.meridian.verification
 
+import io.meridian.openmeteo.fixed
+
 import io.meridian.contractspike.DataFreshness
 import io.meridian.contractspike.DataNature
 import io.meridian.contractspike.Derivation

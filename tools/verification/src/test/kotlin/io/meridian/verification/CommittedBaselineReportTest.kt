@@ -10,8 +10,8 @@ import kotlin.test.assertTrue
 
 /** The committed baseline report is current: its committed inputs match their hashes and, where the local observations exist, a rerun reproduces it byte for byte. */
 class CommittedBaselineReportTest {
-    private val sample = File("../datasets/m0_3_mexico_sample")
-    private val reportDir = File("../docs/reports/m0_3_baseline")
+    private val sample = File("../../datasets/m0_3_mexico_sample")
+    private val reportDir = File("../../docs/reports/m0_3_baseline")
 
     @Test
     fun committedInputHashesMatchTheManifest() {
@@ -20,7 +20,7 @@ class CommittedBaselineReportTest {
         val inputs = (manifest["inputs"] as List<*>).map { it as Map<*, *> }
         assertTrue(inputs.isNotEmpty())
         for (input in inputs.filter { it["committed"] == true }) {
-            val file = File("..", input["path"] as String)
+            val file = File("../..", input["path"] as String)
             assertEquals(input["sha256"], sha256(file.readBytes()), "Hash of ${input["path"]}")
         }
     }

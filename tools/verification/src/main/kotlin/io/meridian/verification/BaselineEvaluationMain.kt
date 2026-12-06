@@ -228,13 +228,13 @@ internal fun runBaseline(root: File, commit: String, command: String): Pair<Stri
     return BaselineReport.markdown(result, context) to BaselineReport.manifestJson(result, context)
 }
 
-/** `--out <dir>` (required), `--commit <hash>` (default "unknown"), `--dataset <dir>` (default ../datasets/m0_3_mexico_sample). */
+/** `--out <dir>` (required), `--commit <hash>` (default "unknown"), `--dataset <dir>` (default ../../datasets/m0_3_mexico_sample). */
 public object BaselineEvaluationMain {
     @JvmStatic
     public fun main(args: Array<String>) {
         val options = args.toList().chunked(2).associate { it[0] to it.getOrElse(1) { "" } }
         val out = File(options["--out"] ?: error("--out <dir> is required"))
-        val root = File(options["--dataset"] ?: "../datasets/m0_3_mexico_sample")
+        val root = File(options["--dataset"] ?: "../../datasets/m0_3_mexico_sample")
         val command = "./gradlew :engine:baselineEvaluation -Pout=docs/reports/m0_3_baseline"
         val (report, manifest) = runBaseline(root, options["--commit"] ?: "unknown", command)
         out.mkdirs()

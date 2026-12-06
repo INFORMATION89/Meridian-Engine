@@ -54,21 +54,3 @@ kotlin {
         }
     }
 }
-
-// The one documented command for the M0.3 baseline report:
-//   ./gradlew :engine:baselineEvaluation -Pout=docs/reports/m0_3_baseline [-Pcommit=<hash>]
-// It needs the local observation files (`datasets/m0_3_mexico_sample/fetch.py build`) and never touches the held-out period.
-afterEvaluate {
-    val desktop = kotlin.targets.getByName("desktop")
-    val main = desktop.compilations.getByName("main")
-    tasks.register<JavaExec>("baselineEvaluation") {
-        group = "verification"
-        description = "Writes the M0.3 baseline report and manifest (development period only)."
-        dependsOn(main.compileTaskProvider)
-        classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
-        mainClass.set("io.meridian.verification.BaselineEvaluationMain")
-        workingDir = projectDir
-        val outDir = rootProject.file(providers.gradleProperty("out").orElse("docs/reports/m0_3_baseline").get())
-        args("--out", outDir.path, "--commit", providers.gradleProperty("commit").orElse("unknown").get())
-    }
-}

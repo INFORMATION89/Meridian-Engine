@@ -1,5 +1,7 @@
 package io.meridian.verification
 
+import io.meridian.openmeteo.fixed
+
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -86,18 +88,6 @@ internal object ClusterBootstrap {
         val hi = (ceil((1.0 - tail) * draws.size).toInt() - 1).coerceIn(0, draws.size - 1)
         return Interval(draws[lo], draws[hi])
     }
-}
-
-/** Fixed-point decimal text without locale or platform dependence. NaN and infinities are written as text. */
-internal fun fixed(value: Double, decimals: Int): String {
-    if (value.isNaN()) return "NaN"
-    if (value.isInfinite()) return if (value > 0) "inf" else "-inf"
-    val scale = 10.0.pow(decimals)
-    val scaled = floor(abs(value) * scale + 0.5).toLong()
-    val whole = scaled / scale.toLong()
-    val fraction = (scaled % scale.toLong()).toString().padStart(decimals, '0')
-    val sign = if (value < 0 && scaled != 0L) "-" else ""
-    return if (decimals == 0) "$sign$whole" else "$sign$whole.$fraction"
 }
 
 internal fun percent(part: Int, whole: Int): String = if (whole == 0) "n/a" else fixed(100.0 * part / whole, 1) + "%"

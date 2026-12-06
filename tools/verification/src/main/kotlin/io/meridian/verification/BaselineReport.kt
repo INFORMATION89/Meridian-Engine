@@ -1,5 +1,7 @@
 package io.meridian.verification
 
+import io.meridian.openmeteo.fixed
+
 /*
  * Renders a BaselineResult as Markdown and JSON with hand-written, fixed-point text, so the same inputs
  * give byte-identical files on every platform. The wording is part of the contract: the report states its
