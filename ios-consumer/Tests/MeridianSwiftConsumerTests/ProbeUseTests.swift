@@ -236,8 +236,15 @@ final class ProbeUseTests: XCTestCase {
         // describeFixtureFailure names the code that really came back, the elapsed time and how
         // many times the server saw /drop, so a failure shows whether NSURLSession retried it
         // (CI runs 47627750454 and 47629328237 failed here with 8.5 s and 20.9 s).
+        //
+        // Diagnosed on PR #82 (2026-12-06): `DROP-DIAGNOSTIC code=TIMEOUT (Fixture request exceeded
+        // 5000ms); elapsedMs=5018; serverSawDropRequests=3`. NSURLSession retries an idempotent GET
+        // after -1005 ("connection lost"), and the retries used up the 5 s timeout before the
+        // error reached Ktor. Meridian's mapping is right; this is how Darwin behaves. The
+        // timeout is therefore long enough for the retries to finish and -1005 to surface as
+        // TRANSPORT. A TIMEOUT here is still a failure.
         let transport = try await IosKtorProbe.shared.describeFixtureFailure(
-            url: "http://127.0.0.1:8765/drop", timeoutMillis: 5_000
+            url: "http://127.0.0.1:8765/drop", timeoutMillis: 20_000
         )
         print("DROP-DIAGNOSTIC \(transport)")
         XCTAssertTrue(transport.hasPrefix("code=TRANSPORT"), transport)
