@@ -48,6 +48,10 @@ Meridian reads the official CAP feed of Mexico's Servicio Meteorológico Naciona
 - Recorded, with the CC BY 4.0 credit in the fixture's provenance file: the Atom feed (trimmed to a few entries), one rain alert with a polygon, two overlapping alerts, an expired alert, and synthetic files for Cancel, Update with `references`, a Test message, a geocode-only message, a missing `expires`, a non-CAP HTML response and a malformed file.
 - The S1 §8 tests for S5, plus: no request carries coordinates; message files are downloaded once; the 15-minute and 20-message limits; forecaster names never reach `OfficialAlert`.
 
+### Live check (S5c)
+
+`meridian alerts --lat <d> --lon <d> [--lang <tag>] [--summary]` calls `getAlerts` and prints coverage, then each alert's event, severity, urgency, area, effective and expiry times and headline, then the SMN credit. `--summary` prints only coverage, count and problem codes (used by `.github/workflows/smn-alert-live.yml`, which never logs alert text). The workflow's `record` input makes the ubuntu job upload the redacted fixture described above (7-day artifact). Live run 47603035841 returned the feed and a CAP 1.2 message on ubuntu, windows and macOS.
+
 ### Done when (S5)
 
 Tests pass on the full platform matrix, and one documented live run per desktop system and the Android sample reads the real feed, within these limits.

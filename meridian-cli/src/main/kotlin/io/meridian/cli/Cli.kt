@@ -1,5 +1,8 @@
 package io.meridian.cli
 
+import io.meridian.contractspike.AlertCoverage
+import io.meridian.contractspike.AlertRequest
+import io.meridian.contractspike.DataFreshness
 import io.meridian.contractspike.EngineConfig
 import io.meridian.contractspike.EngineSource
 import io.meridian.contractspike.FeatureOutcome
@@ -36,6 +39,7 @@ internal object Cli {
             when (val command = Args.parse(args)) {
                 Command.Help -> { out.println(Args.help); Exit.OK }
                 Command.Version -> { out.println("meridian $VERSION"); out.println(Attribution.TEXT_LINE); Exit.OK }
+                is Command.Alerts -> runBlocking { alerts(command, out, err) }
                 is Command.Forecast -> runBlocking { forecast(command, out, err, geocoder) }
             }
         } catch (e: UsageException) {
@@ -45,6 +49,30 @@ internal object Cli {
             err.println("Meridian hit an unexpected problem and stopped.")
             Exit.INTERNAL
         }
+
+    private suspend fun alerts(c: Command.Alerts, out: PrintStream, err: PrintStream): Int {
+        val engine = if (c.fixtures) {
+            MeridianFixtures.alertsEngine(FixtureClock(FIXTURE_NOW_MILLIS), StorageOption.none())
+        } else {
+            MeridianEngine.create(EngineConfig(listOf(EngineSource.openMeteo()), StorageOption.none()))
+        }
+        val result = engine.use {
+            it.getAlerts(AlertRequest(GeoCoordinates(c.latitude, c.longitude), c.languageTag, timeoutMillis = c.timeoutSeconds * 1000L))
+        }
+        out.print(AlertsRenderer.render(result, c.summary))
+        val codes = result.problems.map { it.code.name }
+        return when {
+            result.coverage == AlertCoverage.UNKNOWN -> {
+                err.println(ProblemText.of(if ("RATE_LIMITED" in codes) "RATE_LIMITED" else codes.firstOrNull() ?: "INTERNAL_ERROR"))
+                if ("RATE_LIMITED" in codes) Exit.RATE_LIMITED else Exit.NO_DATA
+            }
+            codes.isNotEmpty() || result.freshness != DataFreshness.FRESH -> {
+                err.println("Some alert data is missing or saved, so this list may be incomplete.")
+                Exit.PARTIAL
+            }
+            else -> Exit.OK
+        }
+    }
 
     private suspend fun forecast(c: Command.Forecast, out: PrintStream, err: PrintStream, injected: Geocoder?): Int {
         val engine = if (c.fixtures) {

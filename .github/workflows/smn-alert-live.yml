@@ -1,10 +1,17 @@
 name: SMN alert feed live probe
 
-# Manual only. Never runs on push or pull request. It makes two requests to SMN's public CAP
-# feed per runner (the feed and the newest message) and logs only status, content type, byte
-# count and whether the body is CAP 1.2. Nothing it downloads is saved or uploaded.
+# Manual only. Never runs on push or pull request. Per runner it makes two requests to SMN's
+# public CAP feed (the feed and the newest message) and logs only status, content type, byte
+# count and whether the body is CAP 1.2. It then runs the Meridian CLI `alerts` command for
+# Mexico City and San Diego and logs only coverage, alert count and problem codes, never alert
+# text. With `record` on, the ubuntu job also uploads a redacted fixture artifact (7 days).
 on:
   workflow_dispatch:
+    inputs:
+      record:
+        description: Upload a redacted fixture (feed trimmed to 5 entries, newest message without parameter and contact elements) from the ubuntu job
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,7 +23,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -24,3 +31,37 @@ jobs:
       - name: Probe the SMN feed and newest message
         shell: bash
         run: python3 ci/smn_alert_probe.py
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+      - name: Run the CLI alerts command (coverage, count and problem codes only)
+        shell: bash
+        run: |
+          ./gradlew --console=plain -q :meridian-cli:installDist
+          cli=meridian-cli/build/install/meridian/bin/meridian
+          [[ "$RUNNER_OS" == Windows ]] && cli="$cli.bat"
+          status=0
+          for place in "Mexico City;19.43;-99.13" "San Diego;32.72;-117.16"; do
+            IFS=';' read -r name lat lon <<< "$place"
+            code=0
+            line="$("$cli" alerts --lat "$lat" --lon "$lon" --summary 2>/dev/null)" || code=$?
+            echo "$name: $line exit=$code"
+            [[ "$name" == "Mexico City" && "$code" -ne 0 ]] && status=1
+            [[ "$name" == "San Diego" && "$line" != coverage=not_covered* ]] && status=1
+          done
+          exit "$status"
+      - name: Record a redacted fixture
+        if: inputs.record && runner.os == 'Linux'
+        shell: bash
+        run: python3 ci/smn_record_fixture.py smn-fixture
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: inputs.record && runner.os == 'Linux'
+        with:
+          name: smn-fixture-redacted
+          retention-days: 7
+          if-no-files-found: error
+          path: smn-fixture/
