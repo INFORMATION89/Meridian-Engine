@@ -53,7 +53,7 @@ class SampleAppTest {
         useFixtureEngine()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.click("search")
-            scenario.awaitText("search") { it.contains("places") && it.contains("Credit:") }
+            scenario.awaitText("searchStatus") { it.contains("places") && it.contains("Credit:") }
             scenario.click("place0")
             val text = scenario.awaitText("forecast") { it.startsWith("Forecast (live)") }
             assertTrue(text, text.contains("Hourly:"))

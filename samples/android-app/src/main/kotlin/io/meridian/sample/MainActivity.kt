@@ -46,7 +46,7 @@ class MainActivity : Activity() {
         longitude = field("longitude", "-99.1332", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED)
         query = field("query", "Mexico City", InputType.TYPE_CLASS_TEXT)
         places = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        searchText = text("search")
+        searchText = text("searchStatus")
         forecastText = text("forecast")
         alertsText = text("alerts")
         val column = LinearLayout(this).apply {
