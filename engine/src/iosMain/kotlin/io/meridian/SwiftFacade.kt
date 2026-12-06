@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Handle for one running call. [cancel] cancels the Kotlin coroutine behind it and is safe
@@ -26,6 +27,9 @@ public class CallHandle internal constructor(private val job: Job) {
  */
 public object MeridianSwift {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** [Cache.AllowStale] takes a Kotlin `Duration`, which Swift cannot construct; this takes milliseconds. */
+    public fun allowStale(maxAgeMillis: Long): Cache = Cache.AllowStale(maxAgeMillis.milliseconds)
 
     public fun forecast(
         engine: Meridian,
@@ -58,7 +62,7 @@ public object MeridianSwift {
 
     // UNDISPATCHED runs the body up to its first suspension before this returns, so a cancel()
     // on the handle can never beat the start of the coroutine and swallow every callback.
-    private fun <T> start(
+    private fun <T : Any> start(
         onResult: (T) -> Unit,
         onError: (Throwable) -> Unit,
         onCancelled: () -> Unit,

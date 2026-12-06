@@ -3,9 +3,9 @@ import Foundation
 
 /// Errors the facade reports to Swift callers. Messages are never copied through.
 public enum MeridianFetchError: Error, Equatable {
-    /// The engine was closed before or during the request.
+    /// The engine was closed before or during the call.
     case engineClosed
-    /// Any other request-level failure.
+    /// Any other call-level failure (source and storage problems are `OutcomeFailed`, not errors).
     case failed
 }
 
@@ -14,10 +14,10 @@ public enum MeridianFetchError: Error, Equatable {
 /// cancelled the moment it is stored.
 private final class HandleBox: @unchecked Sendable {
     private let lock = NSLock()
-    private var handle: FetchHandle?
+    private var handle: CallHandle?
     private var cancelRequested = false
 
-    func store(_ newHandle: FetchHandle) {
+    func store(_ newHandle: CallHandle) {
         lock.lock()
         handle = newHandle
         let shouldCancel = cancelRequested
@@ -34,20 +34,22 @@ private final class HandleBox: @unchecked Sendable {
     }
 }
 
-/// `async throws` fetch for Swift. Cancelling the surrounding `Task` cancels the Kotlin request
+/// `async throws` forecast for Swift. Cancelling the surrounding `Task` cancels the Kotlin call
 /// and the source call behind it, and this function throws `CancellationError`.
-public func fetchWeather(
-    engine: WeatherContractEngine,
-    request: WeatherRequest
-) async throws -> WeatherResult {
+public func fetchForecast(
+    engine: Meridian,
+    location: LatLon,
+    cache: Cache
+) async throws -> any Outcome {
     let box = HandleBox()
     return try await withTaskCancellationHandler {
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<WeatherResult, Error>) in
-            let handle = MeridianSwift.shared.fetch(
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<any Outcome, Error>) in
+            let handle = MeridianSwift.shared.forecast(
                 engine: engine,
-                request: request,
-                onResult: { result in
-                    continuation.resume(returning: result)
+                location: location,
+                cache: cache,
+                onResult: { outcome in
+                    continuation.resume(returning: outcome)
                 },
                 onError: { throwable in
                     if throwable is EngineClosedException {

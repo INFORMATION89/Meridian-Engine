@@ -3,93 +3,74 @@ import XCTest
 @testable import MeridianSwiftConsumer
 
 final class PublicApiTests: XCTestCase {
+    private let mexicoCity = LatLon(latitude: 19.4326, longitude: -99.1332)
 
-    func testSwiftConsumesM02WeatherContractWithoutSolstice() async throws {
-        let finished = expectation(description: "M0.2 Kotlin suspend contract returns to Swift")
-        let operation = Task {
-            do {
-                let summary = try await WeatherContractDemo.shared.verifySampleRequest()
-                XCTAssertEqual(
-                    summary,
-                    "current=available;hourly=unavailable;air=18.0C;apparent=21.0C"
-                )
-                finished.fulfill()
-            } catch {
-                XCTFail("M0.2 suspend contract failed: \(error)")
-                finished.fulfill()
-            }
-        }
-
-        await fulfillment(of: [finished], timeout: 5)
-        operation.cancel()
+    private func fixtureEngine(
+        _ scenario: FixtureScenario,
+        clock: FixtureClock,
+        storage: Storage,
+        observer: FixtureObserver? = nil
+    ) -> Meridian {
+        MeridianFixtures.shared.create(scenario: scenario, clock: clock, storage: storage, observer: observer)
     }
 
-    func testSwiftServesStaleCachedDataOfflineThroughPublicApi() async throws {
-        let summary = try await WeatherContractDemo.shared.verifyOfflineCache()
-        XCTAssertEqual(
-            summary,
-            "online=available;offline=stale;fetchedAt=1000;problems=SOURCE_UNAVAILABLE,STALE_CACHE_USED"
-        )
-    }
-
-    func testSwiftGetsAnOpenMeteoForecastFromFixturesThroughTheFactoryPath() async throws {
-        // Task 27: the real Open-Meteo source, reading a fixed response instead of the network.
-        let engine = MeridianFixtures.shared.openMeteoEngine(
+    func testSwiftReadsAForecastFromFixturesThroughTheRealOpenMeteoAdapter() async throws {
+        let engine = fixtureEngine(
+            .allAvailable,
             clock: FixtureClock(startEpochMillis: 1_700_000_000_000),
-            storage: StorageOption.companion.none()
+            storage: Storage.companion.None
         )
-        let request = WeatherContractDemo.shared.sampleRequest(
-            cachePolicy: .networkOnly,
-            maxStaleAgeMillis: 0
-        )
-        let result = try await fetchWeather(engine: engine, request: request)
+        let outcome = try await fetchForecast(engine: engine, location: mexicoCity, cache: CacheNetworkOnly.shared)
         engine.close()
-        guard let current = result.outcomes[WeatherFeature.currentConditions] as? FeatureOutcomeAvailable else {
-            XCTFail("Expected current conditions to be available")
+        guard let ok = outcome as? OutcomeOk<Forecast> else {
+            XCTFail("Expected an Ok outcome, got \(outcome)")
             return
         }
-        XCTAssertEqual(current.data.series[0].samples[0].provenance.source?.providerId, "open-meteo")
-        XCTAssertTrue(result.outcomes[WeatherFeature.hourlyForecast] is FeatureOutcomeAvailable)
+        XCTAssertFalse(ok.stale)
+        XCTAssertEqual(ok.value.timeZone, "America/Mexico_City")
+        XCTAssertEqual(ok.value.current?.temperatureC?.doubleValue, 18.0)
+        XCTAssertEqual(ok.value.hourly.count, 3)
+        XCTAssertEqual(ok.value.daily.count, 2)
+        XCTAssertEqual(ok.attributions.first?.url, "https://open-meteo.com/")
     }
 
-    func testSwiftReadsOneSampleThroughThePublicApi() async throws {
-        // Test 9: valid time, value and provider id read from Swift through the public API.
-        let engine = WeatherContractDemo.shared.createEngine()
-        let request = WeatherContractDemo.shared.sampleRequest(
-            cachePolicy: .networkOnly,
-            maxStaleAgeMillis: 0
-        )
-        let result = try await fetchWeather(engine: engine, request: request)
-        engine.close()
+    func testSwiftServesSavedDataOfflineAsStale() async throws {
+        let clock = FixtureClock(startEpochMillis: 1_700_000_000_000)
+        let engine = fixtureEngine(.availableThenFails, clock: clock, storage: Storage.companion.InMemory)
+        let cache = MeridianSwift.shared.allowStale(maxAgeMillis: 60_000)
+        let online = try await fetchForecast(engine: engine, location: mexicoCity, cache: cache)
+        XCTAssertEqual((online as? OutcomeOk<Forecast>)?.stale, false)
 
-        guard let available = result.outcomes[WeatherFeature.currentConditions] as? FeatureOutcomeAvailable else {
-            XCTFail("Expected current conditions to be available")
-            return
-        }
-        let sample = available.data.series[0].samples[0]
-        XCTAssertEqual((sample.validTime as? ValidTimeAt)?.epochMillis, 950)
-        XCTAssertEqual((sample.value as? SampleValuePresent)?.value, 18.0)
-        XCTAssertEqual(sample.provenance.source?.providerId, "fixture-local")
+        clock.advanceBy(millis: 1_500)
+        let offline = try await fetchForecast(engine: engine, location: mexicoCity, cache: cache)
+        engine.close()
+        XCTAssertEqual((offline as? OutcomeOk<Forecast>)?.stale, true)
+    }
+
+    func testSwiftSeesAFailedOutcomeWithItsProblem() async throws {
+        let engine = fixtureEngine(
+            .sourceFails,
+            clock: FixtureClock(startEpochMillis: 1_000),
+            storage: Storage.companion.None
+        )
+        let outcome = try await fetchForecast(engine: engine, location: mexicoCity, cache: CacheNetworkOnly.shared)
+        engine.close()
+        XCTAssertEqual((outcome as? OutcomeFailed)?.problem, Problem.sourceError)
     }
 
     func testSwiftTaskCancellationReachesTheKotlinSourceCall() async throws {
-        // L17: modelled on PR #24's cancellation test, against the Meridian-owned facade.
         let observer = FixtureObserver()
-        let engine = MeridianFixtures.shared.engine(
-            scenario: .sourceWaitsUntilCancelled,
+        let engine = fixtureEngine(
+            .sourceWaitsUntilCancelled,
             clock: FixtureClock(startEpochMillis: 1_000),
-            storage: StorageOption.companion.none(),
+            storage: Storage.companion.None,
             observer: observer
         )
-        let request = WeatherContractDemo.shared.sampleRequest(
-            cachePolicy: .networkOnly,
-            maxStaleAgeMillis: 0
-        )
-        let finished = expectation(description: "fetchWeather ends after Task cancellation")
+        let finished = expectation(description: "fetchForecast ends after Task cancellation")
         let operation = Task {
             do {
-                _ = try await fetchWeather(engine: engine, request: request)
-                XCTFail("Expected the cancelled fetch not to return a result")
+                _ = try await fetchForecast(engine: engine, location: mexicoCity, cache: CacheNetworkOnly.shared)
+                XCTFail("Expected the cancelled call not to return a result")
             } catch is CancellationError {
                 // Expected.
             } catch {
@@ -105,16 +86,16 @@ final class PublicApiTests: XCTestCase {
         engine.close()
     }
 
-    func testFetchAfterCloseGivesACatchableErrorNotACrash() async throws {
-        let engine = WeatherContractDemo.shared.createEngine()
-        engine.close()
-        let request = WeatherContractDemo.shared.sampleRequest(
-            cachePolicy: .networkOnly,
-            maxStaleAgeMillis: 0
+    func testCallAfterCloseGivesACatchableErrorNotACrash() async throws {
+        let engine = fixtureEngine(
+            .allAvailable,
+            clock: FixtureClock(startEpochMillis: 1_000),
+            storage: Storage.companion.None
         )
+        engine.close()
 
         do {
-            _ = try await fetchWeather(engine: engine, request: request)
+            _ = try await fetchForecast(engine: engine, location: mexicoCity, cache: CacheNetworkOnly.shared)
             XCTFail("Expected an error from a closed engine")
         } catch let error as MeridianFetchError {
             XCTAssertEqual(error, .engineClosed)
@@ -122,7 +103,7 @@ final class PublicApiTests: XCTestCase {
 
         // The generated bridge must also hand Swift an error (@Throws), not terminate the process.
         do {
-            _ = try await engine.fetch(request: request)
+            _ = try await engine.forecast(location: mexicoCity, cache: CacheNetworkOnly.shared)
             XCTFail("Expected an error from a closed engine")
         } catch {
             XCTAssertTrue("\(error)".contains("EngineClosedException"), "Unexpected error: \(error)")
