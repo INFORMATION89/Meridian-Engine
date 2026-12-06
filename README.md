@@ -28,7 +28,7 @@ Experimental. Each tagged version gets a **draft** GitHub release with `meridian
 
 1. Download the zip from the release page and keep it in your repository.
 2. Add the two AARs with `implementation(files(...))`, plus the libraries they need (Ktor client, kotlinx-coroutines, kotlinx-datetime, SQLDelight runtime and Android driver) from Maven Central or Google.
-3. Ship `LICENSE` and `THIRD-PARTY-NOTICES.md` with your app, and show the Open-Meteo and GeoNames credits (also returned by Meridian with every result).
+3. Ship `LICENSE` and `THIRD-PARTY-NOTICES.md` with your app, and show the Open-Meteo, GeoNames and SMN (Mexico alerts) credits (also returned by Meridian with every result).
 
 **Not verified:** physical Android devices and the ARM64 runtime (CI used an x86_64 emulator), and the notices inside a final app package. Maven Central is planned at v0.1. Source: [S6 recommendation](docs/recommendations/S6_ANDROID_DISTRIBUTION.md).
 
