@@ -9,10 +9,14 @@ internal fun Place.label(): String = listOfNotNull(name, admin1?.takeIf { it != 
 
 internal sealed interface GeoLookup {
     class Found(val place: Place) : GeoLookup
-    object NotFound : GeoLookup
-    class Ambiguous(val candidates: List<Place>) : GeoLookup
-    object RateLimited : GeoLookup
-    object Unavailable : GeoLookup
+
+    /** No single place: [exitCode] is the CLI's, [jsonCode] names the JSON error (null: text only). */
+    sealed class Refused(val exitCode: Int, val jsonCode: String?) : GeoLookup
+
+    object NotFound : Refused(Exit.PLACE, "not_found")
+    class Ambiguous(val candidates: List<Place>) : Refused(Exit.PLACE, "ambiguous")
+    object RateLimited : Refused(Exit.RATE_LIMITED, null)
+    object Unavailable : Refused(Exit.NO_DATA, null)
 
     companion object {
         fun of(query: String, outcome: Outcome<List<Place>>): GeoLookup = when (outcome) {

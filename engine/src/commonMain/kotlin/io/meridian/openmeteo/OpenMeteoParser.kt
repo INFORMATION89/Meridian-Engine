@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -46,7 +47,7 @@ internal val UNITS: Map<String, Set<String>> = buildMap {
 }
 
 @Serializable
-private class Response(
+private data class Response(
     val timezone: String,
     @SerialName("utc_offset_seconds") val utcOffsetSeconds: Int,
     val current: JsonObject? = null,
@@ -65,22 +66,24 @@ private class Section(data: JsonObject, private val units: Map<String, String>?,
         if (flat) JsonArray(listOf(value)) else value as? JsonArray ?: bad()
     }
     val size: Int = (columns["time"] ?: bad()).size
-    val times: List<Instant> = number("time").map { Instant.fromEpochSeconds(it ?: bad()) }
+    val times: List<Instant> = seconds("time").map { Instant.fromEpochSeconds(it ?: bad()) }
 
-    private fun number(key: String): List<Long?> = columns.getValue(key).map { element ->
-        val value = (element as? JsonPrimitive)?.takeIf { !it.isString && it !is JsonNull }?.doubleOrNull ?: return@map null
+    private fun seconds(key: String): List<Long?> = columns.getValue(key).map { element ->
+        val value = number(element) ?: return@map null
         if (value == floor(value) && abs(value) < Int.MAX_VALUE * 2.0) value.toLong() else bad()
+    }
+
+    private fun number(element: JsonElement): Double? {
+        if (element is JsonNull) return null
+        val primitive = (element as? JsonPrimitive)?.takeIf { !it.isString } ?: bad()
+        return (primitive.doubleOrNull ?: bad()).takeIf { it.isFinite() }
     }
 
     /** Values times [scale]; a value outside [range] is missing. */
     fun column(key: String, range: ClosedFloatingPointRange<Double> = ANY, scale: Double = 1.0): List<Double?> {
         val array = columns[key] ?: return List(size) { null }
         if (array.size != size || units?.get(key) !in UNITS.getValue(key)) bad()
-        return array.map { element ->
-            if (element is JsonNull) return@map null
-            val primitive = (element as? JsonPrimitive)?.takeIf { !it.isString } ?: bad()
-            (primitive.doubleOrNull ?: bad()).takeIf { it.isFinite() }?.let { it * scale }?.takeIf { it in range }
-        }
+        return array.map { number(it)?.times(scale)?.takeIf { value -> value in range } }
     }
 
     fun instants(key: String): List<Instant?> = column(key).map {

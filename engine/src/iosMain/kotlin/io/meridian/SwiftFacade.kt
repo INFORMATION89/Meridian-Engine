@@ -31,6 +31,7 @@ public object MeridianSwift {
     /** [Cache.AllowStale] takes a Kotlin `Duration`, which Swift cannot construct; this takes milliseconds. */
     public fun allowStale(maxAgeMillis: Long): Cache = Cache.AllowStale(maxAgeMillis.milliseconds)
 
+    @Suppress("LongParameterList") // Swift has no default arguments or trailing lambdas through the bridge.
     public fun forecast(
         engine: Meridian,
         location: LatLon,
@@ -40,6 +41,7 @@ public object MeridianSwift {
         onCancelled: () -> Unit,
     ): CallHandle = start(onResult, onError, onCancelled) { engine.forecast(location, cache) }
 
+    @Suppress("LongParameterList")
     public fun alerts(
         engine: Meridian,
         location: LatLon,
@@ -50,6 +52,7 @@ public object MeridianSwift {
         onCancelled: () -> Unit,
     ): CallHandle = start(onResult, onError, onCancelled) { engine.alerts(location, language, cache) }
 
+    @Suppress("LongParameterList")
     public fun searchPlaces(
         engine: Meridian,
         query: String,
@@ -75,7 +78,7 @@ public object MeridianSwift {
                 result = call()
             } catch (_: CancellationException) {
                 // Neither result nor failure: reported as cancelled below.
-            } catch (error: Throwable) {
+            } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
                 // Every other failure, including an Error, is reported, so exactly one callback fires.
                 failure = error
             }

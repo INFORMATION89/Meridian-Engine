@@ -37,7 +37,7 @@ internal sealed interface Command {
 }
 
 /** A mistake in how the command was typed. [message] is one plain sentence. */
-internal class UsageException(message: String) : Exception(message)
+internal class UsageException(message: String) : IllegalArgumentException(message)
 
 internal object Args {
     const val MAX_DAYS = 10
@@ -203,7 +203,7 @@ internal object Args {
         |  --hours <1-48>                 Hours in the hourly view (default 24)
         |  --days <1-10>                  Days in the daily view (default 10)
         |  --units metric|imperial        Display units (default metric)
-        |  --json                         JSON output (schema meridian-cli/1)
+        |  --json                         JSON output (schema meridian-cli/2)
         |  --timeout <1-60>               Request timeout in seconds (default 15)
         |  --fixtures                     Use built-in sample data, no network (for tests)
         |

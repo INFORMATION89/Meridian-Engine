@@ -16,11 +16,13 @@ import kotlinx.serialization.json.Json
 import kotlin.time.Clock
 
 internal const val GEOCODING_HOST = "geocoding-api.open-meteo.com"
+private const val MAX_LATITUDE = 90.0
+private const val MAX_LONGITUDE = 180.0
 
 @Serializable
 private class GeocodingResponse(val error: Boolean = false, val results: List<Hit>? = null) {
     @Serializable
-    class Hit(
+    data class Hit(
         val name: String? = null,
         val latitude: Double? = null,
         val longitude: Double? = null,
@@ -61,8 +63,8 @@ internal class OpenMeteoGeocoder(
 
     private fun GeocodingResponse.Hit.toPlace(): Place? {
         val name = name?.takeIf { it.isNotBlank() } ?: return null
-        val latitude = latitude?.takeIf { it in -90.0..90.0 } ?: return null
-        val longitude = longitude?.takeIf { it in -180.0..180.0 } ?: return null
+        val latitude = latitude?.takeIf { it in -MAX_LATITUDE..MAX_LATITUDE } ?: return null
+        val longitude = longitude?.takeIf { it in -MAX_LONGITUDE..MAX_LONGITUDE } ?: return null
         return Place(
             name, admin1, country, countryCode, LatLon(latitude, longitude), timezone?.takeIf { it.isNotBlank() },
             population?.takeIf { it >= 0 && it < Long.MAX_VALUE.toDouble() && it % 1.0 == 0.0 }?.toLong(),

@@ -2,160 +2,35 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:AlertHttp.kt$AlertHttp$rateRetries++ &gt;= 1 || wait == null || wait !in 0..5</ID>
-    <ID>ComplexCondition:AlertHttp.kt$AlertHttp$to.host != from.host || (from.protocol.name == "https" &amp;&amp; to.protocol.name != "https")</ID>
-    <ID>ComplexCondition:BaselineEvaluationMain.kt$SampleLoader$ch == '\r' &amp;&amp; i + 1 &lt; text.length &amp;&amp; text[i + 1] == '\n'</ID>
     <ID>ComplexCondition:Cap.kt$AlertAssembler$m.status != "Actual" || m.scope != "Public" || m.msgType !in setOf("Alert", "Update")</ID>
     <ID>ComplexCondition:Cap.kt$AlertAssembler$m.status == "Actual" &amp;&amp; m.scope == "Public" &amp;&amp; m.msgType in setOf("Cancel", "Update")</ID>
     <ID>ComplexCondition:Cap.kt$CapParser$parts.size != 2 || lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0</ID>
     <ID>ComplexCondition:Cap.kt$CapParser$parts.size != 2 || radius == null || !radius.isFinite() || radius &lt; 0</ID>
     <ID>ComplexCondition:Cap.kt$CapParser$points.size &lt; 4 || points.first().lat != points.last().lat || points.first().lon != points.last().lon</ID>
-    <ID>ComplexCondition:Json.kt$Json.Reader$i &lt; s.length &amp;&amp; (s[i].isDigit() || s[i] in "+-.eE")</ID>
     <ID>ComplexCondition:MexicoBoundary.kt$MexicoBoundary$point.lat &lt; ring.minLat - pad || point.lat &gt; ring.maxLat + pad || point.lon &lt; ring.minLon - pad || point.lon &gt; ring.maxLon + pad</ID>
-    <ID>ComplexCondition:MiniJson.kt$MiniJson.Reader$i &lt; s.length &amp;&amp; (s[i] == ' ' || s[i] == '\n' || s[i] == '\r' || s[i] == '\t')</ID>
-    <ID>ComplexCondition:MiniJson.kt$MiniJson.Reader$i &lt; s.length &amp;&amp; (s[i] in '0'..'9' || s[i] == '-' || s[i] == '+' || s[i] == '.' || s[i] == 'e' || s[i] == 'E')</ID>
     <ID>ComplexCondition:MiniXml.kt$MiniXml.Reader$i &lt; s.length &amp;&amp; (s[i].isLetterOrDigit() || s[i] in "_-.:")</ID>
     <ID>ComplexCondition:MiniXml.kt$MiniXml.Reader$i &gt;= s.length || (s[i] != '"' &amp;&amp; s[i] != '\'')</ID>
-    <ID>ComplexCondition:OpenMeteoGeocoder.kt$OpenMeteoGeocoder$response.root["error"] == true || (response.root.containsKey("results") &amp;&amp; results !is List&lt;*&gt;)</ID>
-    <ID>ComplexCondition:OpenMeteoHttp.kt$OpenMeteoHttp$to.host != from.host || (from.protocol.name == "https" &amp;&amp; to.protocol.name != "https")</ID>
-    <ID>ComplexCondition:OpenMeteoParser.kt$OpenMeteoParser$!seconds.isFinite() || seconds != kotlin.math.floor(seconds) || kotlin.math.abs(seconds) &gt; 253_402_300_799.0</ID>
-    <ID>ComplexCondition:OpenMeteoParser.kt$OpenMeteoParser$feature == WeatherFeature.DAILY_FORECAST &amp;&amp; (zone == null || zoneId == null)</ID>
-    <ID>ComplexCondition:OpenMeteoParser.kt$OpenMeteoParser$interval != null &amp;&amp; interval &gt; 0 &amp;&amp; interval == kotlin.math.floor(interval)</ID>
-    <ID>ComplexCondition:OpenMeteoParser.kt$OpenMeteoParser$local.time != LocalTime(0, 0) || (offsetSeconds == null &amp;&amp; start != instant)</ID>
-    <ID>ComplexCondition:PlaceSearch.kt$PlaceSearchRequest.Companion$value.any { it !in 'A'..'Z' &amp;&amp; it !in 'a'..'z' &amp;&amp; it !in '0'..'9' &amp;&amp; it != '-' }</ID>
-    <ID>ComplexCondition:SmnAlertService.kt$SmnAlertService$url !in live || url in messages || url in rejected</ID>
-    <ID>ComplexCondition:WeatherContractSpike.kt$WeatherContractEngine$request.cachePolicy == CachePolicy.ALLOW_STALE &amp;&amp; cached != null &amp;&amp; sourceOutcome !is FeatureOutcome.Available &amp;&amp; sourceOutcome !is FeatureOutcome.Partial</ID>
-    <ID>CyclomaticComplexMethod:AlertHttp.kt$AlertHttp$private suspend fun call(initialUrl: String, maxBytes: Long): AlertHttpResult</ID>
-    <ID>CyclomaticComplexMethod:BaselineEvaluationMain.kt$SampleLoader$fun parseCsv(text: String): List&lt;List&lt;String&gt;&gt;</ID>
-    <ID>CyclomaticComplexMethod:BaselineReport.kt$BaselineReport$fun markdown(r: BaselineResult, c: ReportContext): String</ID>
-    <ID>CyclomaticComplexMethod:Cap.kt$AlertAssembler$fun assemble( messages: List&lt;CapMessage&gt;, point: LatLon, languageTag: String?, nowMillis: Long, ): AssembledAlerts</ID>
+    <ID>CyclomaticComplexMethod:Cap.kt$AlertAssembler$fun assemble( messages: List&lt;CapMessage&gt;, point: Point, languageTag: String?, nowMillis: Long, ): AssembledAlerts</ID>
     <ID>CyclomaticComplexMethod:Cap.kt$CapParser$fun parse(xml: String): CapMessage</ID>
-    <ID>CyclomaticComplexMethod:ChronologicalSplits.kt$SplitSelector$fun select( kind: PeriodKind, cases: List&lt;VerificationCase&gt;, mode: EvaluationMode = EvaluationMode.DEVELOPMENT, presentedManifestHash: String? = null, methodVersion: String? = null, evaluatedAtEpochMillis: Long = 0L, ): SplitSelection</ID>
-    <ID>CyclomaticComplexMethod:FairComparison.kt$DiurnalPersistence$fun reference( issuedAtEpochMillis: Long, validEpochMillis: Long, stationId: String, observations: List&lt;ObservationRecord&gt;, ): PersistenceReference?</ID>
-    <ID>CyclomaticComplexMethod:ForecastObservationMatcher.kt$ForecastObservationMatcher$private fun matchAccumulations( precipitation: io.meridian.contractspike.Series, issued: Long, observations: List&lt;ObservationRecord&gt;, notRepresentative: UnmatchedReason?, ): List&lt;MatchDecision&gt;</ID>
-    <ID>CyclomaticComplexMethod:Json.kt$Json.Reader$fun value(): Any?</ID>
-    <ID>CyclomaticComplexMethod:MeridianFixtures.kt$MeridianFixtures.ScenarioSource$override suspend fun fetchFeature( request: WeatherRequest, feature: WeatherFeature, ): FeatureOutcome</ID>
-    <ID>CyclomaticComplexMethod:MexicoBoundary.kt$MexicoBoundary$fun contains(point: LatLon): Boolean</ID>
-    <ID>CyclomaticComplexMethod:MiniJson.kt$MiniJson.Reader$fun value(depth: Int): Any?</ID>
-    <ID>CyclomaticComplexMethod:MiniJson.kt$MiniJson.Reader$private fun num(): Double</ID>
-    <ID>CyclomaticComplexMethod:MiniJson.kt$MiniJson.Reader$private fun obj(depth: Int): Map&lt;String, Any?&gt;</ID>
-    <ID>CyclomaticComplexMethod:MiniJson.kt$MiniJson.Reader$private fun str(): String</ID>
+    <ID>CyclomaticComplexMethod:MexicoBoundary.kt$MexicoBoundary$fun contains(point: Point): Boolean</ID>
     <ID>CyclomaticComplexMethod:MiniXml.kt$MiniXml.Reader$private fun decode(raw: String): String</ID>
     <ID>CyclomaticComplexMethod:MiniXml.kt$MiniXml.Reader$private fun parseElement(depth: Int): XmlNode</ID>
-    <ID>CyclomaticComplexMethod:ObservationQc.kt$IsdObservationQc$private fun precipitation(report: IsdReport, raw: String): ObservationRecord</ID>
-    <ID>CyclomaticComplexMethod:OpenMeteoFixtureEngine.kt$OpenMeteoFixtureBody$private fun valueOf(key: String): String</ID>
-    <ID>CyclomaticComplexMethod:OpenMeteoGeocoder.kt$OpenMeteoGeocoder$override suspend fun search(request: PlaceSearchRequest): PlaceSearchResult</ID>
-    <ID>CyclomaticComplexMethod:OpenMeteoHttp.kt$OpenMeteoHttp$private fun sameHostTarget(current: String, location: String?): String?</ID>
-    <ID>CyclomaticComplexMethod:OpenMeteoHttp.kt$OpenMeteoHttp$private suspend fun callWithRetries(initialUrl: String, weight: Double): OpenMeteoResponse</ID>
-    <ID>CyclomaticComplexMethod:OpenMeteoHttp.kt$OpenMeteoHttp$private suspend fun readBody(response: HttpResponse): OpenMeteoResponse</ID>
-    <ID>CyclomaticComplexMethod:OpenMeteoParser.kt$OpenMeteoParser$private fun parseOrDrop( root: Map&lt;*, *&gt;, feature: WeatherFeature, fetchedAt: Long, model: OpenMeteoModel, ): FeatureOutcome</ID>
-    <ID>CyclomaticComplexMethod:OpenMeteoSource.kt$OpenMeteoSource$override suspend fun fetchFeature(request: WeatherRequest, feature: WeatherFeature): FeatureOutcome</ID>
-    <ID>CyclomaticComplexMethod:PlaceSearch.kt$PlaceSearchRequest.Companion$internal fun isLanguageTag(value: String): Boolean</ID>
-    <ID>CyclomaticComplexMethod:SmnAlertService.kt$SmnAlertService$private suspend fun downloadPending(deadline: Long, problems: MutableSet&lt;WeatherProblemCode&gt;)</ID>
-    <ID>CyclomaticComplexMethod:SmnAlertService.kt$SmnAlertService$private suspend fun read(request: AlertRequest, point: LatLon): AlertResult</ID>
-    <ID>CyclomaticComplexMethod:WeatherContractSpike.kt$WeatherContractEngine$private suspend fun fetchFeature( request: WeatherRequest, feature: WeatherFeature, generation: Long, storeGeneration: Long?, ): FeatureOutcome</ID>
-    <ID>CyclomaticComplexMethod:WeatherRecordCodec.kt$WeatherRecordCodec$private fun Buffer.sample(interner: ProvenanceInterner): Sample</ID>
-    <ID>InstanceOfCheckForException:WeatherContractSpike.kt$WeatherContractEngine$cancelled is TimeoutCancellationException</ID>
-    <ID>LongMethod:AlertHttp.kt$AlertHttp$private suspend fun call(initialUrl: String, maxBytes: Long): AlertHttpResult</ID>
-    <ID>LongMethod:BaselineEvaluation.kt$BaselineEvaluator$fun evaluate(selection: SplitSelection, observations: List&lt;ObservationRecord&gt;): BaselineResult</ID>
-    <ID>LongMethod:BaselineEvaluationMain.kt$SampleLoader$fun load(root: File): LoadedSample</ID>
-    <ID>LongMethod:BaselineEvaluationMain.kt$SampleLoader$private fun candidates(fileName: String, bytes: ByteArray, stations: List&lt;Map&lt;*, *&gt;&gt;, accessDay: Long): List&lt;ForecastSnapshotCandidate&gt;</ID>
-    <ID>LongMethod:BaselineReport.kt$BaselineReport$fun manifestJson(r: BaselineResult, c: ReportContext): String</ID>
-    <ID>LongMethod:BaselineReport.kt$BaselineReport$fun markdown(r: BaselineResult, c: ReportContext): String</ID>
-    <ID>LongMethod:Cap.kt$AlertAssembler$fun assemble( messages: List&lt;CapMessage&gt;, point: LatLon, languageTag: String?, nowMillis: Long, ): AssembledAlerts</ID>
-    <ID>LongMethod:ForecastObservationMatcher.kt$ForecastObservationMatcher$private fun matchAccumulations( precipitation: io.meridian.contractspike.Series, issued: Long, observations: List&lt;ObservationRecord&gt;, notRepresentative: UnmatchedReason?, ): List&lt;MatchDecision&gt;</ID>
+    <ID>LongMethod:Cap.kt$AlertAssembler$fun assemble( messages: List&lt;CapMessage&gt;, point: Point, languageTag: String?, nowMillis: Long, ): AssembledAlerts</ID>
     <ID>LongMethod:MiniXml.kt$MiniXml.Reader$private fun decode(raw: String): String</ID>
     <ID>LongMethod:MiniXml.kt$MiniXml.Reader$private fun parseElement(depth: Int): XmlNode</ID>
-    <ID>LongMethod:ObservationQc.kt$IsdObservationQc$private fun precipitation(report: IsdReport, raw: String): ObservationRecord</ID>
-    <ID>LongMethod:OpenMeteoHttp.kt$OpenMeteoHttp$private suspend fun callWithRetries(initialUrl: String, weight: Double): OpenMeteoResponse</ID>
-    <ID>LongMethod:OpenMeteoParser.kt$OpenMeteoParser$private fun parseOrDrop( root: Map&lt;*, *&gt;, feature: WeatherFeature, fetchedAt: Long, model: OpenMeteoModel, ): FeatureOutcome</ID>
-    <ID>LongMethod:OpenMeteoSource.kt$OpenMeteoSource$override suspend fun fetchFeature(request: WeatherRequest, feature: WeatherFeature): FeatureOutcome</ID>
-    <ID>LongMethod:SmnAlertService.kt$SmnAlertService$private suspend fun downloadPending(deadline: Long, problems: MutableSet&lt;WeatherProblemCode&gt;)</ID>
-    <ID>LongMethod:SmnAlertService.kt$SmnAlertService$private suspend fun read(request: AlertRequest, point: LatLon): AlertResult</ID>
-    <ID>LongMethod:WeatherContractSpike.kt$WeatherContractEngine$private suspend fun fetchFeature( request: WeatherRequest, feature: WeatherFeature, generation: Long, storeGeneration: Long?, ): FeatureOutcome</ID>
-    <ID>LongMethod:WeatherRecordCodec.kt$WeatherRecordCodec$private fun Buffer.provenance(value: Provenance, depth: Int)</ID>
-    <ID>LongMethod:WeatherRecordCodec.kt$WeatherRecordCodec$private fun Buffer.sample(sample: Sample)</ID>
-    <ID>LongParameterList:Alerts.kt$AlertResult$( public val coverage: AlertCoverage, public val alerts: List&lt;OfficialAlert&gt;, public val problems: List&lt;WeatherProblem&gt;, public val freshness: DataFreshness, public val fetchedAtEpochMillis: Long?, public val attributions: List&lt;Attribution&gt;, public val completedAtEpochMillis: Long, )</ID>
-    <ID>LongParameterList:Alerts.kt$OfficialAlert$( public val id: AlertId, public val senderName: String, public val event: String, public val headline: String?, public val description: String?, public val instruction: String?, public val web: String?, public val languageTag: String?, public val severity: AlertSeverity, public val urgency: AlertUrgency, public val certainty: AlertCertainty, public val categories: Set&lt;AlertCategory&gt;, public val messageType: AlertMessageType, public val sentAtEpochMillis: Long, public val effectiveAtEpochMillis: Long, public val onsetAtEpochMillis: Long?, public val expiresAtEpochMillis: Long, /** Always false in this version: a message without an expiry is dropped, never given an estimate. */ public val expiryEstimated: Boolean, public val areaDescription: String, public val areaPrecision: AreaPrecision, public val routes: List&lt;String&gt;, )</ID>
-    <ID>LongParameterList:BaselineEvaluation.kt$BaselineEvaluator$(group: String, dimension: String, stratum: String, methodId: String, clusters: List&lt;Cluster&gt;, side: (Cluster) -&gt; Agg)</ID>
-    <ID>LongParameterList:BaselineEvaluation.kt$BaselineParameters$( val bootstrap: BootstrapRules = BootstrapRules(), val leadBucketHours: Int = 24, val validHourBlockHours: Int = 6, val persistenceToleranceMillis: Long = 30 * 60_000L, val forecastMethodId: String = "ecmwf_ifs", val methodVersion: String = BASELINE_METHOD_VERSION, )</ID>
-    <ID>LongParameterList:BaselineEvaluation.kt$BaselineResult$( val parameters: BaselineParameters, val splitExcluded: Map&lt;String, Int&gt;, val selectedCases: Int, val counts: List&lt;CountRow&gt;, val stationCoverage: List&lt;StationCoverageRow&gt;, val removals: List&lt;RemovalRow&gt;, val ruleVersions: Map&lt;String, String&gt;, val strata: List&lt;StratumRow&gt;, val paired: List&lt;PairedRow&gt;, val runsUsed: Int, )</ID>
-    <ID>LongParameterList:BaselineEvaluation.kt$PairedRow$( val group: String, val dimension: String, val stratum: String, val n: Int, val clusters: Int, val forecastMae: Double, val referenceMae: Double, /** Forecast MAE minus reference MAE: negative means the forecast's mean absolute error is the smaller. */ val difference: Double, val differenceInterval: Interval?, /** 1 - forecast MAE / reference MAE: positive means the forecast's mean absolute error is the smaller. */ val skill: Double?, val skillInterval: Interval?, val sufficiency: Sufficiency, )</ID>
-    <ID>LongParameterList:BaselineEvaluation.kt$StratumRow$( val group: String, val dimension: String, val stratum: String, val methodId: String, val stats: ErrorStats?, val clusters: Int, val sufficiency: Sufficiency, val maeInterval: Interval?, val rmseInterval: Interval?, val biasInterval: Interval?, )</ID>
-    <ID>LongParameterList:BaselineEvaluationMain.kt$LoadedSample$( val datasetVersion: String, val stations: List&lt;StationReference&gt;, val splitsSha256: String, val manifest: SplitManifest, val cases: List&lt;VerificationCase&gt;, val observations: List&lt;ObservationRecord&gt;, val inputs: List&lt;ReportInput&gt;, val development: SplitPeriod, )</ID>
-    <ID>LongParameterList:BaselineReport.kt$ReportContext$( val datasetVersion: String, val splitsSha256: String, val periodStart: String, val periodEnd: String, val inputs: List&lt;ReportInput&gt;, val command: String, val codeCommit: String, val toolchain: Map&lt;String, String&gt;, )</ID>
     <ID>LongParameterList:Cap.kt$CapInfo$( val language: String?, val categories: Set&lt;AlertCategory&gt;, val event: String, val urgency: AlertUrgency, val severity: AlertSeverity, val certainty: AlertCertainty, val effectiveMillis: Long?, val onsetMillis: Long?, val expiresMillis: Long?, val senderName: String, val headline: String?, val description: String?, val instruction: String?, val web: String?, val areas: List&lt;CapArea&gt;, )</ID>
     <ID>LongParameterList:Cap.kt$CapMessage$( val sender: String, val identifier: String, val sentMillis: Long, val status: String, val msgType: String, val scope: String, /** (sender, identifier) of each referenced message. */ val references: List&lt;Pair&lt;String, String&gt;&gt;, val infos: List&lt;CapInfo&gt;, )</ID>
-    <ID>LongParameterList:ChronologicalSplits.kt$SplitPeriod$( val name: String, val kind: PeriodKind, val startEpochMillis: Long, val endEpochMillis: Long, val stationIds: Set&lt;String&gt;, val productIds: Set&lt;String&gt;, )</ID>
-    <ID>LongParameterList:ChronologicalSplits.kt$SplitSelector$( kind: PeriodKind, cases: List&lt;VerificationCase&gt;, mode: EvaluationMode = EvaluationMode.DEVELOPMENT, presentedManifestHash: String? = null, methodVersion: String? = null, evaluatedAtEpochMillis: Long = 0L, )</ID>
-    <ID>LongParameterList:FixtureData.kt$FixtureData$( feature: WeatherFeature, providerId: String, productVersion: String?, nature: DataNature, issuedAt: Long?, fetchedAt: Long, expiresAt: Long, validAt: Long, value: Double, stationId: String? = null, freshness: DataFreshness = DataFreshness.FRESH, )</ID>
-    <ID>LongParameterList:FixtureData.kt$FixtureData$( providerId: String, productVersion: String?, issuedAt: Long, fetchedAt: Long, expiresAt: Long, firstValidAt: Long, temperatures: List&lt;Double&gt;, )</ID>
-    <ID>LongParameterList:FixtureData.kt$FixtureData$( providerId: String, productVersion: String?, nature: DataNature, issuedAt: Long?, fetchedAt: Long, expiresAt: Long, stationId: String? = null, freshness: DataFreshness = DataFreshness.FRESH, )</ID>
-    <ID>LongParameterList:FixtureData.kt$FixtureData$( providerId: String, productVersion: String?, validAt: Long, fetchedAt: Long, expiresAt: Long, air: Double, apparent: Double?, freshness: DataFreshness = DataFreshness.FRESH, )</ID>
-    <ID>LongParameterList:ForecastObservationMatcher.kt$ForecastObservationMatcher$( quantity: Quantity, start: Long, end: Long, lead: Long, forecastValue: Double, candidates: List&lt;CandidateDecision&gt;, hours: Int, distance: (ObservationRecord) -&gt; Long, )</ID>
-    <ID>LongParameterList:ForecastObservationMatcher.kt$ForecastObservationMatcher$( quantity: Quantity, start: Long, end: Long, lead: Long, forecastValue: Double?, reason: UnmatchedReason, candidates: List&lt;CandidateDecision&gt;, hours: Int, )</ID>
-    <ID>LongParameterList:ForecastObservationMatcher.kt$MatchDecision$( val quantity: Quantity, val forecastWindowStartEpochMillis: Long, val forecastWindowEndEpochMillis: Long, /** Issue time to the start of the compared forecast time. */ val leadMillis: Long, val status: MatchStatus, val forecastValue: Double?, val observation: ObservationRecord?, val timeDifferenceMillis: Long?, val unmatchedReason: UnmatchedReason?, val candidates: List&lt;CandidateDecision&gt;, /** Hourly forecast intervals summed to build the compared window; 1 for instants and 1-hour windows. */ val aggregatedForecastHours: Int, val ruleVersion: String, )</ID>
-    <ID>LongParameterList:ForecastObservationMatcher.kt$MatchingRules$( /** * How far an instantaneous observation may be from the forecast valid time. ISD hourly reports * come about once an hour (the sample's reports fall at minutes 40 to 55), so 30 minutes accepts * the report nearest to the hour and cannot reach a neighbouring hour's report. */ val temperatureTimeToleranceMillis: Long = 30 * MINUTE_MILLIS, /** * How far the end of an observed accumulation window may be from the end of a forecast hour. * The same 30 minutes as above, so a report at hh:51 belongs to the hour that ends at (hh+1):00. */ val precipitationWindowEndToleranceMillis: Long = 30 * MINUTE_MILLIS, /** * The largest distance between the station and the forecast grid point the source used. * 10 km is about the 9 km grid spacing of ECMWF IFS HRES: one grid cell, so the station lies * inside the cell that the forecast represents. */ val maxStationToGridDistanceMeters: Double = 10_000.0, /** * The largest elevation difference between the station and the forecast grid point. 100 m is * about 0.65 K of temperature at the standard lapse rate, a bias the report can name. */ val maxElevationDifferenceMeters: Double = 100.0, /** Whether observations flagged by the source or by the rules (state FLAGGED) may be matched. */ val includeFlagged: Boolean = true, val version: String = MATCHING_RULE_VERSION, )</ID>
-    <ID>LongParameterList:ForecastSnapshot.kt$ForecastSnapshotCandidate$( val key: SnapshotKey, val point: ForecastPoint, val data: FeatureData, val retrievedAtEpochMillis: Long, val normalizationVersion: String, val sourcePayload: SourcePayloadReference?, )</ID>
-    <ID>LongParameterList:ObservationQc.kt$IsdObservationQc$( report: IsdReport, quantity: Quantity, unit: WeatherUnit, validTime: ValidTime, raw: String, quality: String?, value: SampleValue?, state: ObservationState, reasons: List&lt;QcReason&gt;, )</ID>
-    <ID>LongParameterList:ObservationQc.kt$ObservationRecord$( val stationId: String, val quantity: Quantity, val unit: WeatherUnit, /** An instant for temperature; the accumulation window [end - period, end) for precipitation. */ val validTime: ValidTime, val value: SampleValue, val rawValue: String, val sourceQualityCode: String?, val reportType: String, val state: ObservationState, val reasons: List&lt;QcReason&gt;, val qcRuleVersion: String, val datasetVersion: String, )</ID>
-    <ID>LongParameterList:OpenMeteoSource.kt$OpenMeteoConfig$( val baseUrl: String = "https://api.open-meteo.com/v1/forecast", val forecastDays: Int = 10, val budgetPerMinute: Double = 10.0, val budgetPerHour: Double = 100.0, val budgetPerDay: Double = 1_000.0, /** Waits between retries. Tests replace it so they never sleep. */ val pause: suspend (Long) -&gt; Unit = { delay(it) }, val model: OpenMeteoModel = OpenMeteoModel.BEST_MATCH, )</ID>
-    <ID>LongParameterList:OpenMeteoSpecs.kt$OpenMeteoSpecs$( key: String, units: Set&lt;String&gt;, q: Quantity, u: WeatherUnit, s: TimeStatistic, v: VerticalReference?, divisor: Double = 1.0, min: Double? = null, max: Double? = null, )</ID>
-    <ID>LongParameterList:OpenMeteoSpecs.kt$OpenMeteoSpecs$( key: String, units: Set&lt;String&gt;, q: Quantity, u: WeatherUnit, s: TimeStatistic, v: VerticalReference?, divisor: Double = 1.0, min: Double? = null, max: Double? = null, allowed: (Double) -&gt; Boolean = { true }, )</ID>
-    <ID>LongParameterList:OpenMeteoSpecs.kt$OpenMeteoSpecs$( key: String, units: Set&lt;String&gt;, q: Quantity, u: WeatherUnit, v: VerticalReference?, divisor: Double = 1.0, min: Double? = null, max: Double? = null, method: MethodId? = null, allowed: (Double) -&gt; Boolean = { true }, )</ID>
-    <ID>LongParameterList:OpenMeteoSpecs.kt$VariableSpec$( val key: String, /** Unit strings Open-Meteo may report for this variable; anything else is a unit mismatch. */ val units: Set&lt;String&gt;, val quantity: Quantity, val unit: WeatherUnit, val statistic: TimeStatistic, val vertical: VerticalReference?, val timeKind: TimeKind, val divisor: Double = 1.0, val min: Double? = null, val max: Double? = null, val method: MethodId? = null, val isAllowed: (Double) -&gt; Boolean = { true }, )</ID>
-    <ID>LongParameterList:PlaceSearch.kt$Place$( public val name: String, public val admin1: String?, public val country: String?, public val countryCode: String?, public val location: GeoCoordinates, public val elevationMeters: Double?, public val timeZone: TimeZoneId?, public val population: Long?, )</ID>
-    <ID>LongParameterList:SampleModel.kt$Provenance$( public val nature: DataNature, public val source: SourceIdentity?, public val issuedAtEpochMillis: Long?, public val retrieval: Retrieval?, public val nativeResolution: NativeResolution?, public val derivation: Derivation, )</ID>
-    <ID>LongParameterList:SampleModel.kt$Series$( public val quantity: Quantity, public val unit: WeatherUnit, public val statistic: TimeStatistic, public val vertical: VerticalReference?, public val method: MethodId?, public val samples: List&lt;Sample&gt;, )</ID>
-    <ID>LongParameterList:WeatherContractSpike.kt$WeatherContractEngine$( private val source: WeatherSource, private val clock: WeatherClock, private val store: WeatherStore?, private val placeSearcher: PlaceSearcher?, private val alertProvider: AlertProvider?, @Suppress("UNUSED_PARAMETER") internalStorageMarker: Unit, )</ID>
-    <ID>LongParameterList:WeatherContractSpike.kt$WeatherRequest$( location: GeoCoordinates = this.location, features: Set&lt;WeatherFeature&gt; = this.features, cachePolicy: CachePolicy = this.cachePolicy, maxStaleAgeMillis: Long = this.maxStaleAgeMillis, timeoutMillis: Long? = this.timeoutMillis, elevationMeters: Double? = this.elevationMeters, )</ID>
-    <ID>LongParameterList:WeatherContractSpike.kt$WeatherRequest$( public val location: GeoCoordinates, public val features: Set&lt;WeatherFeature&gt;, public val cachePolicy: CachePolicy = CachePolicy.NETWORK_ONLY, public val maxStaleAgeMillis: Long = 0, /** * Optional deadline in milliseconds for each source call of this request. It can only * shorten the engine's default of 15 s, never extend it; null uses the default. */ public val timeoutMillis: Long? = null, public val elevationMeters: Double? = null, )</ID>
     <ID>LoopWithTooManyJumpStatements:Cap.kt$AlertAssembler$for</ID>
-    <ID>MagicNumber:AlertHttp.kt$AlertHttp$1_000</ID>
-    <ID>MagicNumber:AlertHttp.kt$AlertHttp$429</ID>
-    <ID>MagicNumber:AlertHttp.kt$AlertHttp$5</ID>
-    <ID>MagicNumber:AlertHttp.kt$AlertHttp$500</ID>
-    <ID>MagicNumber:AlertHttp.kt$AlertHttp$599</ID>
-    <ID>MagicNumber:BaselineEvaluation.kt$BaselineEvaluator$24</ID>
-    <ID>MagicNumber:BaselineEvaluation.kt$BaselineEvaluator$3_600_000L</ID>
-    <ID>MagicNumber:BaselineEvaluation.kt$BaselineParameters$24</ID>
-    <ID>MagicNumber:BaselineEvaluation.kt$BaselineParameters$30</ID>
-    <ID>MagicNumber:BaselineEvaluation.kt$BaselineParameters$60_000L</ID>
-    <ID>MagicNumber:BaselineEvaluationMain.kt$SampleLoader$60_000L</ID>
-    <ID>MagicNumber:BaselineEvaluationMain.kt$SampleLoader$9_000.0</ID>
-    <ID>MagicNumber:BaselineMetrics.kt$0.5</ID>
-    <ID>MagicNumber:BaselineMetrics.kt$100.0</ID>
-    <ID>MagicNumber:BaselineMetrics.kt$BootstrapRules$100</ID>
-    <ID>MagicNumber:BaselineMetrics.kt$SplitMix64$27</ID>
-    <ID>MagicNumber:BaselineMetrics.kt$SplitMix64$30</ID>
-    <ID>MagicNumber:BaselineMetrics.kt$SplitMix64$31</ID>
-    <ID>MagicNumber:BaselineReport.kt$BaselineReport$100.0</ID>
-    <ID>MagicNumber:BaselineReport.kt$BaselineReport$60_000L</ID>
-    <ID>MagicNumber:BaselineReport.kt$JsonOut$16</ID>
-    <ID>MagicNumber:BaselineReport.kt$JsonOut$4</ID>
     <ID>MagicNumber:Cap.kt$CapParser$180.0</ID>
     <ID>MagicNumber:Cap.kt$CapParser$3</ID>
     <ID>MagicNumber:Cap.kt$CapParser$4</ID>
     <ID>MagicNumber:Cap.kt$CapParser$90.0</ID>
-    <ID>MagicNumber:FairComparison.kt$DiurnalPersistence$30</ID>
-    <ID>MagicNumber:FairComparison.kt$DiurnalPersistence$60_000L</ID>
-    <ID>MagicNumber:ForecastObservationMatcher.kt$180.0</ID>
-    <ID>MagicNumber:ForecastObservationMatcher.kt$6_371_000.0</ID>
-    <ID>MagicNumber:ForecastObservationMatcher.kt$MatchingRules$30</ID>
     <ID>MagicNumber:Geometry.kt$Geometry$111.195</ID>
     <ID>MagicNumber:Geometry.kt$Geometry$180</ID>
     <ID>MagicNumber:Geometry.kt$Geometry$1e-12</ID>
     <ID>MagicNumber:Geometry.kt$Geometry$1e-9</ID>
     <ID>MagicNumber:Geometry.kt$Geometry$4</ID>
-    <ID>MagicNumber:Json.kt$Json.Reader$4</ID>
-    <ID>MagicNumber:Json.kt$Json.Reader$5</ID>
-    <ID>MagicNumber:MeridianFixtures.kt$MeridianFixtures.ScenarioSource$18.0</ID>
-    <ID>MagicNumber:MeridianFixtures.kt$MeridianFixtures.ScenarioSource$19.0</ID>
-    <ID>MagicNumber:MeridianFixtures.kt$MeridianFixtures.ScenarioSource$20.0</ID>
     <ID>MagicNumber:MexicoBoundary.kt$MexicoBoundary$0.06</ID>
-    <ID>MagicNumber:MiniJson.kt$MiniJson.Reader$16</ID>
-    <ID>MagicNumber:MiniJson.kt$MiniJson.Reader$4</ID>
-    <ID>MagicNumber:MiniJson.kt$MiniJson.Reader$5</ID>
     <ID>MagicNumber:MiniXml.kt$MiniXml.Reader$0x10000</ID>
     <ID>MagicNumber:MiniXml.kt$MiniXml.Reader$0x10FFFF</ID>
     <ID>MagicNumber:MiniXml.kt$MiniXml.Reader$0x3FF</ID>
@@ -167,103 +42,12 @@
     <ID>MagicNumber:MiniXml.kt$MiniXml.Reader$16</ID>
     <ID>MagicNumber:MiniXml.kt$MiniXml.Reader$3</ID>
     <ID>MagicNumber:MiniXml.kt$MiniXml.Reader$9</ID>
-    <ID>MagicNumber:ObservationQc.kt$IsdObservationQc$10.0</ID>
-    <ID>MagicNumber:ObservationQc.kt$IsdObservationQc$3</ID>
-    <ID>MagicNumber:ObservationQc.kt$IsdObservationQc$4</ID>
-    <ID>MagicNumber:ObservationQc.kt$IsdObservationQc$5</ID>
-    <ID>MagicNumber:ObservationQc.kt$IsdObservationQc$99</ID>
-    <ID>MagicNumber:OpenMeteoFixtureEngine.kt$OpenMeteoFixtureBody$1_000</ID>
-    <ID>MagicNumber:OpenMeteoFixtureEngine.kt$OpenMeteoFixtureBody$3</ID>
-    <ID>MagicNumber:OpenMeteoFixtureEngine.kt$OpenMeteoFixtureBody$3_600L</ID>
-    <ID>MagicNumber:OpenMeteoGeocoder.kt$OpenMeteoGeocoder$180.0</ID>
-    <ID>MagicNumber:OpenMeteoGeocoder.kt$OpenMeteoGeocoder$90.0</ID>
-    <ID>MagicNumber:OpenMeteoHttp.kt$OpenMeteoHttp$1_000</ID>
-    <ID>MagicNumber:OpenMeteoHttp.kt$OpenMeteoHttp$1_000L</ID>
-    <ID>MagicNumber:OpenMeteoHttp.kt$OpenMeteoHttp$2_000L</ID>
-    <ID>MagicNumber:OpenMeteoHttp.kt$OpenMeteoHttp$429</ID>
-    <ID>MagicNumber:OpenMeteoHttp.kt$OpenMeteoHttp$5</ID>
-    <ID>MagicNumber:OpenMeteoHttp.kt$OpenMeteoHttp$500</ID>
-    <ID>MagicNumber:OpenMeteoHttp.kt$OpenMeteoHttp$599</ID>
-    <ID>MagicNumber:OpenMeteoParser.kt$OpenMeteoParser$1000</ID>
-    <ID>MagicNumber:OpenMeteoParser.kt$OpenMeteoParser$18</ID>
-    <ID>MagicNumber:OpenMeteoParser.kt$OpenMeteoParser$180.0</ID>
-    <ID>MagicNumber:OpenMeteoParser.kt$OpenMeteoParser$253_402_300_799.0</ID>
-    <ID>MagicNumber:OpenMeteoParser.kt$OpenMeteoParser$3600</ID>
-    <ID>MagicNumber:OpenMeteoParser.kt$OpenMeteoParser$90.0</ID>
-    <ID>MagicNumber:OpenMeteoSource.kt$OpenMeteoModel.BEST_MATCH$16</ID>
-    <ID>MagicNumber:OpenMeteoSource.kt$OpenMeteoModel.GFS_GLOBAL$16</ID>
-    <ID>MagicNumber:OpenMeteoSource.kt$OpenMeteoModel.IFS_HRES$15</ID>
-    <ID>MagicNumber:OpenMeteoSource.kt$OpenMeteoSource$10.0</ID>
-    <ID>MagicNumber:OpenMeteoSource.kt$OpenMeteoSource$14.0</ID>
-    <ID>MagicNumber:PlaceSearch.kt$PlaceSearchRequest$10</ID>
-    <ID>MagicNumber:PlaceSearch.kt$PlaceSearchRequest$100</ID>
-    <ID>MagicNumber:SampleModel.kt$CalendarDate$12</ID>
-    <ID>MagicNumber:SampleModel.kt$CalendarDate$31</ID>
-    <ID>MagicNumber:SampleModel.kt$CalendarDate$9999</ID>
-    <ID>MagicNumber:SampleModel.kt$TimeZoneId$64</ID>
-    <ID>MagicNumber:WeatherContractSpike.kt$FeatureCacheKey.Companion$10</ID>
-    <ID>MagicNumber:WeatherContractSpike.kt$GeoCoordinates$180.0</ID>
-    <ID>MagicNumber:WeatherContractSpike.kt$GeoCoordinates$90.0</ID>
-    <ID>MagicNumber:WeatherContractSpike.kt$WeatherContractDemo$18.0</ID>
-    <ID>MagicNumber:WeatherContractSpike.kt$WeatherContractDemo$19.4326</ID>
-    <ID>MagicNumber:WeatherContractSpike.kt$WeatherContractDemo$1_000</ID>
-    <ID>MagicNumber:WeatherContractSpike.kt$WeatherContractDemo$1_500</ID>
-    <ID>MagicNumber:WeatherContractSpike.kt$WeatherContractDemo$21.0</ID>
-    <ID>MagicNumber:WeatherContractSpike.kt$WeatherContractDemo$950</ID>
-    <ID>MagicNumber:WeatherContractSpike.kt$WeatherContractDemo$99.1332</ID>
-    <ID>MagicNumber:WeatherRecordCodec.kt$WeatherRecordCodec$0xFF</ID>
-    <ID>MagicNumber:WeatherRecordCodec.kt$WeatherRecordCodec$4</ID>
-    <ID>MagicNumber:WeatherRecordCodec.kt$WeatherRecordCodec$8</ID>
-    <ID>NestedBlockDepth:AlertHttp.kt$AlertHttp$private suspend fun call(initialUrl: String, maxBytes: Long): AlertHttpResult</ID>
-    <ID>NestedBlockDepth:BaselineEvaluation.kt$BaselineEvaluator$fun evaluate(selection: SplitSelection, observations: List&lt;ObservationRecord&gt;): BaselineResult</ID>
-    <ID>NestedBlockDepth:BaselineEvaluationMain.kt$SampleLoader$fun parseCsv(text: String): List&lt;List&lt;String&gt;&gt;</ID>
-    <ID>NestedBlockDepth:Cap.kt$AlertAssembler$fun assemble( messages: List&lt;CapMessage&gt;, point: LatLon, languageTag: String?, nowMillis: Long, ): AssembledAlerts</ID>
-    <ID>NestedBlockDepth:ChronologicalSplits.kt$SplitSelector$fun select( kind: PeriodKind, cases: List&lt;VerificationCase&gt;, mode: EvaluationMode = EvaluationMode.DEVELOPMENT, presentedManifestHash: String? = null, methodVersion: String? = null, evaluatedAtEpochMillis: Long = 0L, ): SplitSelection</ID>
-    <ID>NestedBlockDepth:ForecastObservationMatcher.kt$ForecastObservationMatcher$fun match( snapshot: IssuedForecastSnapshot, station: StationReference, observations: List&lt;ObservationRecord&gt;, ): List&lt;MatchDecision&gt;</ID>
-    <ID>NestedBlockDepth:Geometry.kt$Geometry$fun inRing(point: LatLon, ring: List&lt;LatLon&gt;): Boolean</ID>
-    <ID>NestedBlockDepth:MiniJson.kt$MiniJson.Reader$private fun str(): String</ID>
+    <ID>NestedBlockDepth:Cap.kt$AlertAssembler$fun assemble( messages: List&lt;CapMessage&gt;, point: Point, languageTag: String?, nowMillis: Long, ): AssembledAlerts</ID>
+    <ID>NestedBlockDepth:Geometry.kt$Geometry$fun inRing(point: Point, ring: List&lt;Point&gt;): Boolean</ID>
     <ID>NestedBlockDepth:MiniXml.kt$MiniXml.Reader$private fun decode(raw: String): String</ID>
     <ID>NestedBlockDepth:MiniXml.kt$MiniXml.Reader$private fun parseElement(depth: Int): XmlNode</ID>
-    <ID>NestedBlockDepth:OpenMeteoHttp.kt$OpenMeteoHttp$private suspend fun callWithRetries(initialUrl: String, weight: Double): OpenMeteoResponse</ID>
-    <ID>NestedBlockDepth:SmnAlertService.kt$SmnAlertService$private suspend fun downloadPending(deadline: Long, problems: MutableSet&lt;WeatherProblemCode&gt;)</ID>
-    <ID>NestedBlockDepth:WeatherContractSpike.kt$WeatherContractEngine$private suspend fun &lt;T&gt; withEngine(operation: suspend () -&gt; T): T</ID>
-    <ID>NestedBlockDepth:WeatherContractSpike.kt$WeatherContractEngine$private suspend fun fetchAllFeatures(request: WeatherRequest): WeatherResult</ID>
-    <ID>NestedBlockDepth:WeatherContractSpike.kt$WeatherContractEngine$private suspend fun fetchFeature( request: WeatherRequest, feature: WeatherFeature, generation: Long, storeGeneration: Long?, ): FeatureOutcome</ID>
-    <ID>ReturnCount:AlertHttp.kt$AlertHttp$private fun sameHostTarget(current: String, location: String?): String?</ID>
-    <ID>ReturnCount:AlertHttp.kt$AlertHttp$private suspend fun call(initialUrl: String, maxBytes: Long): AlertHttpResult</ID>
-    <ID>ReturnCount:FairComparison.kt$DiurnalPersistence$fun reference( issuedAtEpochMillis: Long, validEpochMillis: Long, stationId: String, observations: List&lt;ObservationRecord&gt;, ): PersistenceReference?</ID>
-    <ID>ReturnCount:ForecastObservationMatcher.kt$ForecastObservationMatcher$private fun representativenessProblem(point: ForecastPoint, station: StationReference): UnmatchedReason?</ID>
-    <ID>ReturnCount:MexicoBoundary.kt$MexicoBoundary$fun contains(point: LatLon): Boolean</ID>
-    <ID>ReturnCount:ObservationQc.kt$IsdObservationQc$private fun precipitation(report: IsdReport, raw: String): ObservationRecord</ID>
-    <ID>ReturnCount:OpenMeteoHttp.kt$OpenMeteoHttp$private fun sameHostTarget(current: String, location: String?): String?</ID>
-    <ID>ReturnCount:OpenMeteoHttp.kt$OpenMeteoHttp$private suspend fun callWithRetries(initialUrl: String, weight: Double): OpenMeteoResponse</ID>
-    <ID>ReturnCount:OpenMeteoHttp.kt$OpenMeteoHttp$private suspend fun readBody(response: HttpResponse): OpenMeteoResponse</ID>
-    <ID>ReturnCount:PlaceSearch.kt$PlaceSearchRequest.Companion$internal fun isLanguageTag(value: String): Boolean</ID>
-    <ID>ReturnCount:SmnAlertService.kt$SmnAlertService$private suspend fun refreshFeed(deadline: Long, problems: MutableSet&lt;WeatherProblemCode&gt;): Boolean</ID>
-    <ID>SwallowedException:AlertHttp.kt$AlertHttp$e: Exception</ID>
+    <ID>ReturnCount:MexicoBoundary.kt$MexicoBoundary$fun contains(point: Point): Boolean</ID>
     <ID>SwallowedException:Cap.kt$CapParser$e: XmlFormatException</ID>
-    <ID>SwallowedException:MiniJson.kt$MiniJson$failure: Exception</ID>
-    <ID>SwallowedException:OpenMeteoHttp.kt$OpenMeteoHttp$e: Exception</ID>
-    <ID>SwallowedException:OpenMeteoHttp.kt$OpenMeteoHttp$e: JsonFormatException</ID>
-    <ID>SwallowedException:OpenMeteoParser.kt$OpenMeteoParser$bad: IllegalArgumentException</ID>
-    <ID>SwallowedException:OpenMeteoParser.kt$OpenMeteoParser$drop: DropFeature</ID>
-    <ID>SwallowedException:OpenMeteoSource.kt$OpenMeteoSource$e: Exception</ID>
-    <ID>SwallowedException:SwiftFacade.kt$MeridianSwift$cancelled: CancellationException</ID>
-    <ID>SwallowedException:WeatherContractSpike.kt$WeatherContractEngine$failure: Exception</ID>
-    <ID>SwallowedException:WeatherContractSpike.kt$WeatherContractEngine$failure: SourceResponseInvalidException</ID>
-    <ID>SwallowedException:WeatherContractSpike.kt$WeatherContractEngine$failure: TransportException</ID>
     <ID>ThrowsCount:Cap.kt$CapParser$fun parse(xml: String): CapMessage</ID>
-    <ID>ThrowsCount:ChronologicalSplits.kt$SplitSelector$fun select( kind: PeriodKind, cases: List&lt;VerificationCase&gt;, mode: EvaluationMode = EvaluationMode.DEVELOPMENT, presentedManifestHash: String? = null, methodVersion: String? = null, evaluatedAtEpochMillis: Long = 0L, ): SplitSelection</ID>
-    <ID>ThrowsCount:MiniJson.kt$MiniJson$fun parse(text: String): Any?</ID>
-    <ID>ThrowsCount:OpenMeteoParser.kt$OpenMeteoParser$private fun parseOrDrop( root: Map&lt;*, *&gt;, feature: WeatherFeature, fetchedAt: Long, model: OpenMeteoModel, ): FeatureOutcome</ID>
-    <ID>ThrowsCount:WeatherContractSpike.kt$WeatherContractEngine$private suspend fun &lt;T&gt; withEngine(operation: suspend () -&gt; T): T</ID>
-    <ID>ThrowsCount:WeatherContractSpike.kt$WeatherContractEngine$private suspend fun fetchFeature( request: WeatherRequest, feature: WeatherFeature, generation: Long, storeGeneration: Long?, ): FeatureOutcome</ID>
-    <ID>TooGenericExceptionCaught:AlertHttp.kt$AlertHttp$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MiniJson.kt$MiniJson$failure: Exception</ID>
-    <ID>TooGenericExceptionCaught:OpenMeteoHttp.kt$OpenMeteoHttp$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:OpenMeteoSource.kt$OpenMeteoSource$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SwiftFacade.kt$MeridianSwift$error: Throwable</ID>
-    <ID>TooGenericExceptionCaught:WeatherContractSpike.kt$WeatherContractEngine$failure: Exception</ID>
-    <ID>UnusedPrivateProperty:WeatherContractSpike.kt$FeatureCacheKey.Companion$/** * Cache coordinates are rounded to 2 decimal places (about 1.1 km of latitude). This is * a privacy and data-minimisation decision: the cache must never hold a position more * precise than needed (PLAN.md section 7), and no weather model in scope resolves finer * than about 1 km. The grid is fixed, so two points that straddle a rounding boundary * can still get different entries even when they are close. Per-source precision is * M1 adapter work; it may be coarser, never finer than the source's native resolution. */ private const val CACHE_COORDINATE_DECIMALS = 2</ID>
   </CurrentIssues>
 </SmellBaseline>

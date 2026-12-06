@@ -75,10 +75,8 @@ public object MeridianFixtures {
         val client = AlertFixtureEngine.client(OpenMeteoFixtureEngine(body))
         val budget = OpenMeteoBudget()
         val source = ScenarioSource(scenario, OpenMeteoSource(client, clock, budget), observer)
-        return Meridian(
-            source, SmnAlertService(client, clock), OpenMeteoGeocoder(client, clock, budget), storage.open(clock), clock,
-            client::close,
-        )
+        return Meridian(source, SmnAlertService(client, clock), OpenMeteoGeocoder(client, clock, budget), storage.open(clock), clock)
+            .also { it.release = client::close }
     }
 
     private class ScenarioSource(

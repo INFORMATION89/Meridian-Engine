@@ -15,6 +15,7 @@ import io.meridian.openmeteo.fixed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
@@ -37,10 +38,17 @@ import kotlin.time.Instant
 /** A coordinate pair in degrees. Construction fails for values outside the valid range. */
 public data class LatLon(val latitude: Double, val longitude: Double) {
     init {
-        require(latitude.isFinite() && latitude in -90.0..90.0) { "Latitude must be between -90 and 90 degrees." }
-        require(longitude.isFinite() && longitude in -180.0..180.0) { "Longitude must be between -180 and 180 degrees." }
+        require(latitude.isFinite() && latitude in -MAX_LATITUDE..MAX_LATITUDE) { "Latitude must be between -90 and 90 degrees." }
+        require(longitude.isFinite() && longitude in -MAX_LONGITUDE..MAX_LONGITUDE) {
+            "Longitude must be between -180 and 180 degrees."
+        }
     }
 }
+
+private const val MAX_LATITUDE = 90.0
+private const val MAX_LONGITUDE = 180.0
+private const val MAX_QUERY_LENGTH = 100
+private const val MAX_RESULTS = 10
 
 public sealed interface Cache {
     /** Always ask the network. */
@@ -104,6 +112,7 @@ internal class SourceException(val problem: Problem) : Exception(problem.name)
 @Serializable
 private class Record<T>(val fetchedAtMillis: Long, val value: T)
 
+private const val STORAGE_FAILED = "Storage failed."
 private val SOURCE_TIMEOUT = 15.seconds
 private val FRESH_FOR = 15.minutes
 
@@ -122,8 +131,6 @@ public class Meridian internal constructor(
     private val geocoder: Geocoder,
     private val store: MeridianStorageInternals.Backend?,
     private val clock: Clock,
-    private val release: () -> Unit = {},
-    private val timeout: Duration = SOURCE_TIMEOUT,
 ) : AutoCloseable {
     public companion object {
         /** An engine with Open-Meteo forecasts and place search and SMN alerts for Mexico. */
@@ -138,10 +145,15 @@ public class Meridian internal constructor(
                 OpenMeteoGeocoder(client, clock, budget),
                 storage.open(clock),
                 clock,
-                client::close,
-            )
+            ).also { it.release = client::close }
         }
     }
+
+    /** The deadline of one source call; tests shorten it. */
+    internal var timeout: Duration = SOURCE_TIMEOUT
+
+    /** Frees what the engine owns (the HTTP client) when it closes. */
+    internal var release: () -> Unit = {}
 
     private val job = SupervisorJob()
     private val scope = CoroutineScope(job)
@@ -166,29 +178,30 @@ public class Meridian internal constructor(
     @Throws(EngineClosedException::class, CancellationException::class)
     public suspend fun searchPlaces(query: String, language: String? = null, limit: Int = 5): Outcome<List<Place>> {
         val text = query.trim()
-        require(text.length in 2..100) { "A place query must have 2 to 100 characters." }
+        require(text.length in 2..MAX_QUERY_LENGTH) { "A place query must have 2 to 100 characters." }
         require(language == null || LANGUAGE.matches(language)) { "A language tag must be BCP 47." }
-        require(limit in 1..10) { "Place search must ask for 1 to 10 results." }
+        require(limit in 1..MAX_RESULTS) { "Place search must ask for 1 to 10 results." }
         return running { attempt(listOf(GEONAMES_ATTRIBUTION)) { geocoder.search(text, language, limit) } }
     }
 
     /**
      * Official alerts for a place. The coordinates never leave the device: the alert feed is
      * national and the area test runs here. Outside supported regions the result is
-     * [AlertCoverage.NOT_COVERED] and nothing is requested.
+     * [AlertCoverage.NOT_COVERED] and nothing is requested. Alerts are filtered to the place and
+     * ordered; their text is not altered.
      */
     @Throws(EngineClosedException::class, CancellationException::class)
     public suspend fun alerts(location: LatLon, language: String? = null, cache: Cache = Cache.NetworkOnly): Outcome<Alerts> {
         require(language == null || LANGUAGE.matches(language)) { "A language tag must be BCP 47." }
-        return running {
-            val key = "alerts:${rounded(location)}:${language?.lowercase().orEmpty()}"
-            when (val outcome = load(key, cache, Alerts.serializer(), listOf(SMN_ATTRIBUTION)) { alertSource.alerts(location, language) }) {
-                // A saved copy can outlive its alerts: hide what has expired since it was saved.
-                is Outcome.Ok -> outcome.copy(value = outcome.value.copy(alerts = outcome.value.alerts.filter { it.expiresAtEpochMillis > clock.now().toEpochMilliseconds() }))
-                is Outcome.Failed -> outcome
-            }
+        val key = "alerts:${rounded(location)}:${language?.lowercase().orEmpty()}"
+        return when (val outcome = running { load(key, cache, Alerts.serializer(), listOf(SMN_ATTRIBUTION)) { alertSource.alerts(location, language) } }) {
+            // A saved copy can outlive its alerts: hide what has expired since it was saved.
+            is Outcome.Ok -> outcome.copy(value = outcome.value.notExpiredAt(clock.now().toEpochMilliseconds()))
+            is Outcome.Failed -> outcome
         }
     }
+
+    private fun Alerts.notExpiredAt(nowMillis: Long) = copy(alerts = alerts.filter { it.expiresAtEpochMillis > nowMillis })
 
     /**
      * Deletes saved data. Calls already in flight cannot refill the store afterwards, including
@@ -196,7 +209,7 @@ public class Meridian internal constructor(
      */
     @Throws(EngineClosedException::class, CancellationException::class, IllegalStateException::class)
     public suspend fun clearStoredData(): Unit = running {
-        storage { store?.clear() }.onFailure { throw IllegalStateException("Stored weather could not be cleared.", it) }
+        storage { store?.clear() }.onFailure { throw IllegalStateException("Stored weather could not be cleared.") }
     }
 
     private suspend fun <T> running(operation: suspend () -> T): T {
@@ -204,17 +217,20 @@ public class Meridian internal constructor(
         // A child of the engine's job so close can cancel it, on the caller's dispatcher.
         val dispatcher = currentCoroutineContext()[ContinuationInterceptor] ?: Dispatchers.Default
         val work = scope.async(dispatcher) { operation() }
-        try {
-            return work.await()
+        return try {
+            work.await()
         } catch (cancelled: CancellationException) {
-            if (currentCoroutineContext().isActive) {
-                // Only the work was cancelled: the engine closed under it.
-                if (closed.isCompleted) throw EngineClosedException()
-            } else {
-                work.cancel()
-            }
-            throw cancelled
+            throw interrupted(work, cancelled)
         }
+    }
+
+    /** What a caller sees when its work was cancelled: its own cancellation, or the engine closing under it. */
+    private suspend fun interrupted(work: Deferred<*>, cancelled: CancellationException): Throwable {
+        if (!currentCoroutineContext().isActive) {
+            work.cancel()
+            return cancelled
+        }
+        return if (closed.isCompleted) EngineClosedException() else cancelled
     }
 
     private fun rounded(location: LatLon) = "${fixed(location.latitude, 2)}:${fixed(location.longitude, 2)}"
@@ -226,10 +242,13 @@ public class Meridian internal constructor(
             return Outcome.Ok(value, clock.now(), false, credits)
         } catch (failure: SourceException) {
             failure.problem
-        } catch (cancelled: CancellationException) {
-            // Only cancelling the caller is a cancellation; a source's own timeout or bug is a problem.
+        } catch (_: TimeoutCancellationException) {
+            // A source's own timeout is a problem; cancelling the caller is still a cancellation.
             currentCoroutineContext().ensureActive()
-            if (cancelled is TimeoutCancellationException) Problem.TIMEOUT else Problem.SOURCE_ERROR
+            Problem.TIMEOUT
+        } catch (_: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            Problem.SOURCE_ERROR
         } catch (_: Exception) {
             Problem.SOURCE_ERROR
         }
@@ -244,20 +263,30 @@ public class Meridian internal constructor(
         fetch: suspend () -> T,
     ): Outcome<T> {
         val recordCodec = Record.serializer(codec)
-        val generation = store?.let { storage { it.clearGeneration() }.getOrNull() }
-        val read = if (store != null && cache != Cache.NetworkOnly) storage { readRecord(store, key, recordCodec) } else null
+        val generation = clearGeneration()
+        val read = readSaved(cache, key, recordCodec)
         val saved = read?.getOrNull()
-        if (cache == Cache.PreferFresh && saved != null && age(saved) < FRESH_FOR) return saved.asOutcome(false, credits)
-        val outcome = attempt(credits, fetch)
-        if (outcome is Outcome.Ok) {
-            if (store != null && generation != null) save(store, key, recordCodec, outcome, generation)
-            return outcome
+        val fresh = saved?.takeIf { cache == Cache.PreferFresh && age(it) < FRESH_FOR }
+        if (fresh != null) return fresh.asOutcome(false, credits)
+        return when (val outcome = attempt(credits, fetch)) {
+            is Outcome.Ok -> outcome.also { save(key, recordCodec, it, generation) }
+            is Outcome.Failed -> fallback(outcome, cache, saved, read?.isFailure == true, credits)
         }
+    }
+
+    /** The store's clear count, or null when there is no store or it could not say (nothing is saved then). */
+    private suspend fun clearGeneration(): Long? = store?.let { backend -> storage { backend.clearGeneration() }.getOrNull() }
+
+    private suspend fun <T> readSaved(cache: Cache, key: String, codec: KSerializer<Record<T>>): Result<Record<T>?>? =
+        store?.takeIf { cache != Cache.NetworkOnly }?.let { backend -> storage { readRecord(backend, key, codec) } }
+
+    /** The network failed: saved data within the caller's limit, else the network's problem (or the storage's, if it was the fallback). */
+    private fun <T> fallback(failed: Outcome<T>, cache: Cache, saved: Record<T>?, storageFailed: Boolean, credits: List<Attribution>): Outcome<T> {
         val usable = (cache as? Cache.AllowStale)?.let { allow -> saved?.takeIf { age(it) <= allow.maxAge } }
         return when {
             usable != null -> usable.asOutcome(true, credits)
-            read?.isFailure == true -> Outcome.Failed(Problem.STORAGE_ERROR, credits)
-            else -> outcome
+            storageFailed -> Outcome.Failed(Problem.STORAGE_ERROR, credits)
+            else -> failed
         }
     }
 
@@ -278,13 +307,9 @@ public class Meridian internal constructor(
     }
 
     /** Saving is best effort: a failed write never hides data that was fetched. */
-    private suspend fun <T> save(
-        backend: MeridianStorageInternals.Backend,
-        key: String,
-        codec: KSerializer<Record<T>>,
-        fetched: Outcome.Ok<T>,
-        generation: Long,
-    ) {
+    private suspend fun <T> save(key: String, codec: KSerializer<Record<T>>, fetched: Outcome.Ok<T>, generation: Long?) {
+        val backend = store ?: return
+        if (generation == null) return
         // A cancelled call never writes, even if the source already returned.
         currentCoroutineContext().ensureActive()
         val millis = fetched.fetchedAt.toEpochMilliseconds()
@@ -295,10 +320,10 @@ public class Meridian internal constructor(
     /** A storage failure is a result, but cancelling the caller still cancels. */
     private suspend fun <R> storage(block: suspend () -> R): Result<R> = try {
         Result.success(block())
-    } catch (cancelled: CancellationException) {
+    } catch (_: CancellationException) {
         currentCoroutineContext().ensureActive()
-        Result.failure(cancelled)
-    } catch (failure: Exception) {
-        Result.failure(failure)
+        Result.failure(IllegalStateException(STORAGE_FAILED))
+    } catch (_: Exception) {
+        Result.failure(IllegalStateException(STORAGE_FAILED))
     }
 }

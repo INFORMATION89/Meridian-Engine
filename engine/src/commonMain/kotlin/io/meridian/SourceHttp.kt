@@ -22,6 +22,8 @@ private const val MAX_REDIRECTS = 2
 private const val MAX_RATE_RETRIES = 2
 private const val MAX_RETRY_AFTER_SECONDS = 5L
 private const val RETRY_PAUSE_MILLIS = 1_000L
+private const val TOO_MANY_REQUESTS = 429
+private val SERVER_ERRORS = 500..599
 
 /**
  * One text GET with a size cap, same-host redirects only and bounded retries. Failures are
@@ -42,25 +44,31 @@ internal class SourceHttp(
         val tries = Tries()
         while (true) {
             if (!charge(weight)) throw SourceException(Problem.RATE_LIMITED)
-            val reply = try {
-                once(url, maxBytes, accept)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: SourceException) {
-                throw failure
-            } catch (_: Exception) {
-                if (tries.transport++ >= 1) throw SourceException(Problem.OFFLINE)
-                pause(RETRY_PAUSE_MILLIS)
-                continue
-            }
+            val reply = attempt(url, maxBytes, accept, tries) ?: continue
             reply.body?.let { return it }
-            when {
-                reply.status in REDIRECTS -> url = redirect(url, reply.headers[HttpHeaders.Location], tries)
-                reply.status == 429 -> backOff(reply.headers[HttpHeaders.RetryAfter], tries)
-                reply.status in 500..599 && tries.server++ < 1 -> pause(RETRY_PAUSE_MILLIS)
-                else -> throw SourceException(Problem.SOURCE_ERROR)
-            }
+            url = retry(reply, url, tries)
         }
+    }
+
+    /** One request; null after a transport failure that is worth one more try. */
+    private suspend fun attempt(url: String, maxBytes: Long, accept: String, tries: Tries): Reply? = try {
+        once(url, maxBytes, accept)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: SourceException) {
+        throw failure
+    } catch (_: Exception) {
+        if (tries.transport++ >= 1) throw SourceException(Problem.OFFLINE)
+        pause(RETRY_PAUSE_MILLIS)
+        null
+    }
+
+    /** What to do after a reply without a body: the next URL to ask, or a failure. */
+    private suspend fun retry(reply: Reply, url: String, tries: Tries): String = when {
+        reply.status in REDIRECTS -> redirect(url, reply.headers[HttpHeaders.Location], tries)
+        reply.status == TOO_MANY_REQUESTS -> url.also { backOff(reply.headers[HttpHeaders.RetryAfter], tries) }
+        reply.status in SERVER_ERRORS -> url.also { serverBackOff(tries) }
+        else -> throw SourceException(Problem.SOURCE_ERROR)
     }
 
     private suspend fun once(url: String, maxBytes: Long, accept: String): Reply =
@@ -76,6 +84,11 @@ internal class SourceHttp(
             Reply(response.status.value, response.headers, bytes.decodeToString())
         }
 
+    private suspend fun serverBackOff(tries: Tries) {
+        if (tries.server++ >= 1) throw SourceException(Problem.SOURCE_ERROR)
+        pause(RETRY_PAUSE_MILLIS)
+    }
+
     private suspend fun backOff(retryAfter: String?, tries: Tries) {
         if (tries.rate++ >= MAX_RATE_RETRIES) throw SourceException(Problem.RATE_LIMITED)
         val seconds = retryAfter?.trim()?.toLongOrNull()?.takeIf { it in 0..MAX_RETRY_AFTER_SECONDS }
@@ -84,16 +97,19 @@ internal class SourceHttp(
 
     /** The redirect target if it stays on the same host (and is not downgraded from https), else a failure. */
     private fun redirect(current: String, location: String?, tries: Tries): String {
-        if (location.isNullOrBlank() || tries.redirects++ >= MAX_REDIRECTS) throw SourceException(Problem.SOURCE_ERROR)
+        if (tries.redirects++ >= MAX_REDIRECTS) throw SourceException(Problem.SOURCE_ERROR)
+        return sameHost(current, location) ?: throw SourceException(Problem.SOURCE_ERROR)
+    }
+
+    private fun sameHost(current: String, location: String?): String? {
+        if (location.isNullOrBlank()) return null
         val from = Url(current)
         val to = try {
             URLBuilder(current).takeFrom(location).build()
         } catch (_: IllegalArgumentException) {
-            throw SourceException(Problem.SOURCE_ERROR)
+            return null
         }
-        if (to.host != from.host || (from.protocol.name == "https" && to.protocol.name != "https")) {
-            throw SourceException(Problem.SOURCE_ERROR)
-        }
-        return to.toString()
+        val downgraded = from.protocol.name == "https" && to.protocol.name != "https"
+        return to.toString().takeIf { to.host == from.host && !downgraded }
     }
 }

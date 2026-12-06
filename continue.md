@@ -195,7 +195,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at most 3,500 lines, with strict types and sealed results.
 
 - **Z1. Phase 1, no public API change. Done (PR #88, merged as 4671353).** Non-test Kotlin 8,601 → 7,905; detekt, `explicitApi`, `allWarningsAsErrors`, LOC budget in CI; probes deleted; `verification` moved to `tools/verification`; iOS dropped-connection check kept as an `iosTest`.
-- **Z2. Phase 2, public API rewrite. Owner approved D1 (2026-12-06).** Type sketch: `docs/designs/API_V1_SKETCH.md`. Sonnet implements. It absorbs S5b (saved alerts), whose branch `claude/s5b-saved-alerts` was never pushed.
+- **Z2. Phase 2, public API rewrite. Owner approved D1 (2026-12-06). Implemented on `claude/z2-api-v1`, awaiting review.** Type sketch: `docs/designs/API_V1_SKETCH.md` (with the implementation notes at its end). Non-test Kotlin 7,905 → 3,493. It absorbs S5b (saved alerts), whose branch `claude/s5b-saved-alerts` was never pushed. `tools/verification` was deleted (owner direction): the M0.3 baseline evaluation reproduces at commit `4671353` with `./gradlew :tools:verification:baselineEvaluation`; `datasets/` and `docs/reports/m0_3_baseline/` stay.
 - **Z3. Phase 3.** Lower the LOC budget to the new size and tighten detekt thresholds.
 
 ### 35. Source catalog and fallback (M2 slice) — paused until S10

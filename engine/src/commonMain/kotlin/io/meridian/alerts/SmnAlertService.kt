@@ -94,18 +94,23 @@ internal class SmnAlertService(
         var attempts = 0
         while (pendingUrls.isNotEmpty()) {
             if (attempts++ >= MAX_DOWNLOADS_PER_READ) throw SourceException(Problem.RATE_LIMITED)
-            val url = pendingUrls.first()
-            try {
-                accept(url, CapParser.parse(http.get(url, MAX_BYTES, ACCEPT)))
-            } catch (_: CapFormatException) {
-                rejected += url
-            } catch (failure: SourceException) {
-                // An unusable message is skipped for good; a failed download is retried a few times.
-                val gaveUp = failure.problem == Problem.BAD_RESPONSE || failures.merge(url, 1, Int::plus)!! >= MAX_DOWNLOAD_FAILURES
-                if (gaveUp) rejected += url
-                if (failure.problem != Problem.BAD_RESPONSE) throw failure
-            }
+            download(pendingUrls.first())
             pendingUrls = pendingUrls.drop(1)
+        }
+    }
+
+    private suspend fun download(url: String) {
+        try {
+            accept(url, CapParser.parse(http.get(url, MAX_BYTES, ACCEPT)))
+        } catch (_: CapFormatException) {
+            rejected += url
+        } catch (failure: SourceException) {
+            // An unusable message is skipped for good; a failed download is retried a few times.
+            val unusable = failure.problem == Problem.BAD_RESPONSE
+            val count = (failures[url] ?: 0) + 1
+            failures[url] = count
+            if (unusable || count >= MAX_DOWNLOAD_FAILURES) rejected += url
+            if (!unusable) throw failure
         }
     }
 

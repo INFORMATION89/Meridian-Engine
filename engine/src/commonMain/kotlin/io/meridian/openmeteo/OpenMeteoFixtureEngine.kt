@@ -49,19 +49,28 @@ internal object OpenMeteoFixtureBody {
     private const val OFFSET_SECONDS = -21_600L
     private const val DAY = 86_400L
     private const val HOUR = 3_600L
+    private const val SUN_OFFSET_HOURS = 6
+    private const val MILLIS_PER_SECOND = 1_000L
+    private const val HOURS_SHOWN = 3
+    private const val DAYS_SHOWN = 2
 
-    private fun valueOf(key: String, now: Long): String = when (key) {
-        "weather_code" -> "3"
-        "relative_humidity_2m", "cloud_cover", "precipitation_probability", "precipitation_probability_max" -> "40"
-        "wind_direction_10m" -> "180"
-        "is_day" -> "1"
-        "temperature_2m_max" -> "24.0"
-        "temperature_2m_min" -> "11.0"
-        "temperature_2m", "apparent_temperature" -> "18.0"
-        "precipitation", "precipitation_sum" -> "0.2"
-        "uv_index", "uv_index_max" -> "7.0"
-        "sunrise" -> "${now - 6 * HOUR}"
-        "sunset" -> "${now + 6 * HOUR}"
+    private val fixed: Map<String, String> = buildMap {
+        put("weather_code", "3")
+        put("wind_direction_10m", "180")
+        put("is_day", "1")
+        put("temperature_2m_max", "24.0")
+        put("temperature_2m_min", "11.0")
+        for (key in listOf("temperature_2m", "apparent_temperature")) put(key, "18.0")
+        for (key in listOf("precipitation", "precipitation_sum")) put(key, "0.2")
+        for (key in listOf("uv_index", "uv_index_max")) put(key, "7.0")
+        for (key in listOf("relative_humidity_2m", "cloud_cover", "precipitation_probability", "precipitation_probability_max")) {
+            put(key, "40")
+        }
+    }
+
+    private fun valueOf(key: String, now: Long): String = fixed[key] ?: when (key) {
+        "sunrise" -> "${now - SUN_OFFSET_HOURS * HOUR}"
+        "sunset" -> "${now + SUN_OFFSET_HOURS * HOUR}"
         else -> "2.5"
     }
 
@@ -77,13 +86,13 @@ internal object OpenMeteoFixtureBody {
     }
 
     fun forNow(nowEpochMillis: Long): String {
-        val now = nowEpochMillis / 1_000
+        val now = nowEpochMillis / MILLIS_PER_SECOND
         val hour = now - now.mod(HOUR)
         val localMidnight = (now + OFFSET_SECONDS) - (now + OFFSET_SECONDS).mod(DAY) - OFFSET_SECONDS
         return "{\"timezone\":\"America/Mexico_City\",\"utc_offset_seconds\":$OFFSET_SECONDS," +
             section("current", CURRENT_VARIABLES, listOf(now), now) + "," +
-            section("hourly", HOURLY_VARIABLES, List(3) { hour + it * HOUR }, now) + "," +
-            section("daily", DAILY_VARIABLES, List(2) { localMidnight + it * DAY }, now) + "}"
+            section("hourly", HOURLY_VARIABLES, List(HOURS_SHOWN) { hour + it * HOUR }, now) + "," +
+            section("daily", DAILY_VARIABLES, List(DAYS_SHOWN) { localMidnight + it * DAY }, now) + "}"
     }
 }
 

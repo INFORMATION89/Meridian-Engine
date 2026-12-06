@@ -66,7 +66,7 @@ internal object Fields {
 }
 
 /** Everything one run shows. Built by [Cli], printed by [TextRenderer] or [JsonRenderer]. */
-internal class Report(
+internal data class Report(
     val label: String,
     val latitude: Double,
     val longitude: Double,
@@ -241,29 +241,23 @@ internal object JsonRenderer {
         return root.toString() + "\n"
     }
 
+    private fun row(time: String, condition: WeatherCondition?, isDay: Boolean?, fields: Map<String, JsonElement>): JsonObject =
+        JsonObject(mapOf("time" to JsonPrimitive(time), "condition" to condition(condition), "isDay" to isDay(isDay)) + fields)
+
     private fun body(r: Report, view: View): JsonElement = when (view) {
-        View.CURRENT -> r.current?.let { c ->
-            JsonObject(
-                mapOf("time" to JsonPrimitive(Fmt.iso(c.time, r.zone)), "condition" to condition(c.condition), "isDay" to isDay(c.isDay)) +
-                    fields(c, Fields.current, r.units),
-            )
-        } ?: JsonNull
-        View.HOURLY -> r.hourly.takeIf { it.isNotEmpty() }?.let { hours ->
-            JsonArray(hours.map { h ->
-                JsonObject(
-                    mapOf("time" to JsonPrimitive(Fmt.iso(h.time, r.zone)), "condition" to condition(h.condition), "isDay" to isDay(h.isDay)) +
-                        fields(h, Fields.hourly, r.units),
-                )
-            })
-        } ?: JsonNull
-        View.DAILY -> r.daily.takeIf { it.isNotEmpty() }?.let { days ->
-            JsonArray(days.map { d ->
-                JsonObject(
-                    mapOf("date" to JsonPrimitive(d.date.toString()), "condition" to condition(d.condition)) + fields(d, Fields.daily, r.units),
-                )
-            })
-        } ?: JsonNull
+        View.CURRENT -> r.current?.let { row(Fmt.iso(it.time, r.zone), it.condition, it.isDay, fields(it, Fields.current, r.units)) } ?: JsonNull
+        View.HOURLY -> hourly(r)
+        View.DAILY -> daily(r)
     }
+
+    private fun hourly(r: Report): JsonElement = r.hourly.takeIf { it.isNotEmpty() }?.let { hours ->
+        JsonArray(hours.map { row(Fmt.iso(it.time, r.zone), it.condition, it.isDay, fields(it, Fields.hourly, r.units)) })
+    } ?: JsonNull
+
+    private fun daily(r: Report): JsonElement = r.daily.takeIf { it.isNotEmpty() }?.let { days ->
+        val head = { day: Day -> mapOf("date" to JsonPrimitive(day.date.toString()), "condition" to condition(day.condition)) }
+        JsonArray(days.map { JsonObject(head(it) + fields(it, Fields.daily, r.units)) })
+    } ?: JsonNull
 
     private fun isDay(value: Boolean?): JsonElement = value?.let { JsonPrimitive(it) } ?: JsonNull
 
