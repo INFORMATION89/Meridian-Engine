@@ -22,6 +22,8 @@ val lintedModules = setOf(":engine", ":meridian-storage-sqlite", ":meridian-cli"
 subprojects {
     if (path in lintedModules) {
         apply(plugin = "io.gitlab.arturbosch.detekt")
+        // The detekt tool classpath is checksum-verified but not locked (it is not shipped).
+        configurations.matching { it.name == "detekt" }.configureEach { resolutionStrategy.deactivateDependencyLocking() }
         extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
             config.setFrom(rootProject.file("config/detekt.yml"))
             baseline = file("detekt-baseline.xml")
