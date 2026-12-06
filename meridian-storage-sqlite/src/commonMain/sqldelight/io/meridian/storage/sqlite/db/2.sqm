@@ -1,0 +1,2 @@
+-- Saved records now hold typed forecast and alert JSON. It is an opt-in cache, so old records are dropped, not migrated.
+DELETE FROM forecast_record;

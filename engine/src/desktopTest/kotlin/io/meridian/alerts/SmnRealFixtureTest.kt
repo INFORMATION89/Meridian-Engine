@@ -1,11 +1,8 @@
-@file:OptIn(ExperimentalWeatherContractSpike::class)
-
 package io.meridian.alerts
 
-import io.meridian.contractspike.ExperimentalWeatherContractSpike
 import kotlin.test.Test
-import io.meridian.contractspike.AlertSeverity
-import io.meridian.contractspike.AlertUrgency
+import io.meridian.AlertSeverity
+import io.meridian.AlertUrgency
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -48,8 +45,8 @@ class SmnRealFixtureTest {
     fun realMessageBecomesAnOfficialAlertInsideItsAreaOnly() {
         val m = CapParser.parse(resource("newest_cap.xml"))
         val now = CapParser.time("2026-12-02T12:00:00-06:00")!!
-        val inSonora = AlertAssembler.assemble(listOf(m), LatLon(29.5, -110.8), null, now)
-        val mexicoCity = AlertAssembler.assemble(listOf(m), LatLon(19.43, -99.13), null, now)
+        val inSonora = AlertAssembler.assemble(listOf(m), Point(29.5, -110.8), null, now)
+        val mexicoCity = AlertAssembler.assemble(listOf(m), Point(19.43, -99.13), null, now)
         assertEquals(1, inSonora.alerts.size)
         assertEquals(0, mexicoCity.alerts.size)
         assertEquals("Aviso de Lluvias", inSonora.alerts.single().event)

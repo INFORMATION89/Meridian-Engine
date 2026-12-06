@@ -8,7 +8,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** A point is (latitude, longitude) in degrees. Rings are closed lists of such points. */
-internal class LatLon(val lat: Double, val lon: Double)
+internal class Point(val lat: Double, val lon: Double)
 
 internal object Geometry {
     private const val EARTH_RADIUS_KM = 6371.0088
@@ -18,7 +18,7 @@ internal object Geometry {
      * inside (no buffer). Adequate for alert areas, which are far smaller than a hemisphere and
      * do not cross the antimeridian in Mexico.
      */
-    fun inRing(point: LatLon, ring: List<LatLon>): Boolean {
+    fun inRing(point: Point, ring: List<Point>): Boolean {
         if (ring.size < 4) return false
         var inside = false
         var j = ring.size - 1
@@ -35,14 +35,14 @@ internal object Geometry {
         return inside
     }
 
-    private fun onSegment(p: LatLon, a: LatLon, b: LatLon): Boolean {
+    private fun onSegment(p: Point, a: Point, b: Point): Boolean {
         val cross = (b.lat - a.lat) * (p.lon - a.lon) - (b.lon - a.lon) * (p.lat - a.lat)
         if (kotlin.math.abs(cross) > 1e-12) return false
         return p.lat >= min(a.lat, b.lat) - 1e-12 && p.lat <= maxOf(a.lat, b.lat) + 1e-12 &&
             p.lon >= min(a.lon, b.lon) - 1e-12 && p.lon <= maxOf(a.lon, b.lon) + 1e-12
     }
 
-    fun greatCircleKm(a: LatLon, b: LatLon): Double {
+    fun greatCircleKm(a: Point, b: Point): Double {
         val p1 = a.lat * PI / 180
         val p2 = b.lat * PI / 180
         val dp = p2 - p1
@@ -52,11 +52,11 @@ internal object Geometry {
     }
 
     /** Edges count as inside. */
-    fun inCircle(point: LatLon, center: LatLon, radiusKm: Double): Boolean =
+    fun inCircle(point: Point, center: Point, radiusKm: Double): Boolean =
         greatCircleKm(point, center) <= radiusKm + 1e-9
 
     /** Distance in km from [point] to the nearest point of the ring's boundary (local flat approximation). */
-    fun distanceToRingKm(point: LatLon, ring: List<LatLon>): Double {
+    fun distanceToRingKm(point: Point, ring: List<Point>): Double {
         var best = Double.MAX_VALUE
         val kmPerDegLat = 111.195
         val kmPerDegLon = 111.195 * cos(point.lat * PI / 180)

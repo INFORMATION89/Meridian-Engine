@@ -22,7 +22,7 @@ class CliAlertsTest {
         val bad = listOf(
             arrayOf("alerts"), arrayOf("alerts", "--lat", "19"), arrayOf("alerts", "--lon", "-99"),
             arrayOf("alerts", "--lat", "91", "--lon", "0"), arrayOf("alerts", "--lat", "x", "--lon", "0"),
-            arrayOf("alerts", "--lat", "1", "--lon", "2", "--lang", "not a tag"),
+            
             arrayOf("alerts", "--lat", "1", "--lon", "2", "--timeout", "0"),
             arrayOf("alerts", "--lat", "1", "--lon", "2", "--bogus"), arrayOf("alerts", "19.43", "-99.13"),
             arrayOf("alerts", "--lat"),

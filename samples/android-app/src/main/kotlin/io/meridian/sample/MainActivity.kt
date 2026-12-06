@@ -10,18 +10,18 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import io.meridian.contractspike.AlertRequest
-import io.meridian.contractspike.CachePolicy
-import io.meridian.contractspike.GeoCoordinates
-import io.meridian.contractspike.PlaceSearchRequest
-import io.meridian.contractspike.PlaceSearchResult
-import io.meridian.contractspike.WeatherContractEngine
-import io.meridian.contractspike.WeatherFeature
-import io.meridian.contractspike.WeatherRequest
-import io.meridian.contractspike.getAlertsAsync
-import io.meridian.contractspike.fetchAsync
-import io.meridian.contractspike.searchPlacesAsync
-import java.util.concurrent.CompletableFuture
+import io.meridian.Cache
+import io.meridian.LatLon
+import io.meridian.Meridian
+import io.meridian.Outcome
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.days
 
 /**
  * One screen: forecast by coordinates, place search, saved forecast offline, alerts for Mexico.
@@ -29,7 +29,7 @@ import java.util.concurrent.CompletableFuture
  * reads the GPS). Results are rendered as plain text.
  */
 class MainActivity : Activity() {
-    private lateinit var engine: WeatherContractEngine
+    private lateinit var engine: Meridian
     private lateinit var latitude: EditText
     private lateinit var longitude: EditText
     private lateinit var query: EditText
@@ -37,7 +37,8 @@ class MainActivity : Activity() {
     private lateinit var forecastText: TextView
     private lateinit var alertsText: TextView
     private lateinit var searchText: TextView
-    private var pending: CompletableFuture<*>? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var pending: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,47 +70,37 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        pending?.cancel(true)
+        scope.cancel()
         engine.close()
         super.onDestroy()
     }
 
-    private fun coordinates(): GeoCoordinates? =
-        runCatching { GeoCoordinates(latitude.text.toString().toDouble(), longitude.text.toString().toDouble()) }.getOrNull()
+    private fun coordinates(): LatLon? =
+        runCatching { LatLon(latitude.text.toString().toDouble(), longitude.text.toString().toDouble()) }.getOrNull()
 
     private fun loadForecast() {
         val at = coordinates() ?: return run { forecastText.text = "Enter valid coordinates." }
         forecastText.text = "Loading forecast…"
-        // ALLOW_STALE lets the engine answer from the last saved forecast when the network fails.
-        val request = WeatherRequest(
-            at,
-            WeatherFeature.entries.toSet(),
-            CachePolicy.ALLOW_STALE,
-            maxStaleAgeMillis = 7L * 24 * 60 * 60 * 1000,
-        )
-        track(engine.fetchAsync(request)) { result, error ->
-            forecastText.text = if (result != null) Formatting.forecast(result) else "Forecast failed: ${error?.javaClass?.simpleName}"
-        }
+        // AllowStale lets the engine answer from the last saved forecast when the network fails.
+        track({ engine.forecast(at, Cache.AllowStale(7.days)) }) { forecastText.text = Formatting.forecast(it) }
     }
 
     private fun loadAlerts() {
         val at = coordinates() ?: return run { alertsText.text = "Enter valid coordinates." }
         alertsText.text = "Checking alerts…"
-        track(engine.getAlertsAsync(AlertRequest(at, languageTag = "es"))) { result, error ->
-            alertsText.text = if (result != null) Formatting.alerts(result) else "Alerts failed: ${error?.javaClass?.simpleName}"
-        }
+        track({ engine.alerts(at, "es") }) { alertsText.text = Formatting.alerts(it) }
     }
 
     private fun search() {
-        val request = runCatching { PlaceSearchRequest(query.text.toString(), maxResults = 5) }
-            .getOrElse { return run { searchText.text = "Type at least 2 characters." } }
+        val text = query.text.toString()
+        if (text.trim().length < 2) return run { searchText.text = "Type at least 2 characters." }
         searchText.text = "Searching…"
         places.removeAllViews()
-        track(engine.searchPlacesAsync(request)) { result, error ->
-            when (result) {
-                is PlaceSearchResult.Found -> {
-                    searchText.text = "${result.places.size} places. Credit: ${result.attributions.joinToString("; ") { it.text }}"
-                    result.places.forEachIndexed { index, place ->
+        track({ engine.searchPlaces(text, limit = 5) }) { outcome ->
+            when (outcome) {
+                is Outcome.Ok -> {
+                    searchText.text = "${outcome.value.size} places. " + Formatting.credit(outcome.attributions)
+                    outcome.value.forEachIndexed { index, place ->
                         places.addView(button("place$index", Formatting.place(place)) {
                             // Choosing a place fills the coordinates and loads its forecast.
                             latitude.setText(place.location.latitude.toString())
@@ -118,16 +109,23 @@ class MainActivity : Activity() {
                         })
                     }
                 }
-                is PlaceSearchResult.Unavailable -> searchText.text = "Search unavailable (problems: ${Formatting.problems(result.problems)})"
-                null -> searchText.text = "Search failed: ${error?.javaClass?.simpleName}"
+                is Outcome.Failed -> searchText.text = "Search unavailable (problem: ${outcome.problem})"
             }
         }
     }
 
-    /** Runs [show] on the UI thread with the result or the failure. Futures are cancelled with the screen. */
-    private fun <T> track(future: CompletableFuture<T>, show: (T?, Throwable?) -> Unit) {
-        pending = future
-        future.whenComplete { value, error -> runOnUiThread { if (!isDestroyed) show(value, error) } }
+    /** Runs [call] off the UI thread and shows its outcome on it. The call is cancelled with the screen. */
+    private fun <T> track(call: suspend () -> T, show: (T) -> Unit) {
+        pending = scope.launch {
+            try {
+                val outcome = call()
+                runOnUiThread { if (!isDestroyed) show(outcome) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: IllegalStateException) {
+                runOnUiThread { if (!isDestroyed) forecastText.text = "Failed: ${failure.javaClass.simpleName}" }
+            }
+        }
     }
 
     private fun field(tag: String, initial: String, type: Int) =

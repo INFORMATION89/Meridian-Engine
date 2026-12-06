@@ -1,23 +1,19 @@
 package io.meridian.cli
 
-import io.meridian.contractspike.AlertCoverage
-import io.meridian.contractspike.AlertRequest
-import io.meridian.contractspike.DataFreshness
-import io.meridian.contractspike.EngineConfig
-import io.meridian.contractspike.EngineSource
-import io.meridian.contractspike.FeatureOutcome
-import io.meridian.contractspike.FixtureClock
-import io.meridian.contractspike.GeoCoordinates
-import io.meridian.contractspike.MeridianEngine
-import io.meridian.contractspike.MeridianFixtures
-import io.meridian.contractspike.PlaceSearchRequest
-import io.meridian.contractspike.PlaceSearchResult
-import io.meridian.contractspike.WeatherContractEngine
-import io.meridian.contractspike.WeatherProblemCode
-import io.meridian.contractspike.StorageOption
-import io.meridian.contractspike.WeatherRequest
+import io.meridian.Alerts
+import io.meridian.Forecast
+import io.meridian.FixtureClock
+import io.meridian.FixtureScenario
+import io.meridian.LatLon
+import io.meridian.Meridian
+import io.meridian.MeridianFixtures
+import io.meridian.Outcome
+import io.meridian.Place as FoundPlace
+import io.meridian.Problem
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.PrintStream
+import java.time.Instant
 
 /** Exit codes, documented in `--help` and the M1 spec. */
 internal object Exit {
@@ -30,179 +26,125 @@ internal object Exit {
     const val INTERNAL = 10
 }
 
+private const val FIXTURE_NOW_MILLIS = 1_700_000_000_000L
+
+/** Where the forecast is for: typed coordinates, or a place found by name. */
+private class Target(val label: String, val latitude: Double, val longitude: Double, val place: FoundPlace?, val credit: String?)
+
+private sealed interface Resolution {
+    class Found(val target: Target) : Resolution
+    class Stop(val exitCode: Int) : Resolution
+}
+
+private const val MILLIS_PER_SECOND = 1_000L
+
+/** Where a run writes: results to [out], one-line explanations to [err]. */
+private class Console(val out: PrintStream, val err: PrintStream)
+
 internal object Cli {
     const val VERSION = "0.1.0"
-    const val FIXTURE_NOW_MILLIS = 1_700_000_000_000L
 
-    fun run(args: List<String>, out: PrintStream, err: PrintStream, geocoder: Geocoder? = null): Int =
+    /** Runs one command. A usage mistake (or an argument the engine refuses) is one sentence and exit 2; nothing else leaks. */
+    fun run(args: List<String>, out: PrintStream, err: PrintStream): Int =
         try {
-            when (val command = Args.parse(args)) {
-                Command.Help -> { out.println(Args.help); Exit.OK }
-                Command.Version -> { out.println("meridian $VERSION"); out.println(Attribution.TEXT_LINE); Exit.OK }
-                is Command.Alerts -> runBlocking { alerts(command, out, err) }
-                is Command.Forecast -> runBlocking { forecast(command, out, err, geocoder) }
-            }
-        } catch (e: UsageException) {
+            execute(Args.parse(args), Console(out, err))
+        } catch (e: IllegalArgumentException) {
             err.println(e.message)
             Exit.USAGE
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             err.println("Meridian hit an unexpected problem and stopped.")
             Exit.INTERNAL
         }
 
-    private suspend fun alerts(c: Command.Alerts, out: PrintStream, err: PrintStream): Int {
-        val engine = if (c.fixtures) {
-            MeridianFixtures.alertsEngine(FixtureClock(FIXTURE_NOW_MILLIS), StorageOption.none())
-        } else {
-            MeridianEngine.create(EngineConfig(listOf(EngineSource.openMeteo()), StorageOption.none()))
-        }
-        val result = engine.use {
-            it.getAlerts(AlertRequest(GeoCoordinates(c.latitude, c.longitude), c.languageTag, timeoutMillis = c.timeoutSeconds * 1000L))
-        }
-        out.print(AlertsRenderer.render(result, c.summary))
-        val codes = result.problems.map { it.code.name }
+    private fun execute(command: Command, console: Console): Int = when (command) {
+        Command.Help -> Exit.OK.also { console.out.println(Args.help) }
+        Command.Version -> Exit.OK.also { console.out.println("meridian $VERSION\n${Attribution.TEXT_LINE}") }
+        is Command.Alerts -> withEngine(command.fixtures) { alerts(command, it, console) }
+        is Command.Forecast -> withEngine(command.fixtures) { forecast(command, it, console) }
+    }
+
+    private fun <T> withEngine(fixtures: Boolean, block: suspend (Meridian) -> T): T = runBlocking {
+        val engine = if (fixtures) MeridianFixtures.create(FixtureScenario.ALL_AVAILABLE, FixtureClock(FIXTURE_NOW_MILLIS)) else Meridian.create()
+        engine.use { block(it) }
+    }
+
+    private suspend fun <T : Any> within(seconds: Int, call: suspend () -> Outcome<T>): Outcome<T> =
+        withTimeoutOrNull(seconds * MILLIS_PER_SECOND) { call() } ?: Outcome.Failed(Problem.TIMEOUT, emptyList())
+
+    private fun exitFor(problem: Problem) = if (problem == Problem.RATE_LIMITED) Exit.RATE_LIMITED else Exit.NO_DATA
+
+    private suspend fun alerts(c: Command.Alerts, engine: Meridian, console: Console): Int {
+        val outcome: Outcome<Alerts> = within(c.timeoutSeconds) { engine.alerts(LatLon(c.latitude, c.longitude), c.languageTag) }
+        console.out.print(AlertsRenderer.render(outcome, c.summary))
         return when {
-            result.coverage == AlertCoverage.UNKNOWN -> {
-                err.println(ProblemText.of(if ("RATE_LIMITED" in codes) "RATE_LIMITED" else codes.firstOrNull() ?: "INTERNAL_ERROR"))
-                if ("RATE_LIMITED" in codes) Exit.RATE_LIMITED else Exit.NO_DATA
-            }
-            codes.isNotEmpty() || result.freshness != DataFreshness.FRESH -> {
-                err.println("Some alert data is missing or saved, so this list may be incomplete.")
+            outcome is Outcome.Failed -> { console.err.println(outcome.problem.sentence()); exitFor(outcome.problem) }
+            (outcome as Outcome.Ok).stale -> {
+                console.err.println("Some alert data is missing or saved, so this list may be incomplete.")
                 Exit.PARTIAL
             }
             else -> Exit.OK
         }
     }
 
-    private suspend fun forecast(c: Command.Forecast, out: PrintStream, err: PrintStream, injected: Geocoder?): Int {
-        val engine = if (c.fixtures) {
-            MeridianFixtures.openMeteoEngine(FixtureClock(FIXTURE_NOW_MILLIS), StorageOption.none())
-        } else {
-            MeridianEngine.create(EngineConfig(listOf(EngineSource.openMeteo()), StorageOption.none()))
+    private suspend fun forecast(c: Command.Forecast, engine: Meridian, console: Console): Int {
+        val target = when (val resolution = resolve(c, engine, console)) {
+            is Resolution.Stop -> return resolution.exitCode
+            is Resolution.Found -> resolution.target
         }
-        return engine.use { forecast(c, out, err, injected, it) }
+        return when (val outcome = within(c.timeoutSeconds) { engine.forecast(LatLon(target.latitude, target.longitude)) }) {
+            is Outcome.Failed -> {
+                console.err.println(outcome.problem.sentence())
+                if (c.json) console.out.print(JsonRenderer.error(outcome.problem.name.lowercase(), emptyMap(), target.credit))
+                exitFor(outcome.problem)
+            }
+            is Outcome.Ok -> show(c, target, outcome, console)
+        }
     }
 
-    private suspend fun forecast(
-        c: Command.Forecast,
-        out: PrintStream,
-        err: PrintStream,
-        injected: Geocoder?,
-        engine: WeatherContractEngine,
-    ): Int {
-        var label: String
-        var latitude: Double
-        var longitude: Double
-        var country: String? = null
-        var admin: String? = null
-        var elevationMeters: Double? = null
-        var locationCredit: String? = null
-        when (val place = c.place) {
-            is Place.Coordinates -> {
-                latitude = place.latitude
-                longitude = place.longitude
-                label = "Location"
-            }
-            is Place.Name -> {
-                val lookup = if (injected != null) {
-                    injected.lookup(place.text, c.timeoutSeconds)
-                } else {
-                    val result = engine.searchPlaces(PlaceSearchRequest(place.text, timeoutMillis = c.timeoutSeconds * 1000L))
-                    locationCredit = result.attributions.firstOrNull()?.linkedText()
-                    when (result) {
-                        is PlaceSearchResult.Found -> GeoParsing.choose(place.text, result.places)
-                        is PlaceSearchResult.Unavailable ->
-                            if (result.problems.any { it.code == WeatherProblemCode.RATE_LIMITED }) GeoLookup.RateLimited
-                            else GeoLookup.Unavailable
-                    }
-                }
-                val credit = locationCredit ?: Attribution.LOCATION_LINE
-                locationCredit = credit
-                when (val found = lookup) {
-                    is GeoLookup.Found -> {
-                        label = found.place.label()
-                        latitude = found.place.location.latitude
-                        longitude = found.place.location.longitude
-                        country = found.place.country
-                        admin = found.place.admin1
-                        elevationMeters = found.place.elevationMeters
-                    }
-                    GeoLookup.NotFound -> {
-                        err.println("No place found called \"${place.text}\". Check the spelling or give a latitude and longitude.")
-                        if (c.json) out.print(JsonRenderer.placeError("not_found", place.text, emptyList(), credit))
-                        return Exit.PLACE
-                    }
-                    is GeoLookup.Ambiguous -> {
-                        err.println("\"${place.text}\" matches several places. Add the country or give a latitude and longitude:")
-                        for (p in found.candidates) {
-                            err.println("  ${p.label()}: ${Fmt.two(p.location.latitude)} ${Fmt.two(p.location.longitude)}")
-                        }
-                        err.println(credit)
-                        if (c.json) out.print(JsonRenderer.placeError("ambiguous", place.text, found.candidates, credit))
-                        return Exit.PLACE
-                    }
-                    GeoLookup.RateLimited -> {
-                        err.println("The place search reached its free request limit. Try again in a few minutes.")
-                        return Exit.RATE_LIMITED
-                    }
-                    GeoLookup.Unavailable -> {
-                        err.println("Could not look up the place name. Check your internet connection or give a latitude and longitude.")
-                        return Exit.NO_DATA
-                    }
-                }
-            }
-        }
-
-        val features = c.views.map { it.feature() }.toSet()
-        val request = WeatherRequest(
-            GeoCoordinates(latitude, longitude), features,
-            timeoutMillis = c.timeoutSeconds * 1000L,
-            elevationMeters = elevationMeters,
-        )
-        val result = engine.fetch(request)
-
-        val order = View.entries.filter { it in c.views }
-        val views = linkedMapOf<View, ViewData?>()
-        val problems = mutableListOf<Pair<View, String>>()
-        var partial = false
-        for (view in order) {
-            val outcome = result.outcomes[view.feature()]
-            val data = when (outcome) {
-                is FeatureOutcome.Available -> outcome.data
-                is FeatureOutcome.Partial -> outcome.data
-                else -> null
-            }
-            outcome?.problemCodes()?.forEach { problems += view to it }
-            if (outcome == null) problems += view to "INTERNAL_ERROR"
-            if (outcome is FeatureOutcome.Partial) partial = true
-            val limit = if (view == View.HOURLY) c.hours else c.days
-            val built = data?.let { Rows.build(view, it, c.units, result.completedAtEpochMillis, limit) }
-            views[view] = built?.takeIf { it.rows.isNotEmpty() }
-            if (built != null && built.rows.isEmpty()) problems += view to "SOURCE_RESPONSE_INVALID"
-        }
-
+    private fun show(c: Command.Forecast, target: Target, outcome: Outcome.Ok<Forecast>, console: Console): Int {
+        val fetchedAt = Instant.ofEpochMilli(outcome.fetchedAt.toEpochMilliseconds())
         val report = Report(
-            label = label, latitude = latitude, longitude = longitude, country = country, admin = admin,
-            weatherAttribution = result.attributions.single(),
-            locationCredit = locationCredit,
-            fixtures = c.fixtures, units = c.units, fetchedAtMillis = result.completedAtEpochMillis,
-            views = views, problems = problems,
+            target.label, target.latitude, target.longitude, target.place, outcome.attributions.single(), target.credit,
+            c.fixtures, c.units, fetchedAt, outcome.value, c.views, c.hours, c.days,
         )
-        out.print(if (c.json) JsonRenderer.render(report) else TextRenderer.render(report))
+        console.out.print(if (c.json) JsonRenderer.render(report) else TextRenderer.render(report))
+        val complete = report.shown() == c.views.size && !outcome.stale
+        if (!complete) console.err.println("Some of the data is missing, so this forecast is incomplete.")
+        return if (complete) Exit.OK else Exit.PARTIAL
+    }
 
-        val shown = views.values.count { it != null }
-        return when {
-            shown == 0 -> {
-                val codes = problems.map { it.second }
-                val first = codes.firstOrNull() ?: "INTERNAL_ERROR"
-                err.println(ProblemText.of(if ("RATE_LIMITED" in codes) "RATE_LIMITED" else first))
-                if ("RATE_LIMITED" in codes) Exit.RATE_LIMITED else Exit.NO_DATA
-            }
-            shown < views.size || partial -> {
-                err.println("Some of the data is missing, so this forecast is incomplete.")
-                Exit.PARTIAL
-            }
-            else -> Exit.OK
+    private suspend fun resolve(c: Command.Forecast, engine: Meridian, console: Console): Resolution =
+        when (val place = c.place) {
+            is Place.Coordinates -> Resolution.Found(Target("Location", place.latitude, place.longitude, null, null))
+            is Place.Name -> byName(place.text, c, engine, console)
         }
+
+    private suspend fun byName(query: String, c: Command.Forecast, engine: Meridian, console: Console): Resolution {
+        val outcome = within(c.timeoutSeconds) { engine.searchPlaces(query) }
+        val credit = (outcome as? Outcome.Ok)?.attributions?.firstOrNull()?.linkedText() ?: Attribution.LOCATION_LINE
+        return when (val found = GeoLookup.of(query, outcome)) {
+            is GeoLookup.Found -> {
+                val place = found.place
+                Resolution.Found(Target(place.label(), place.location.latitude, place.location.longitude, place, credit))
+            }
+            is GeoLookup.Refused -> Resolution.Stop(refuse(found, query, credit, c.json, console))
+        }
+    }
+
+    private fun explanation(lookup: GeoLookup.Refused, query: String): String = when (lookup) {
+        is GeoLookup.Ambiguous -> "\"$query\" matches several places. Add the country or give a latitude and longitude:"
+        GeoLookup.NotFound -> "No place found called \"$query\". Check the spelling or give a latitude and longitude."
+        GeoLookup.RateLimited -> "The place search reached its free request limit. Try again in a few minutes."
+        GeoLookup.Unavailable -> "Could not look up the place name. Check your internet connection or give a latitude and longitude."
+    }
+
+    /** Says why no single place was found and returns the exit code. */
+    private fun refuse(lookup: GeoLookup.Refused, query: String, credit: String, json: Boolean, console: Console): Int {
+        val candidates = (lookup as? GeoLookup.Ambiguous)?.candidates.orEmpty()
+        console.err.println(explanation(lookup, query))
+        for (p in candidates) console.err.println("  ${p.label()}: ${Fmt.two(p.location.latitude)} ${Fmt.two(p.location.longitude)}")
+        if (candidates.isNotEmpty()) console.err.println(credit)
+        lookup.jsonCode?.takeIf { json }?.let { console.out.print(JsonRenderer.error(it, JsonRenderer.candidates(query, candidates), credit)) }
+        return lookup.exitCode
     }
 }

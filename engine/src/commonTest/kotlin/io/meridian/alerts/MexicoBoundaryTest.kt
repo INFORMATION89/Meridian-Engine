@@ -5,7 +5,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MexicoBoundaryTest {
-    private fun inside(lat: Double, lon: Double) = MexicoBoundary.contains(LatLon(lat, lon))
+    private fun inside(lat: Double, lon: Double) = MexicoBoundary.contains(Point(lat, lon))
 
     @Test
     fun mexicanPlacesAreInside() {

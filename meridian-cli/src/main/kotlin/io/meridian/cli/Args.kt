@@ -37,7 +37,7 @@ internal sealed interface Command {
 }
 
 /** A mistake in how the command was typed. [message] is one plain sentence. */
-internal class UsageException(message: String) : Exception(message)
+internal class UsageException(message: String) : IllegalArgumentException(message)
 
 internal object Args {
     const val MAX_DAYS = 10
@@ -161,11 +161,8 @@ internal object Args {
             when (name) {
                 "--lat" -> lat = coordinate("latitude", value(), 90.0)
                 "--lon" -> lon = coordinate("longitude", value(), 180.0)
-                "--lang" -> {
-                    val tag = value()
-                    if (runCatching { io.meridian.contractspike.AlertRequest(io.meridian.contractspike.GeoCoordinates(0.0, 0.0), tag) }.isFailure) throw UsageException("--lang must be a BCP 47 language tag, for example es-MX.")
-                    lang = tag
-                }
+                "--lang" -> lang = value() // checked by the engine: a bad tag is a usage error
+
                 "--timeout" -> {
                     val n = value().toIntOrNull()
                     if (n == null || n !in 1..60) throw UsageException("--timeout must be a whole number from 1 to 60.")
@@ -206,7 +203,7 @@ internal object Args {
         |  --hours <1-48>                 Hours in the hourly view (default 24)
         |  --days <1-10>                  Days in the daily view (default 10)
         |  --units metric|imperial        Display units (default metric)
-        |  --json                         JSON output (schema meridian-cli/1)
+        |  --json                         JSON output (schema meridian-cli/2)
         |  --timeout <1-60>               Request timeout in seconds (default 15)
         |  --fixtures                     Use built-in sample data, no network (for tests)
         |

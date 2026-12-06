@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalWeatherContractSpike::class)
-
 package io.meridian.openmeteo
 
 import io.ktor.client.HttpClient
@@ -11,242 +9,141 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import io.meridian.contractspike.ExperimentalWeatherContractSpike
-import io.meridian.contractspike.FeatureOutcome
-import io.meridian.contractspike.FixtureClock
-import io.meridian.contractspike.GeoCoordinates
-import io.meridian.contractspike.MissingReason
-import io.meridian.contractspike.Quantity
-import io.meridian.contractspike.SampleValue
-import io.meridian.contractspike.ValidTime
-import io.meridian.contractspike.WeatherContractEngine
-import io.meridian.contractspike.WeatherFeature
-import io.meridian.contractspike.WeatherProblemCode
-import io.meridian.contractspike.WeatherRequest
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import io.meridian.FixtureClock
+import io.meridian.LatLon
+import io.meridian.Place
+import io.meridian.Problem
+import io.meridian.SourceException
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OpenMeteoSourceTest {
     private val pauses = mutableListOf<Long>()
     private val requests = mutableListOf<HttpRequestData>()
-    private val request = WeatherRequest(GeoCoordinates(19.4326, -99.1332), setOf(WeatherFeature.CURRENT_CONDITIONS))
+    private val clock = FixtureClock(1_000)
+    private val mexicoCity = LatLon(19.4326, -99.1332)
+    private val ok = OpenMeteoFixtureBody.forNow(1_700_000_000_000)
 
-    private fun source(
-        config: OpenMeteoConfig = OpenMeteoConfig(pause = { pauses += it }),
-        budget: OpenMeteoBudget = OpenMeteoBudget(config.budgetPerMinute, config.budgetPerHour, config.budgetPerDay),
-        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
-    ): OpenMeteoSource {
-        val engine = MockEngine { r ->
-            requests += r
-            handler(r)
-        }
-        return OpenMeteoSource(HttpClient(engine) { followRedirects = false }, FixtureClock(1_000).asWeatherClock(), config, budget = budget)
-    }
+    private fun client(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
+        HttpClient(MockEngine { requests += it; handler(it) }) { followRedirects = false }
 
-    private fun MockRequestHandleScope.json(body: String = SyntheticResponses.current()) =
-        respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+    private fun source(budget: OpenMeteoBudget = OpenMeteoBudget(), handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
+        OpenMeteoSource(client(handler), clock, budget, pause = { pauses += it })
 
-    private fun problemOf(outcome: FeatureOutcome): WeatherProblemCode = when (outcome) {
-        is FeatureOutcome.Unavailable -> outcome.problems.single().code
-        is FeatureOutcome.Failed -> outcome.problems.single().code
-        else -> error("Expected a problem outcome.")
-    }
+    private fun problemOf(source: OpenMeteoSource): Problem =
+        assertFailsWith<SourceException> { runBlocking { source.forecast(mexicoCity) } }.problem
 
     @Test
-    fun successSendsRoundedCoordinatesAndOneUserAgent() = runBlocking {
-        val s = source { json() }
-        assertIs<FeatureOutcome.Available>(s.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS))
-        val url = requests.single().url.toString()
-        assertTrue(url.contains("latitude=19.43") && url.contains("longitude=-99.13"), url)
-        assertTrue(url.contains("timeformat=unixtime") && url.contains("wind_speed_unit=ms"))
-        assertTrue(!url.contains("forecast_days"))
-        assertNull(requests.single().url.parameters["models"])
-        assertTrue(requests.single().headers[HttpHeaders.UserAgent]!!.startsWith("Meridian/"))
-        s.close()
+    fun oneRequestCarriesAllPartsRoundedCoordinatesAndTheUserAgent() = runBlocking {
+        source { respond(ok) }.forecast(mexicoCity)
+        val request = requests.single()
+        val url = request.url.toString()
+        assertTrue("latitude=19.43&" in url && "longitude=-99.13&" in url, url)
+        assertTrue("timeformat=unixtime" in url && "wind_speed_unit=ms" in url && "forecast_days=10" in url)
+        for (part in listOf("current", "hourly", "daily")) assertNotNullParameter(request, part)
+        assertNull(request.url.parameters["models"])
+        assertTrue(request.headers[HttpHeaders.UserAgent]!!.startsWith("Meridian/"))
     }
 
-    @Test
-    fun namedModelsReturnSeparateForecastsFromRecordedMexicoCityResponses() = runBlocking {
-        val recordings = mapOf(
-            OpenMeteoModel.GFS_GLOBAL to RecordedFixtures.MEXICO_CITY_GFS_GLOBAL,
-            OpenMeteoModel.IFS_HRES to RecordedFixtures.MEXICO_CITY_IFS_HRES,
-        )
-        val hourlyTemperatures = mutableListOf<Double>()
-        val budget = OpenMeteoBudget()
-        for ((model, recording) in recordings) {
-            val named = source(OpenMeteoConfig(model = model), budget) { json(recording) }
-            val engine = WeatherContractEngine(named, FixtureClock(1_000).asWeatherClock())
-            try {
-                val outcomes = WeatherFeature.entries.associateWith { feature ->
-                    val forecast = WeatherRequest(request.location, setOf(feature))
-                    engine.fetch(forecast).outcomes.getValue(feature)
-                }
-                val current = assertIs<FeatureOutcome.Available>(outcomes[WeatherFeature.CURRENT_CONDITIONS]).data
-                assertEquals(9, current.series.size)
-                val hourly = assertIs<FeatureOutcome.Available>(outcomes[WeatherFeature.HOURLY_FORECAST]).data
-                assertEquals("America/Mexico_City", hourly.timeZone?.id)
-                val temperature = hourly.series.single { it.quantity == Quantity.AIR_TEMPERATURE }.samples
-                val precipitation = hourly.series.single { it.quantity == Quantity.PRECIPITATION_AMOUNT }.samples
-                assertEquals(240, temperature.size)
-                assertEquals(240, precipitation.size)
-                val expected = (MiniJson.parse(recording) as Map<*, *>)["hourly"] as Map<*, *>
-                assertEquals((expected["temperature_2m"] as List<*>).first(), assertIs<SampleValue.Present>(temperature.first().value).value)
-                assertEquals((expected["precipitation"] as List<*>).first(), assertIs<SampleValue.Present>(precipitation.first().value).value)
-                hourlyTemperatures += assertIs<SampleValue.Present>(temperature.first().value).value
-                val rainTime = assertIs<ValidTime.Interval>(precipitation.first().validTime)
-                assertEquals(3_600_000L, rainTime.endEpochMillis - rainTime.startEpochMillis)
-                assertEquals(assertIs<ValidTime.At>(temperature.first().validTime).epochMillis, rainTime.endEpochMillis)
-                for (sample in temperature + precipitation) {
-                    assertEquals("open-meteo", sample.provenance.source?.providerId)
-                    assertEquals(model.productId, sample.provenance.source?.productId)
-                    assertNull(sample.provenance.nativeResolution?.timeStepMillis)
-                    assertTrue(sample.provenance.nativeResolution?.gridCell != null)
-                    assertNull(sample.provenance.issuedAtEpochMillis)
-                }
-                val probability = hourly.series.single { it.quantity == Quantity.PRECIPITATION_PROBABILITY }.samples.first()
-                assertIs<SampleValue.Present>(probability.value)
-                assertEquals("open-meteo", probability.provenance.source?.providerId)
-                assertNull(probability.provenance.source?.productId)
-                val daily = assertIs<FeatureOutcome.Available>(outcomes[WeatherFeature.DAILY_FORECAST]).data
-                val uv = daily.series.single { it.quantity == Quantity.UV_INDEX }.samples
-                assertEquals(10, uv.size)
-                assertIs<ValidTime.LocalDay>(uv.first().validTime)
-                if (model == OpenMeteoModel.IFS_HRES) {
-                    assertTrue(uv.all { (it.value as? SampleValue.Missing)?.reason == MissingReason.NOT_PROVIDED })
-                } else {
-                    assertIs<SampleValue.Present>(uv.first().value)
-                }
-            } finally {
-                engine.close()
-            }
-        }
-        assertEquals(
-            listOf("ncep_gfs_global", "ecmwf_ifs").flatMap { model -> List(3) { model } },
-            requests.map { it.url.parameters["models"] },
-        )
-        assertTrue(requests.filter { it.url.parameters["current"] == null }.all { it.url.parameters["forecast_days"] == "10" })
-        assertEquals(2, hourlyTemperatures.distinct().size)
-    }
+    private fun assertNotNullParameter(request: HttpRequestData, name: String) =
+        assertTrue(!request.url.parameters[name].isNullOrBlank(), name)
 
     @Test
-    fun namedModelsDrawFromTheSameBudget() = runBlocking {
-        val budget = OpenMeteoBudget(perMinute = 1.0)
-        val gfs = source(OpenMeteoConfig(model = OpenMeteoModel.GFS_GLOBAL), budget) { json() }
-        val ifs = source(OpenMeteoConfig(model = OpenMeteoModel.IFS_HRES), budget) { json() }
-        try {
-            assertIs<FeatureOutcome.Available>(gfs.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS))
-            assertEquals(WeatherProblemCode.RATE_LIMITED, problemOf(ifs.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS)))
-            assertEquals("ncep_gfs_global", requests.single().url.parameters["models"])
-        } finally {
-            gfs.close()
-            ifs.close()
-        }
-    }
-
-    @Test
-    fun aRedirectCannotDropAnExplicitModel() = runBlocking {
-        val named = source(OpenMeteoConfig(model = OpenMeteoModel.IFS_HRES)) {
-            respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://api.open-meteo.com/v1/forecast?x=1"))
-        }
-        try {
-            assertEquals(WeatherProblemCode.SOURCE_FAILURE, problemOf(named.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS)))
-            assertEquals(1, requests.size)
-        } finally {
-            named.close()
-        }
-    }
-
-    @Test
-    fun featuresOfOneRequestShareOneHttpCall() = runBlocking {
-        val both = WeatherRequest(request.location, setOf(WeatherFeature.CURRENT_CONDITIONS, WeatherFeature.HOURLY_FORECAST))
-        val s = source { json() }
-        val outcomes = listOf(WeatherFeature.CURRENT_CONDITIONS, WeatherFeature.HOURLY_FORECAST)
-            .map { feature -> async { s.fetchFeature(both, feature) } }.awaitAll()
+    fun clientErrorFailsWithoutRetry() {
+        assertEquals(Problem.SOURCE_ERROR, problemOf(source { respond(RecordedFixtures.HTTP_400_LATITUDE, HttpStatusCode.BadRequest) }))
         assertEquals(1, requests.size)
-        assertIs<FeatureOutcome.Available>(outcomes[0])
-        assertIs<FeatureOutcome.Failed>(outcomes[1]) // synthetic body has no hourly section
-        s.close()
-    }
-
-    @Test
-    fun clientErrorFailsWithoutRetry() = runBlocking {
-        val s = source { respond("", HttpStatusCode.BadRequest) }
-        assertEquals(WeatherProblemCode.SOURCE_FAILURE, problemOf(s.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS)))
-        assertEquals(1, requests.size)
-        s.close()
     }
 
     @Test
     fun rateLimitHonoursShortRetryAfterThenSucceeds() = runBlocking {
         var calls = 0
-        val s = source {
-            if (calls++ == 0) respond("", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "3")) else json()
-        }
-        assertIs<FeatureOutcome.Available>(s.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS))
-        assertEquals(listOf(3_000L), pauses)
-        s.close()
+        source { if (calls++ == 0) respond(RecordedFixtures.HTTP_429_LIMIT, HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "2")) else respond(ok) }
+            .forecast(mexicoCity)
+        assertEquals(listOf(2_000L), pauses)
     }
 
     @Test
-    fun rateLimitGivesUpAfterTwoRetriesAsUnavailable() = runBlocking {
-        val s = source { respond("", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "60")) }
-        val outcome = s.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS)
-        assertIs<FeatureOutcome.Unavailable>(outcome)
-        assertEquals(WeatherProblemCode.RATE_LIMITED, problemOf(outcome))
+    fun rateLimitGivesUpAfterTwoRetriesAndIgnoresALongRetryAfter() {
+        assertEquals(Problem.RATE_LIMITED, problemOf(source { respond("", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "60")) }))
         assertEquals(3, requests.size)
-        assertEquals(listOf(1_000L, 2_000L), pauses) // Retry-After above 5 s is ignored
-        s.close()
+        assertEquals(listOf(1_000L, 2_000L), pauses)
     }
 
     @Test
-    fun serverErrorRetriesOnceThenIsUnavailable() = runBlocking {
-        val s = source { respond("", HttpStatusCode.ServiceUnavailable) }
-        assertEquals(WeatherProblemCode.SOURCE_UNAVAILABLE, problemOf(s.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS)))
+    fun serverErrorAndTransportErrorRetryOnceThenFail() {
+        assertEquals(Problem.SOURCE_ERROR, problemOf(source { respond("", HttpStatusCode.ServiceUnavailable) }))
         assertEquals(2, requests.size)
-        s.close()
-    }
-
-    @Test
-    fun transportErrorRetriesOnceThenFails() = runBlocking {
-        val s = source { throw RuntimeException("network down") }
-        assertEquals(WeatherProblemCode.TRANSPORT_FAILURE, problemOf(s.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS)))
+        requests.clear()
+        assertEquals(Problem.OFFLINE, problemOf(source { throw RuntimeException("network down") }))
         assertEquals(2, requests.size)
-        s.close()
-    }
-
-    @Test
-    fun malformedBodyIsInvalidResponse() = runBlocking {
-        val s = source { json("not json") }
-        assertEquals(WeatherProblemCode.SOURCE_RESPONSE_INVALID, problemOf(s.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS)))
-        s.close()
     }
 
     @Test
     fun sameHostRedirectIsFollowedOtherHostIsRefused() = runBlocking {
         var calls = 0
-        val ok = source {
-            if (calls++ == 0) respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://api.open-meteo.com/v1/forecast?x=1")) else json()
-        }
-        assertIs<FeatureOutcome.Available>(ok.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS))
-        ok.close()
-
-        val bad = source { respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://evil.example/")) }
-        assertEquals(WeatherProblemCode.SOURCE_FAILURE, problemOf(bad.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS)))
-        bad.close()
+        source { if (calls++ == 0) respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://api.open-meteo.com/v1/forecast?x=1")) else respond(ok) }
+            .forecast(mexicoCity)
+        assertEquals(2, requests.size)
+        assertEquals(Problem.SOURCE_ERROR, problemOf(source { respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://evil.example/")) }))
     }
 
     @Test
-    fun budgetExhaustionIsRateLimitedWithoutAnotherCall() = runBlocking {
-        val s = source(OpenMeteoConfig(budgetPerMinute = 1.0, budgetPerHour = 100.0, budgetPerDay = 1_000.0, pause = { })) { json() }
-        assertIs<FeatureOutcome.Available>(s.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS))
-        assertEquals(WeatherProblemCode.RATE_LIMITED, problemOf(s.fetchFeature(request, WeatherFeature.CURRENT_CONDITIONS)))
+    fun oversizedAndMalformedBodiesAreBadResponses() {
+        val big = respondHeaders(HttpHeaders.ContentLength to (MAX_BODY_BYTES + 1).toString())
+        assertEquals(Problem.BAD_RESPONSE, problemOf(source { respond(ok, HttpStatusCode.OK, big) }))
+        assertEquals(Problem.BAD_RESPONSE, problemOf(source { respond("not json") }))
+    }
+
+    private fun respondHeaders(vararg pairs: Pair<String, String>) = headersOf(*pairs.map { it.first to listOf(it.second) }.toTypedArray())
+
+    @Test
+    fun forecastAndPlaceSearchShareOneBudgetAndAnExhaustedBudgetMakesNoCall() = runBlocking {
+        val budget = OpenMeteoBudget(perMinute = 3.5)
+        val c = client { if (it.url.host == GEOCODING_HOST) respond(RecordedFixtures.GEOCODING_EMPTY) else respond(ok) }
+        val forecasts = OpenMeteoSource(c, clock, budget)
+        val geocoder = OpenMeteoGeocoder(c, clock, budget)
+        forecasts.forecast(mexicoCity)
+        assertEquals(Problem.RATE_LIMITED, assertFailsWith<SourceException> { geocoder.search("Mexico City", null, 5) }.problem)
         assertEquals(1, requests.size)
-        s.close()
+    }
+
+    // ---- place search, with the recorded geocoding responses ----
+
+    private fun geocoder(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
+        OpenMeteoGeocoder(client(handler), clock, OpenMeteoBudget(), pause = { pauses += it })
+
+    @Test
+    fun recordedHitAndNoMatchesAreParsedAndOnlyTheQueryLanguageAndCountAreSent() = runBlocking {
+        val geocoder = geocoder { respond(if (it.url.parameters["name"] == "Missing") RecordedFixtures.GEOCODING_EMPTY else RecordedFixtures.GEOCODING_HIT_MEXICO_CITY) }
+        val place = geocoder.search("Mexico City", null, 5).single()
+        assertEquals(Place("Mexico City", "Mexico City", "Mexico", "MX", LatLon(19.42847, -99.12766), "America/Mexico_City", 12_294_193), place)
+        assertEquals(emptyList(), geocoder.search("Missing", null, 5))
+        val sent = requests.first().url
+        assertEquals(GEOCODING_HOST, sent.host)
+        assertEquals(setOf("name", "count", "language", "format"), sent.parameters.names())
+        assertEquals("en", sent.parameters["language"])
+    }
+
+    @Test
+    fun resultsKeepProviderOrderWithTheRequestedLimitAndLanguage() = runBlocking {
+        val places = geocoder { respond(RecordedFixtures.GEOCODING_AMBIGUOUS_SPRINGFIELD) }.search("Springfield", "es-MX", 2)
+        assertEquals(2, places.size)
+        assertEquals("es-mx", requests.single().url.parameters["language"])
+        val all = geocoder { respond(RecordedFixtures.GEOCODING_AMBIGUOUS_SPRINGFIELD) }.search("Springfield", null, 10)
+        assertEquals(all.take(2), places)
+    }
+
+    @Test
+    fun invalidCoordinatesAreDroppedAndMalformedResponsesAreBadResponses() = runBlocking {
+        val row = RecordedFixtures.GEOCODING_HIT_MEXICO_CITY.substringAfter('[').substringBeforeLast(']')
+        val badLatitude = Regex("""("latitude"\s*:\s*)[-0-9.]+""").replace(row) { it.groupValues[1] + "91" }
+        assertEquals(listOf("Mexico City"), geocoder { respond("""{"results":[$badLatitude,$row]}""") }.search("x", null, 5).map { it.name })
+        for (body in listOf(RecordedFixtures.GEOCODING_HIT_MEXICO_CITY.dropLast(1), """{"error":true,"reason":"x"}""")) {
+            assertEquals(Problem.BAD_RESPONSE, assertFailsWith<SourceException> { geocoder { respond(body) }.search("x", null, 5) }.problem)
+        }
     }
 }

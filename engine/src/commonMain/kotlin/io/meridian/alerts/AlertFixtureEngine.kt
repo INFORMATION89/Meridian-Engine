@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalWeatherContractSpike::class, InternalAPI::class)
+@file:OptIn(InternalAPI::class)
 
 package io.meridian.alerts
 
@@ -15,7 +15,6 @@ import io.ktor.http.headersOf
 import io.ktor.util.date.GMTDate
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.InternalAPI
-import io.meridian.contractspike.ExperimentalWeatherContractSpike
 
 /**
  * A network-free HTTP engine that serves one hand-built, synthetic CAP feed and message for
@@ -29,7 +28,7 @@ internal class AlertFixtureEngine(private val others: HttpClientEngineBase? = nu
         val url = data.url.toString()
         if (others != null && data.url.host != "smn.conagua.gob.mx") return others.execute(data)
         val (status, type, body) = when (url) {
-            SmnAlertService.FEED_URL -> Triple(HttpStatusCode.OK, "application/xml", FEED)
+            SMN_FEED_URL -> Triple(HttpStatusCode.OK, "application/xml", FEED)
             MESSAGE_URL -> Triple(HttpStatusCode.OK, "text/xml", MESSAGE)
             else -> Triple(HttpStatusCode.NotFound, "text/plain", "")
         }

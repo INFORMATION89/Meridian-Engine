@@ -1,39 +1,52 @@
 package io.meridian.cli
 
-import io.meridian.contractspike.AlertCoverage
-import io.meridian.contractspike.AlertResult
+import io.meridian.AlertCoverage
+import io.meridian.Alerts
+import io.meridian.OfficialAlert
+import io.meridian.Outcome
 import java.time.Instant
+
+private const val CHANGES = "Alerts are filtered to the place and ordered; their text is not altered."
 
 /** Text output for `meridian alerts`. Alert wording is the source's; Meridian adds no advice. */
 internal object AlertsRenderer {
-    fun render(result: AlertResult, summary: Boolean): String = buildString {
-        val coverage = result.coverage.name.lowercase()
-        if (summary) {
-            val codes = result.problems.map { it.code.name }
-            append("coverage=").append(coverage).append(" alerts=").append(result.alerts.size)
-            append(" problems=").append(if (codes.isEmpty()) "none" else codes.joinToString(",")).append('\n')
-            return@buildString
-        }
-        append("Coverage: ").append(coverage).append(" (").append(describe(result.coverage)).append(")\n")
-        append("Data: ").append(result.freshness.name.lowercase()).append('\n')
-        if (result.coverage == AlertCoverage.COVERED) append("Alerts: ").append(result.alerts.size).append('\n')
-        for ((n, a) in result.alerts.withIndex()) {
-            append('\n').append(n + 1).append(". ").append(a.event).append('\n')
-            append("   Severity: ").append(a.severity.name.lowercase()).append('\n')
-            append("   Urgency: ").append(a.urgency.name.lowercase()).append('\n')
-            append("   Area: ").append(a.areaDescription).append('\n')
-            append("   Effective: ").append(Instant.ofEpochMilli(a.effectiveAtEpochMillis)).append('\n')
-            append("   Expires: ").append(Instant.ofEpochMilli(a.expiresAtEpochMillis)).append('\n')
-            a.headline?.let { append("   Headline: ").append(it).append('\n') }
-        }
-        for (p in result.problems) append("Problem: ").append(p.code.name).append('\n')
-        append('\n')
-        for (credit in result.attributions) append(credit.weatherText()).append('\n')
+    fun render(outcome: Outcome<Alerts>, summary: Boolean): String = when (outcome) {
+        is Outcome.Failed -> if (summary) line("unknown", 0, outcome.problem.name) else failed(outcome)
+        is Outcome.Ok ->
+            if (summary) line(outcome.value.coverage.name.lowercase(), outcome.value.alerts.size, "none") else full(outcome)
     }
 
-    private fun describe(c: AlertCoverage) = when (c) {
-        AlertCoverage.COVERED -> "inside Mexico, alerts are current"
-        AlertCoverage.NOT_COVERED -> "outside Mexico, no alert source"
-        AlertCoverage.UNKNOWN -> "inside Mexico, the feed could not be read"
+    private fun line(coverage: String, count: Int, problems: String) = "coverage=$coverage alerts=$count problems=$problems\n"
+
+    private fun failed(outcome: Outcome.Failed) = buildString {
+        append("Coverage: unknown (inside Mexico, the feed could not be read)\n")
+        append("Problem: ").append(outcome.problem.name).append("\n\n")
+        credits(outcome.attributions)
+    }
+
+    private fun full(outcome: Outcome.Ok<Alerts>) = buildString {
+        val alerts = outcome.value.alerts
+        val covered = outcome.value.coverage == AlertCoverage.COVERED
+        append("Coverage: ").append(outcome.value.coverage.name.lowercase())
+        append(if (covered) " (inside Mexico, alerts are current)\n" else " (outside Mexico, no alert source)\n")
+        append("Data: ").append(if (outcome.stale) "stale" else "fresh").append('\n')
+        if (covered) append("Alerts: ").append(alerts.size).append('\n')
+        for ((n, alert) in alerts.withIndex()) append(alert(n + 1, alert))
+        append('\n')
+        credits(outcome.attributions)
+    }
+
+    private fun StringBuilder.credits(attributions: List<io.meridian.Attribution>) {
+        for (credit in attributions) append(credit.creditLine(CHANGES)).append('\n')
+    }
+
+    private fun alert(number: Int, a: OfficialAlert) = buildString {
+        append('\n').append(number).append(". ").append(a.event).append('\n')
+        append("   Severity: ").append(a.severity.name.lowercase()).append('\n')
+        append("   Urgency: ").append(a.urgency.name.lowercase()).append('\n')
+        append("   Area: ").append(a.areaDescription).append('\n')
+        append("   Effective: ").append(Instant.ofEpochMilli(a.effectiveAtEpochMillis)).append('\n')
+        append("   Expires: ").append(Instant.ofEpochMilli(a.expiresAtEpochMillis)).append('\n')
+        a.headline?.let { append("   Headline: ").append(it).append('\n') }
     }
 }

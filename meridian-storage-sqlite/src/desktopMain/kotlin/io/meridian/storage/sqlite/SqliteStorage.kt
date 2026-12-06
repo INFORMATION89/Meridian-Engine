@@ -1,25 +1,18 @@
-@file:OptIn(ExperimentalWeatherContractSpike::class)
-
 package io.meridian.storage.sqlite
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
-import io.meridian.contractspike.ExperimentalWeatherContractSpike
-import io.meridian.contractspike.StorageOption
+import io.meridian.Storage
 import io.meridian.storage.sqlite.db.ForecastCacheDatabase
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
 
 /** Official optional desktop storage. The application ID selects an OS-standard data directory. */
-@ExperimentalWeatherContractSpike
-public object SqliteStorage {
-    @JvmStatic
-    public fun persistent(appId: String): StorageOption {
-        val file = desktopStorageDirectory(appId).resolve(DATABASE_NAME)
-        return sqliteStorage { openDesktopCache(file) }
-    }
+public fun Storage.Companion.sqlite(appId: String): Storage {
+    val file = desktopStorageDirectory(appId).resolve(DATABASE_NAME)
+    return sqliteStorage { openDesktopCache(file) }
 }
 
 internal fun desktopStorageDirectory(

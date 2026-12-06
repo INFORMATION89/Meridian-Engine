@@ -3,65 +3,23 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:Args.kt$Args$v == null || !v.isFinite() || v &lt; -limit || v &gt; limit</ID>
-    <ID>ComplexCondition:Json.kt$Json.Reader$i &lt; s.length &amp;&amp; (s[i].isDigit() || s[i] in "+-.eE")</ID>
-    <ID>ComplexCondition:Model.kt$Conversions$text.startsWith("-") &amp;&amp; text.all { it == '-' || it == '0' || it == '.' }</ID>
-    <ID>CyclomaticComplexMethod:Alerts.kt$AlertsRenderer$fun render(result: AlertResult, summary: Boolean): String</ID>
     <ID>CyclomaticComplexMethod:Args.kt$Args$private fun alerts(args: List&lt;String&gt;): Command</ID>
     <ID>CyclomaticComplexMethod:Args.kt$Args$private fun forecast(args: List&lt;String&gt;): Command</ID>
     <ID>CyclomaticComplexMethod:Args.kt$Args$private fun looksLikeNumber(token: String)</ID>
-    <ID>CyclomaticComplexMethod:Cli.kt$Cli$private suspend fun alerts(c: Command.Alerts, out: PrintStream, err: PrintStream): Int</ID>
-    <ID>CyclomaticComplexMethod:Cli.kt$Cli$private suspend fun forecast( c: Command.Forecast, out: PrintStream, err: PrintStream, injected: Geocoder?, engine: WeatherContractEngine, ): Int</ID>
-    <ID>CyclomaticComplexMethod:Json.kt$Json$private fun append(sb: StringBuilder, value: Any?)</ID>
-    <ID>CyclomaticComplexMethod:Json.kt$Json$private fun quote(sb: StringBuilder, s: String)</ID>
-    <ID>CyclomaticComplexMethod:Json.kt$Json.Reader$fun value(): Any?</ID>
-    <ID>CyclomaticComplexMethod:Json.kt$Json.Reader$private fun arr(): List&lt;Any?&gt;</ID>
-    <ID>CyclomaticComplexMethod:Json.kt$Json.Reader$private fun obj(): Map&lt;String, Any?&gt;</ID>
-    <ID>CyclomaticComplexMethod:Json.kt$Json.Reader$private fun str(): String</ID>
-    <ID>CyclomaticComplexMethod:Model.kt$ConditionText$fun of(condition: WeatherCondition?): String</ID>
-    <ID>CyclomaticComplexMethod:Model.kt$Conversions$fun convert(kind: Kind, value: Double, units: Units): Double</ID>
-    <ID>CyclomaticComplexMethod:Model.kt$Conversions$fun unitName(kind: Kind, units: Units): String</ID>
-    <ID>CyclomaticComplexMethod:Model.kt$ProblemText$fun of(code: String): String</ID>
-    <ID>CyclomaticComplexMethod:Model.kt$Rows$fun build(view: View, data: FeatureData, units: Units, nowMillis: Long, limit: Int): ViewData</ID>
-    <ID>CyclomaticComplexMethod:Render.kt$JsonRenderer$fun render(r: Report): String</ID>
-    <ID>CyclomaticComplexMethod:Render.kt$TextRenderer$fun render(r: Report): String</ID>
     <ID>LongMethod:Args.kt$Args$private fun alerts(args: List&lt;String&gt;): Command</ID>
     <ID>LongMethod:Args.kt$Args$private fun forecast(args: List&lt;String&gt;): Command</ID>
-    <ID>LongMethod:Cli.kt$Cli$private suspend fun forecast( c: Command.Forecast, out: PrintStream, err: PrintStream, injected: Geocoder?, engine: WeatherContractEngine, ): Int</ID>
-    <ID>LongMethod:Model.kt$ConditionText$fun of(condition: WeatherCondition?): String</ID>
-    <ID>LongMethod:Model.kt$Rows$fun build(view: View, data: FeatureData, units: Units, nowMillis: Long, limit: Int): ViewData</ID>
-    <ID>LongMethod:Render.kt$TextRenderer$fun render(r: Report): String</ID>
     <ID>LongParameterList:Args.kt$Command.Alerts$( val latitude: Double, val longitude: Double, val languageTag: String?, val timeoutSeconds: Int, /** Print only coverage, alert count and problem codes (no alert text). For CI logs. */ val summary: Boolean, /** Built-in synthetic alert feed, no network. For tests and CI. */ val fixtures: Boolean, )</ID>
     <ID>LongParameterList:Args.kt$Command.Forecast$( val place: Place, val views: Set&lt;View&gt;, val hours: Int, val days: Int, val units: Units, val json: Boolean, val timeoutSeconds: Int, /** Built-in sample data, no network. For tests and CI. */ val fixtures: Boolean, )</ID>
-    <ID>LongParameterList:Render.kt$Report$( val label: String, val latitude: Double, val longitude: Double, val country: String?, val admin: String?, val weatherAttribution: SourceAttribution, val locationCredit: String?, val fixtures: Boolean, val units: Units, val fetchedAtMillis: Long, /** Requested views in display order; null data = could not be shown. */ val views: Map&lt;View, ViewData?&gt;, /** (view, engine problem code) pairs. */ val problems: List&lt;Pair&lt;View, String&gt;&gt;, )</ID>
     <ID>MagicNumber:Args.kt$Args$100</ID>
     <ID>MagicNumber:Args.kt$Args$15</ID>
     <ID>MagicNumber:Args.kt$Args$180.0</ID>
     <ID>MagicNumber:Args.kt$Args$24</ID>
     <ID>MagicNumber:Args.kt$Args$60</ID>
     <ID>MagicNumber:Args.kt$Args$90.0</ID>
-    <ID>MagicNumber:Json.kt$Json$16</ID>
-    <ID>MagicNumber:Json.kt$Json$4</ID>
-    <ID>MagicNumber:Json.kt$Json.Reader$16</ID>
-    <ID>MagicNumber:Json.kt$Json.Reader$4</ID>
-    <ID>MagicNumber:Model.kt$Conversions$100.0</ID>
-    <ID>MagicNumber:Model.kt$Conversions$32.0</ID>
-    <ID>MagicNumber:Model.kt$Conversions$5.0</ID>
-    <ID>MagicNumber:Model.kt$Conversions$9.0</ID>
-    <ID>MagicNumber:Model.kt$Rows$3_600_000L</ID>
-    <ID>MatchingDeclarationName:Alerts.kt$AlertsRenderer</ID>
     <ID>NestedBlockDepth:Args.kt$Args$private fun alerts(args: List&lt;String&gt;): Command</ID>
     <ID>NestedBlockDepth:Args.kt$Args$private fun forecast(args: List&lt;String&gt;): Command</ID>
-    <ID>NestedBlockDepth:Cli.kt$Cli$private suspend fun forecast( c: Command.Forecast, out: PrintStream, err: PrintStream, injected: Geocoder?, engine: WeatherContractEngine, ): Int</ID>
-    <ID>NestedBlockDepth:Json.kt$Json$private fun append(sb: StringBuilder, value: Any?)</ID>
-    <ID>NestedBlockDepth:Json.kt$Json.Reader$private fun str(): String</ID>
-    <ID>NestedBlockDepth:Render.kt$TextRenderer$fun render(r: Report): String</ID>
     <ID>ReturnCount:Args.kt$Args$fun parse(args: List&lt;String&gt;): Command</ID>
-    <ID>ReturnCount:Cli.kt$Cli$private suspend fun forecast( c: Command.Forecast, out: PrintStream, err: PrintStream, injected: Geocoder?, engine: WeatherContractEngine, ): Int</ID>
-    <ID>SwallowedException:Cli.kt$Cli$e: Exception</ID>
     <ID>ThrowsCount:Args.kt$Args$private fun alerts(args: List&lt;String&gt;): Command</ID>
     <ID>ThrowsCount:Args.kt$Args$private fun forecast(args: List&lt;String&gt;): Command</ID>
-    <ID>TooGenericExceptionCaught:Cli.kt$Cli$e: Exception</ID>
-    <ID>UnusedParameter:Render.kt$Fmt$fieldKey: String</ID>
-    <ID>UseRequire:Json.kt$Json.Reader$throw IllegalArgumentException("Bad JSON.")</ID>
   </CurrentIssues>
 </SmellBaseline>

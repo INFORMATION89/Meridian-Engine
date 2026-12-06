@@ -1,10 +1,8 @@
-@file:OptIn(io.meridian.contractspike.ExperimentalWeatherContractSpike::class)
-
 package io.meridian.alerts
 
-import io.meridian.contractspike.AlertMessageType
-import io.meridian.contractspike.AlertSeverity
-import io.meridian.contractspike.AreaPrecision
+import io.meridian.AlertMessageType
+import io.meridian.AlertSeverity
+import io.meridian.AreaPrecision
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -12,10 +10,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AlertsCoreTest {
-    private val mexicoCity = LatLon(19.43, -99.13)
+    private val mexicoCity = Point(19.43, -99.13)
     private val now = CapParser.time("2026-12-01T12:00:00-06:00")!!
 
-    private fun assemble(vararg xml: String, point: LatLon = mexicoCity, language: String? = null, at: Long = now) =
+    private fun assemble(vararg xml: String, point: Point = mexicoCity, language: String? = null, at: Long = now) =
         AlertAssembler.assemble(xml.map(CapParser::parse), point, language, at)
 
     @Test
@@ -59,20 +57,20 @@ class AlertsCoreTest {
 
     @Test
     fun aPlaceOutsideTheAreaGetsNothing() {
-        assertTrue(assemble(CapFixtures.message(), point = LatLon(25.0, -100.0)).alerts.isEmpty())
+        assertTrue(assemble(CapFixtures.message(), point = Point(25.0, -100.0)).alerts.isEmpty())
     }
 
     @Test
     fun edgesCountAsInside() {
-        assertEquals(1, assemble(CapFixtures.message(), point = LatLon(19.0, -99.2)).alerts.size)
-        assertEquals(1, assemble(CapFixtures.message(), point = LatLon(19.0, -99.5)).alerts.size)
+        assertEquals(1, assemble(CapFixtures.message(), point = Point(19.0, -99.2)).alerts.size)
+        assertEquals(1, assemble(CapFixtures.message(), point = Point(19.0, -99.5)).alerts.size)
     }
 
     @Test
     fun circlesUseGreatCircleDistance() {
         val circle = CapFixtures.message(area = "<areaDesc>C</areaDesc><circle>19.43,-99.13 5</circle>")
         assertEquals(AreaPrecision.CIRCLE, assemble(circle).alerts.single().areaPrecision)
-        assertTrue(assemble(circle, point = LatLon(19.60, -99.13)).alerts.isEmpty())
+        assertTrue(assemble(circle, point = Point(19.60, -99.13)).alerts.isEmpty())
     }
 
     @Test
@@ -129,10 +127,10 @@ class AlertsCoreTest {
 
     @Test
     fun ringDistanceAndRayCastingBehave() {
-        val square = listOf(LatLon(0.0, 0.0), LatLon(0.0, 1.0), LatLon(1.0, 1.0), LatLon(1.0, 0.0), LatLon(0.0, 0.0))
-        assertTrue(Geometry.inRing(LatLon(0.5, 0.5), square))
-        assertTrue(!Geometry.inRing(LatLon(1.5, 0.5), square))
-        assertTrue(Geometry.distanceToRingKm(LatLon(0.5, 1.045), square) in 4.0..6.0)
+        val square = listOf(Point(0.0, 0.0), Point(0.0, 1.0), Point(1.0, 1.0), Point(1.0, 0.0), Point(0.0, 0.0))
+        assertTrue(Geometry.inRing(Point(0.5, 0.5), square))
+        assertTrue(!Geometry.inRing(Point(1.5, 0.5), square))
+        assertTrue(Geometry.distanceToRingKm(Point(0.5, 1.045), square) in 4.0..6.0)
         assertNull(null)
     }
 }

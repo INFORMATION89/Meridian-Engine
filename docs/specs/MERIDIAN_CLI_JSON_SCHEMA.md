@@ -1,21 +1,27 @@
-# Meridian CLI JSON output, schema `meridian-cli/1`
+# Meridian CLI JSON output, schema `meridian-cli/2`
 
 Frozen with the recorded examples in `meridian-cli/src/test/resources/examples`. A change to
-any key or meaning needs a new schema string and new examples.
+any key or meaning needs a new schema string and new examples. `meridian-cli/2` replaces
+`meridian-cli/1` with the typed `io.meridian` API (Z2): rows no longer carry `weatherCode`, hourly
+rows have no `humidity` but add `uvIndex`, current adds `cloudCover`, and `problems` is gone (one
+call has one result, so a failure is an `error` object).
 
 Keys, in order (compact JSON, one line):
 
-- `schema`: `"meridian-cli/1"`.
+- `schema`: `"meridian-cli/2"`.
 - `fixtures`: `true`, only with `--fixtures` (built-in sample data).
 - `units`: `{system, temperature, speed, precipitation, humidity, probability, cloudCover, direction}`; `system` is `"metric"` or `"imperial"`, the rest are unit labels.
 - `place`: `{name, latitude, longitude, timezone, country?, admin?}`.
 - `fetchedAt`: local time of the fetch (ISO 8601 with offset).
 - `current`, `hourly`, `daily`: only the requested views; `null` if that view is unavailable.
-- `problems`: `[{view, code}]`, codes lowercase.
+  - `current`: `time, condition, isDay, temperature, apparentTemperature, humidity, windSpeed, windDirection, windGusts, precipitation, cloudCover`.
+  - `hourly[]`: `time, condition, isDay, temperature, apparentTemperature, precipitation, precipitationProbability, windSpeed, windDirection, windGusts, cloudCover, uvIndex`.
+  - `daily[]`: `date, condition, temperatureMax, temperatureMin, precipitationSum, precipitationProbabilityMax, windSpeedMax, windGustsMax, uvIndexMax`.
 - `attribution`: weather data credit (Open-Meteo, CC BY 4.0).
 - `locationAttribution`: only for named places (GeoNames, CC BY 4.0).
 
-Errors for a place that is not found or ambiguous print a JSON error object on stdout with `--json`
-and a one-sentence message on stderr.
+A failure (nothing to show) prints `{schema, error:{code}, attribution, locationAttribution?}` on stdout with `--json`
+and a one-sentence message on stderr; `code` is the lowercase engine problem (`offline`, `timeout`, `rate_limited`, `source_error`, `bad_response`, `storage_error`).
+A place that is not found or ambiguous prints `error:{code:"not_found"|"ambiguous", query, candidates:[{name, latitude, longitude}]}`.
 
 Exit codes: 0 ok, 1 partial, 2 usage, 3 place not found or ambiguous, 4 no data, 5 rate limited, 10 internal.

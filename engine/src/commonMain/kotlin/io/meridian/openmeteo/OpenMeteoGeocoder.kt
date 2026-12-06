@@ -1,88 +1,73 @@
-@file:OptIn(ExperimentalWeatherContractSpike::class)
-
 package io.meridian.openmeteo
 
 import io.ktor.client.HttpClient
 import io.ktor.http.URLBuilder
-import io.meridian.contractspike.Attribution
-import io.meridian.contractspike.ExperimentalWeatherContractSpike
-import io.meridian.contractspike.GeoCoordinates
-import io.meridian.contractspike.Place
-import io.meridian.contractspike.PlaceSearchRequest
-import io.meridian.contractspike.PlaceSearchResult
-import io.meridian.contractspike.PlaceSearcher
-import io.meridian.contractspike.TimeZoneId
-import io.meridian.contractspike.WeatherClock
-import io.meridian.contractspike.WeatherProblem
-import io.meridian.contractspike.WeatherProblemCode
-import io.meridian.contractspike.supportedElevationMeters
+import io.meridian.Geocoder
+import io.meridian.LatLon
+import io.meridian.Place
+import io.meridian.Problem
+import io.meridian.SourceException
+import io.meridian.SourceHttp
 import kotlinx.coroutines.delay
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlin.time.Clock
 
-private const val CC_BY_4 = "CC BY 4.0"
-private const val CC_BY_4_URL = "https://creativecommons.org/licenses/by/4.0/"
+internal const val GEOCODING_HOST = "geocoding-api.open-meteo.com"
+private const val MAX_LATITUDE = 90.0
+private const val MAX_LONGITUDE = 180.0
 
-internal val OPEN_METEO_ATTRIBUTION = Attribution(
-    "Weather data by Open-Meteo.com", "https://open-meteo.com/", CC_BY_4, CC_BY_4_URL, "Units converted by Meridian.",
-)
-internal val GEONAMES_ATTRIBUTION = Attribution(
-    "Location data based on GeoNames", "https://www.geonames.org", CC_BY_4, CC_BY_4_URL,
-)
+@Serializable
+private class GeocodingResponse(val error: Boolean = false, val results: List<Hit>? = null) {
+    @Serializable
+    data class Hit(
+        val name: String? = null,
+        val latitude: Double? = null,
+        val longitude: Double? = null,
+        val admin1: String? = null,
+        val country: String? = null,
+        @SerialName("country_code") val countryCode: String? = null,
+        val timezone: String? = null,
+        val population: Double? = null,
+    )
+}
+
+private val json = Json { ignoreUnknownKeys = true }
 
 /** Place search uses the same client and budget as forecasts. Names and responses are transient. */
 internal class OpenMeteoGeocoder(
     client: HttpClient,
-    private val clock: WeatherClock,
+    clock: Clock,
     budget: OpenMeteoBudget,
     pause: suspend (Long) -> Unit = { delay(it) },
-) : PlaceSearcher {
-    private val http = OpenMeteoHttp(client, clock, budget, pause)
-    private val attributions = listOf(GEONAMES_ATTRIBUTION)
+) : Geocoder {
+    private val http = SourceHttp(client, pause) { budget.tryAcquire(clock.now().toEpochMilliseconds(), it) }
 
-    override suspend fun search(request: PlaceSearchRequest): PlaceSearchResult {
-        val url = URLBuilder("https://$HOST/v1/search").apply {
-            parameters.append("name", request.query)
-            parameters.append("count", request.maxResults.toString())
-            parameters.append("language", request.languageTag?.lowercase() ?: "en")
+    override suspend fun search(query: String, language: String?, limit: Int): List<Place> {
+        val url = URLBuilder("https://$GEOCODING_HOST/v1/search").apply {
+            parameters.append("name", query)
+            parameters.append("count", limit.toString())
+            parameters.append("language", language?.lowercase() ?: "en")
             parameters.append("format", "json")
         }.buildString()
-        return when (val response = http.get(url, 1.0, request.timeoutMillis)) {
-            is OpenMeteoResponse.Problem -> unavailable(response.code)
-            is OpenMeteoResponse.Parsed -> {
-                val results = response.root["results"]
-                if (response.root["error"] == true || (response.root.containsKey("results") && results !is List<*>)) {
-                    unavailable(WeatherProblemCode.SOURCE_RESPONSE_INVALID)
-                } else {
-                    val places = (results as? List<*>).orEmpty().asSequence()
-                        .mapNotNull { (it as? Map<*, *>)?.toPlace() }
-                        .take(request.maxResults)
-                        .toList()
-                    PlaceSearchResult.Found(places, attributions, clock.nowEpochMillis())
-                }
-            }
+        val response = try {
+            json.decodeFromString<GeocodingResponse>(http.get(url, MAX_BODY_BYTES, "application/json", 1.0))
+        } catch (_: SerializationException) {
+            throw SourceException(Problem.BAD_RESPONSE)
         }
+        if (response.error) throw SourceException(Problem.BAD_RESPONSE)
+        return response.results.orEmpty().mapNotNull { it.toPlace() }.take(limit)
     }
 
-    private fun unavailable(code: WeatherProblemCode) =
-        PlaceSearchResult.Unavailable(listOf(WeatherProblem(code)), attributions, clock.nowEpochMillis())
-
-    private fun Map<*, *>.toPlace(): Place? {
-        val name = (this["name"] as? String)?.takeIf { it.isNotBlank() } ?: return null
-        val latitude = (this["latitude"] as? Double)?.takeIf { it in -90.0..90.0 } ?: return null
-        val longitude = (this["longitude"] as? Double)?.takeIf { it in -180.0..180.0 } ?: return null
+    private fun GeocodingResponse.Hit.toPlace(): Place? {
+        val name = name?.takeIf { it.isNotBlank() } ?: return null
+        val latitude = latitude?.takeIf { it in -MAX_LATITUDE..MAX_LATITUDE } ?: return null
+        val longitude = longitude?.takeIf { it in -MAX_LONGITUDE..MAX_LONGITUDE } ?: return null
         return Place(
-            name = name,
-            admin1 = this["admin1"] as? String,
-            country = this["country"] as? String,
-            countryCode = this["country_code"] as? String,
-            location = GeoCoordinates(latitude, longitude),
-            elevationMeters = (this["elevation"] as? Double)?.takeIf { it in supportedElevationMeters },
-            timeZone = (this["timezone"] as? String)?.let { runCatching { TimeZoneId(it) }.getOrNull() },
-            population = (this["population"] as? Double)
-                ?.takeIf { it >= 0 && it < Long.MAX_VALUE.toDouble() && it % 1.0 == 0.0 }?.toLong(),
+            name, admin1, country, countryCode, LatLon(latitude, longitude), timezone?.takeIf { it.isNotBlank() },
+            population?.takeIf { it >= 0 && it < Long.MAX_VALUE.toDouble() && it % 1.0 == 0.0 }?.toLong(),
         )
-    }
-
-    companion object {
-        const val HOST = "geocoding-api.open-meteo.com"
     }
 }

@@ -26,12 +26,31 @@ The shared core uses Kotlin Multiplatform and Ktor for HTTP. The approved storag
 
 Experimental. `meridian forecast <lat> <lon>` (or `"<place name>"`) prints current, hourly and daily forecasts. `meridian alerts --lat <lat> --lon <lon> [--lang <tag>]` prints official SMN alerts for a place in Mexico (event, severity, urgency, area, effective and expiry times, headline) and the SMN credit; outside Mexico it reports "not covered". Run `meridian --help` for options and exit codes. Both commands show their data credits.
 
+## Use Meridian from Kotlin
+
+Experimental. One engine gives a forecast, place search and official alerts. Every call returns an `Outcome`: `Ok` (with the value, when it was fetched, whether it is saved data, and the credits to show) or `Failed` (with a `Problem`). Saved data is opt-in.
+
+```kotlin
+val meridian = Meridian.create(Storage.sqlite(context))          // Storage.None is the default
+val here = LatLon(19.4326, -99.1332)
+
+when (val outcome = meridian.forecast(here, Cache.AllowStale(7.days))) {
+    is Outcome.Ok -> show(outcome.value.current, outcome.value.hourly, outcome.value.daily, outcome.stale, outcome.attributions)
+    is Outcome.Failed -> showProblem(outcome.problem)               // OFFLINE, TIMEOUT, RATE_LIMITED, ...
+}
+val places = meridian.searchPlaces("Mexico City")                    // Outcome<List<Place>>
+val alerts = meridian.alerts(here, language = "es")                  // Outcome<Alerts>; NOT_COVERED outside Mexico
+meridian.close()
+```
+
+Details: [API v1 sketch](docs/designs/API_V1_SKETCH.md).
+
 ## Use Meridian in an Android app
 
 Experimental. Each tagged version gets a **draft** GitHub release with `meridian-android-<version>.zip`; the owner makes it public. It holds the engine AAR, the optional `meridian-storage-sqlite` AAR (saves the last forecast on the device), `LICENSE`, `THIRD-PARTY-NOTICES.md` and `CREDITS.md`.
 
 1. Download the zip from the release page and keep it in your repository.
-2. Add the two AARs with `implementation(files(...))`, plus the libraries they need (Ktor client, kotlinx-coroutines, kotlinx-datetime, SQLDelight runtime and Android driver) from Maven Central or Google.
+2. Add the two AARs with `implementation(files(...))`, plus the libraries they need (Ktor client, kotlinx-coroutines, kotlinx-datetime, kotlinx-serialization-json, SQLDelight runtime and Android driver) from Maven Central or Google.
 3. Ship `LICENSE` and `THIRD-PARTY-NOTICES.md` with your app, and show the Open-Meteo, GeoNames and SMN (Mexico alerts) credits (also returned by Meridian with every result).
 
 **Not verified:** physical Android devices and the ARM64 runtime (CI used an x86_64 emulator), and the notices inside a final app package. Maven Central is planned at v0.1. Source: [S6 recommendation](docs/recommendations/S6_ANDROID_DISTRIBUTION.md).

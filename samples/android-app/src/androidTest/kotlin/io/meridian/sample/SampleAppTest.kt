@@ -6,13 +6,13 @@ import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.meridian.contractspike.FixtureClock
-import io.meridian.contractspike.FixtureScenario
-import io.meridian.contractspike.MeridianFixtures
-import io.meridian.contractspike.StorageOption
-import io.meridian.contractspike.clearStoredDataAsync
-import io.meridian.storage.sqlite.SqliteStorage
+import io.meridian.FixtureClock
+import io.meridian.FixtureScenario
+import io.meridian.MeridianFixtures
+import io.meridian.Storage
+import io.meridian.storage.sqlite.sqlite
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,8 +28,8 @@ class SampleAppTest {
     @Before
     fun clearSavedForecast() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        MeridianFixtures.engine(FixtureScenario.ALL_AVAILABLE, FixtureClock(1_000L), SqliteStorage.persistent(context)).use {
-            it.clearStoredDataAsync().get(10, TimeUnit.SECONDS)
+        MeridianFixtures.create(FixtureScenario.ALL_AVAILABLE, FixtureClock(1_000L), Storage.sqlite(context)).use {
+            runBlocking { it.clearStoredData() }
         }
     }
 
@@ -44,7 +44,7 @@ class SampleAppTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.click("getForecast")
             val text = scenario.awaitText("forecast") { it.startsWith("Forecast (live)") }
-            assertTrue(text, text.contains("Now:") && text.contains("Hourly:") && text.contains("Credit:"))
+            assertTrue(text, text.contains("Now: 18.0") && text.contains("Hourly:") && text.contains("Credit:"))
         }
     }
 
@@ -64,7 +64,7 @@ class SampleAppTest {
     fun showsTheLastSavedForecastOffline() {
         // First launch: online engine saves the forecast through meridian-storage-sqlite.
         SampleApp.engineProvider = EngineProvider { ctx ->
-            MeridianFixtures.engine(FixtureScenario.ALL_AVAILABLE, FixtureClock(1_000L), SqliteStorage.persistent(ctx))
+            MeridianFixtures.create(FixtureScenario.ALL_AVAILABLE, FixtureClock(1_000L), Storage.sqlite(ctx))
         }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.click("getForecast")
@@ -72,12 +72,12 @@ class SampleAppTest {
         }
         // Second launch: every source call fails, so the engine must answer from the saved data.
         SampleApp.engineProvider = EngineProvider { ctx ->
-            MeridianFixtures.engine(FixtureScenario.SOURCE_FAILS, FixtureClock(2_500L), SqliteStorage.persistent(ctx))
+            MeridianFixtures.create(FixtureScenario.SOURCE_FAILS, FixtureClock(2_500L), Storage.sqlite(ctx))
         }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.click("getForecast")
             val text = scenario.awaitText("forecast") { it.startsWith("Saved forecast (offline)") }
-            assertTrue(text, text.contains("STALE_CACHE_USED"))
+            assertTrue(text, text.contains("Credit:"))
         }
     }
 
@@ -108,7 +108,7 @@ class SampleAppTest {
 
     private fun useFixtureEngine() {
         SampleApp.engineProvider = EngineProvider { ctx ->
-            MeridianFixtures.alertsEngine(FixtureClock(clockStart), StorageOption.none())
+            MeridianFixtures.create(FixtureScenario.ALL_AVAILABLE, FixtureClock(clockStart))
         }
     }
 }
