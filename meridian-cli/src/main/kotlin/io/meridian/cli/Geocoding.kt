@@ -31,14 +31,12 @@ internal sealed interface GeoLookup {
          */
         fun choose(query: String, places: List<Place>): GeoLookup {
             val first = places.firstOrNull() ?: return NotFound
-            return if (places.size == 1 || isClear(query, first, places[1])) Found(first) else Ambiguous(places)
-        }
-
-        private fun isClear(query: String, first: Place, second: Place): Boolean {
+            if (places.size == 1) return Found(first)
             val firstPopulation = first.population
-            val secondPopulation = second.population
-            return first.name.equals(query.substringBefore(',').trim(), ignoreCase = true) &&
+            val secondPopulation = places[1].population
+            val clear = first.name.equals(query.substringBefore(',').trim(), ignoreCase = true) &&
                 firstPopulation != null && (secondPopulation == null || firstPopulation / 2 >= secondPopulation)
+            return if (clear) Found(first) else Ambiguous(places)
         }
     }
 }

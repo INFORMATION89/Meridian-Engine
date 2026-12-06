@@ -36,10 +36,7 @@ private val json = Json { ignoreUnknownKeys = true }
 internal val UNITS: Map<String, Set<String>> = buildMap {
     fun units(vararg keys: String, unit: Set<String>) = keys.forEach { put(it, unit) }
     units("temperature_2m", "apparent_temperature", "temperature_2m_max", "temperature_2m_min", unit = setOf("°C"))
-    units(
-        "relative_humidity_2m", "precipitation_probability", "cloud_cover", "precipitation_probability_max",
-        unit = setOf("%"),
-    )
+    units("relative_humidity_2m", "precipitation_probability", "cloud_cover", "precipitation_probability_max", unit = setOf("%"))
     units("precipitation", "precipitation_sum", unit = setOf("mm"))
     units("wind_speed_10m", "wind_gusts_10m", "wind_speed_10m_max", "wind_gusts_10m_max", unit = setOf("m/s"))
     units("wind_direction_10m", unit = setOf("°"))
@@ -96,21 +93,18 @@ private class Section(data: JsonObject, private val units: Map<String, String>?,
 
 private fun List<Double?>.flags(): List<Boolean?> = map { if (it == 0.0 || it == 1.0) it == 1.0 else null }
 
-private fun decode(body: String): Response = try {
-    json.decodeFromString<Response>(body)
-} catch (_: SerializationException) {
-    bad()
-}
-
-private fun zoneOf(name: String): TimeZone = try {
-    TimeZone.of(if (name == "GMT") "UTC" else name)
-} catch (_: IllegalArgumentException) {
-    bad()
-}
-
 internal fun parseForecast(body: String): Forecast {
-    val response = decode(body)
-    val timeZone = zoneOf(response.timezone)
+    val response = try {
+        json.decodeFromString<Response>(body)
+    } catch (_: SerializationException) {
+        bad()
+    }
+    val zone = if (response.timezone == "GMT") "UTC" else response.timezone
+    val timeZone = try {
+        TimeZone.of(zone)
+    } catch (_: IllegalArgumentException) {
+        bad()
+    }
     if (abs(response.utcOffsetSeconds) > MAX_OFFSET_SECONDS) bad()
     val current = response.current?.let { current(Section(it, response.currentUnits, flat = true)) }
     val hourly = hours(Section(response.hourly, response.hourlyUnits, flat = false))
@@ -162,9 +156,6 @@ private fun days(s: Section, offsetSeconds: Int): List<Day> = s.run {
     val sunset = instants("sunset")
     List(size) { i ->
         val date = (times[i] + offsetSeconds.seconds).toLocalDateTime(TimeZone.UTC).date
-        Day(
-            date, max[i], min[i], precipitation[i], probability[i], wind[i], gusts[i], uv[i],
-            conditionOf(code[i]), sunrise[i], sunset[i],
-        )
+        Day(date, max[i], min[i], precipitation[i], probability[i], wind[i], gusts[i], uv[i], conditionOf(code[i]), sunrise[i], sunset[i])
     }
 }

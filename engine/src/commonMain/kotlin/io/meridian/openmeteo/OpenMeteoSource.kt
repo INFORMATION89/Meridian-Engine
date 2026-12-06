@@ -20,7 +20,6 @@ internal val GEONAMES_ATTRIBUTION =
 
 internal const val MAX_BODY_BYTES = 2_000_000L
 private const val FORECAST_DAYS = 10
-private const val BASE_URL = "https://api.open-meteo.com/v1/forecast"
 private const val VARIABLES_PER_WEIGHT_UNIT = 10.0
 private const val DAYS_PER_WEIGHT_UNIT = 14.0
 
@@ -46,6 +45,7 @@ internal class OpenMeteoSource(
     clock: Clock,
     budget: OpenMeteoBudget,
     pause: suspend (Long) -> Unit = { delay(it) },
+    private val baseUrl: String = "https://api.open-meteo.com/v1/forecast",
 ) : ForecastSource {
     private val http = SourceHttp(client, pause) { budget.tryAcquire(clock.now().toEpochMilliseconds(), it) }
 
@@ -53,13 +53,13 @@ internal class OpenMeteoSource(
         parseForecast(http.get(url(location), MAX_BODY_BYTES, "application/json", WEIGHT))
 
     private fun url(location: LatLon): String =
-        "$BASE_URL?latitude=${fixed(location.latitude, 2)}&longitude=${fixed(location.longitude, 2)}" +
+        "$baseUrl?latitude=${fixed(location.latitude, 2)}&longitude=${fixed(location.longitude, 2)}" +
             "&timezone=auto&timeformat=unixtime&wind_speed_unit=ms&forecast_days=$FORECAST_DAYS" +
             "&current=${CURRENT_VARIABLES.joinToString(",")}&hourly=${HOURLY_VARIABLES.joinToString(",")}" +
             "&daily=${DAILY_VARIABLES.joinToString(",")}"
 
     private companion object {
-        val WEIGHT = max(1.0, (CURRENT_VARIABLES.size + HOURLY_VARIABLES.size + DAILY_VARIABLES.size) /
-            VARIABLES_PER_WEIGHT_UNIT) * max(1.0, FORECAST_DAYS / DAYS_PER_WEIGHT_UNIT)
+        val WEIGHT = max(1.0, (CURRENT_VARIABLES.size + HOURLY_VARIABLES.size + DAILY_VARIABLES.size) / VARIABLES_PER_WEIGHT_UNIT) *
+            max(1.0, FORECAST_DAYS / DAYS_PER_WEIGHT_UNIT)
     }
 }

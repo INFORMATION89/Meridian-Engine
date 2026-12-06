@@ -28,12 +28,7 @@ public object MeridianStorageInternals {
         public suspend fun clearGeneration(): Long
 
         /** Writes nothing when the stored clear generation differs from [expectedClearGeneration]. */
-        public suspend fun write(
-            key: String,
-            payload: ByteArray,
-            retainUntilMillis: Long,
-            expectedClearGeneration: Long,
-        )
+        public suspend fun write(key: String, payload: ByteArray, retainUntilMillis: Long, expectedClearGeneration: Long)
 
         public suspend fun discard(key: String, payload: ByteArray)
 
@@ -60,12 +55,7 @@ internal class InMemoryStore(private val clock: Clock) : MeridianStorageInternal
 
     override suspend fun clearGeneration(): Long = mutex.withLock { generation }
 
-    override suspend fun write(
-        key: String,
-        payload: ByteArray,
-        retainUntilMillis: Long,
-        expectedClearGeneration: Long,
-    ) =
+    override suspend fun write(key: String, payload: ByteArray, retainUntilMillis: Long, expectedClearGeneration: Long) =
         mutex.withLock {
             if (expectedClearGeneration == generation) entries[key] = Entry(payload, retainUntilMillis)
         }

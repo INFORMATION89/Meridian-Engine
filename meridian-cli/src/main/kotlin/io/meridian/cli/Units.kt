@@ -9,31 +9,28 @@ private const val MM_PER_INCH = 25.4
 private const val FAHRENHEIT_SCALE = 9.0 / 5.0
 private const val FAHRENHEIT_OFFSET = 32.0
 
-/** A unit's name and how many decimals its numbers show. */
-internal class Scale(val unit: String, val decimals: Int)
-
-/**
- * The kind of a shown number: its metric and imperial scale, and the conversion from the engine's units
- * (°C, km/h, mm, %).
- */
-internal enum class Kind(val metric: Scale, val imperial: Scale, val toImperial: (Double) -> Double) {
-    TEMPERATURE(Scale("°C", 1), Scale("°F", 1), { it * FAHRENHEIT_SCALE + FAHRENHEIT_OFFSET }),
-    SPEED(Scale("km/h", 1), Scale("mph", 1), { it / KMH_PER_MPH }),
-    LENGTH(Scale("mm", 1), Scale("in", 2), { it / MM_PER_INCH }),
-    PERCENT(Scale("%", 0), Scale("%", 0), { it }),
-    DEGREES(Scale("°", 0), Scale("°", 0), { it }),
-    UV(Scale("index", 1), Scale("index", 1), { it }),
+/** The kind of a shown number: its metric and imperial unit and decimals, and the conversion from the engine's units (°C, km/h, mm, %). */
+internal enum class Kind(
+    val metricUnit: String,
+    val imperialUnit: String,
+    val metricDecimals: Int,
+    val imperialDecimals: Int,
+    val toImperial: (Double) -> Double,
+) {
+    TEMPERATURE("°C", "°F", 1, 1, { it * FAHRENHEIT_SCALE + FAHRENHEIT_OFFSET }),
+    SPEED("km/h", "mph", 1, 1, { it / KMH_PER_MPH }),
+    LENGTH("mm", "in", 1, 2, { it / MM_PER_INCH }),
+    PERCENT("%", "%", 0, 0, { it }),
+    DEGREES("°", "°", 0, 0, { it }),
+    UV("index", "index", 1, 1, { it }),
 }
 
 internal object Conversions {
-    private fun Kind.scale(units: Units) = if (units == Units.IMPERIAL) imperial else metric
+    fun convert(kind: Kind, value: Double, units: Units): Double = if (units == Units.IMPERIAL) kind.toImperial(value) else value
 
-    fun convert(kind: Kind, value: Double, units: Units): Double =
-        if (units == Units.IMPERIAL) kind.toImperial(value) else value
+    fun decimals(kind: Kind, units: Units): Int = if (units == Units.IMPERIAL) kind.imperialDecimals else kind.metricDecimals
 
-    fun decimals(kind: Kind, units: Units): Int = kind.scale(units).decimals
-
-    fun unitName(kind: Kind, units: Units): String = kind.scale(units).unit
+    fun unitName(kind: Kind, units: Units): String = if (units == Units.IMPERIAL) kind.imperialUnit else kind.metricUnit
 
     /** A fixed number of decimals, never "-0.0". */
     fun format(value: Double, decimals: Int): String {
@@ -78,14 +75,12 @@ internal object ConditionText {
     fun of(condition: WeatherCondition?): String = condition?.let { text.getValue(it) } ?: "–"
 }
 
-private val SENTENCES: Map<Problem, String> = mapOf(
-    Problem.RATE_LIMITED to "Open-Meteo's free request limit was reached. Try again in a few minutes.",
-    Problem.TIMEOUT to "Open-Meteo did not answer in time.",
-    Problem.OFFLINE to "Could not reach Open-Meteo. Check your internet connection.",
-    Problem.SOURCE_ERROR to "Open-Meteo is not available right now.",
-    Problem.BAD_RESPONSE to "Open-Meteo sent data that Meridian could not use.",
-    Problem.STORAGE_ERROR to "Something went wrong inside Meridian.",
-)
-
 /** One plain sentence per problem. The live smoke check allow-lists these exact sentences (ci/cli_live_smoke.py). */
-internal fun Problem.sentence(): String = SENTENCES.getValue(this)
+internal fun Problem.sentence(): String = when (this) {
+    Problem.RATE_LIMITED -> "Open-Meteo's free request limit was reached. Try again in a few minutes."
+    Problem.TIMEOUT -> "Open-Meteo did not answer in time."
+    Problem.OFFLINE -> "Could not reach Open-Meteo. Check your internet connection."
+    Problem.SOURCE_ERROR -> "Open-Meteo is not available right now."
+    Problem.BAD_RESPONSE -> "Open-Meteo sent data that Meridian could not use."
+    Problem.STORAGE_ERROR -> "Something went wrong inside Meridian."
+}

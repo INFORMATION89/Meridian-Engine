@@ -25,9 +25,7 @@ public data class AlertId(val sender: String, val identifier: String)
 @Serializable public enum class AlertCertainty { OBSERVED, LIKELY, POSSIBLE, UNLIKELY, UNKNOWN }
 
 @Serializable
-public enum class AlertCategory {
-    GEO, MET, SAFETY, SECURITY, RESCUE, FIRE, HEALTH, ENV, TRANSPORT, INFRA, CBRNE, OTHER
-}
+public enum class AlertCategory { GEO, MET, SAFETY, SECURITY, RESCUE, FIRE, HEALTH, ENV, TRANSPORT, INFRA, CBRNE, OTHER }
 
 @Serializable public enum class AlertMessageType { ALERT, UPDATE }
 

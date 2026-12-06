@@ -75,8 +75,7 @@ public object MeridianFixtures {
         val client = AlertFixtureEngine.client(OpenMeteoFixtureEngine(body))
         val budget = OpenMeteoBudget()
         val source = ScenarioSource(scenario, OpenMeteoSource(client, clock, budget), observer)
-        val sources = Sources(source, SmnAlertService(client, clock), OpenMeteoGeocoder(client, clock, budget))
-        return Meridian(sources, storage.open(clock), clock)
+        return Meridian(source, SmnAlertService(client, clock), OpenMeteoGeocoder(client, clock, budget), storage.open(clock), clock)
             .also { it.release = client::close }
     }
 
@@ -92,13 +91,11 @@ public object MeridianFixtures {
             return when (scenario) {
                 FixtureScenario.ALL_AVAILABLE -> real.forecast(location)
                 FixtureScenario.SOURCE_FAILS -> throw SourceException(Problem.SOURCE_ERROR)
-                FixtureScenario.AVAILABLE_THEN_FAILS -> firstOnly(location)
+                FixtureScenario.AVAILABLE_THEN_FAILS ->
+                    if (calls == 1) real.forecast(location) else throw SourceException(Problem.OFFLINE)
                 FixtureScenario.SOURCE_WAITS_UNTIL_CANCELLED -> waitUntilCancelled()
             }
         }
-
-        private suspend fun firstOnly(location: LatLon): Forecast =
-            if (calls == 1) real.forecast(location) else throw SourceException(Problem.OFFLINE)
 
         private suspend fun waitUntilCancelled(): Nothing {
             observer?.markStarted()

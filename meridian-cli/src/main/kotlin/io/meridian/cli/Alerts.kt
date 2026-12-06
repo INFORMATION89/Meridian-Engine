@@ -12,15 +12,11 @@ private const val CHANGES = "Alerts are filtered to the place and ordered; their
 internal object AlertsRenderer {
     fun render(outcome: Outcome<Alerts>, summary: Boolean): String = when (outcome) {
         is Outcome.Failed -> if (summary) line("unknown", 0, outcome.problem.name) else failed(outcome)
-        is Outcome.Ok -> if (summary) {
-            line(outcome.value.coverage.name.lowercase(), outcome.value.alerts.size, "none")
-        } else {
-            full(outcome)
-        }
+        is Outcome.Ok ->
+            if (summary) line(outcome.value.coverage.name.lowercase(), outcome.value.alerts.size, "none") else full(outcome)
     }
 
-    private fun line(coverage: String, count: Int, problems: String) =
-        "coverage=$coverage alerts=$count problems=$problems\n"
+    private fun line(coverage: String, count: Int, problems: String) = "coverage=$coverage alerts=$count problems=$problems\n"
 
     private fun failed(outcome: Outcome.Failed) = buildString {
         append("Coverage: unknown (inside Mexico, the feed could not be read)\n")

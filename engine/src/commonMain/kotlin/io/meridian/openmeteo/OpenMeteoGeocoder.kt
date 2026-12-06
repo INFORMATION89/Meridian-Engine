@@ -63,16 +63,11 @@ internal class OpenMeteoGeocoder(
 
     private fun GeocodingResponse.Hit.toPlace(): Place? {
         val name = name?.takeIf { it.isNotBlank() } ?: return null
-        val latitude = latitude.within(MAX_LATITUDE) ?: return null
-        val longitude = longitude.within(MAX_LONGITUDE) ?: return null
+        val latitude = latitude?.takeIf { it in -MAX_LATITUDE..MAX_LATITUDE } ?: return null
+        val longitude = longitude?.takeIf { it in -MAX_LONGITUDE..MAX_LONGITUDE } ?: return null
         return Place(
             name, admin1, country, countryCode, LatLon(latitude, longitude), timezone?.takeIf { it.isNotBlank() },
-            population.asCount(),
+            population?.takeIf { it >= 0 && it < Long.MAX_VALUE.toDouble() && it % 1.0 == 0.0 }?.toLong(),
         )
     }
-
-    private fun Double?.asCount(): Long? =
-        this?.takeIf { it >= 0 && it < Long.MAX_VALUE.toDouble() && it % 1.0 == 0.0 }?.toLong()
-
-    private fun Double?.within(limit: Double): Double? = this?.takeIf { it in -limit..limit }
 }
