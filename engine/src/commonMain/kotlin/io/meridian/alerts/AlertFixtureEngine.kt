@@ -22,11 +22,12 @@ import io.meridian.contractspike.ExperimentalWeatherContractSpike
  * the SMN address, written for the fixed fixture clock (1,700,000,000,000 ms). It is not
  * recorded data and names no real forecaster.
  */
-internal class AlertFixtureEngine : HttpClientEngineBase("meridian-alert-fixture") {
+internal class AlertFixtureEngine(private val others: HttpClientEngineBase? = null) : HttpClientEngineBase("meridian-alert-fixture") {
     override val config: HttpClientEngineConfig = HttpClientEngineConfig()
 
     override suspend fun execute(data: HttpRequestData): HttpResponseData {
         val url = data.url.toString()
+        if (others != null && data.url.host != "smn.conagua.gob.mx") return others.execute(data)
         val (status, type, body) = when (url) {
             SmnAlertService.FEED_URL -> Triple(HttpStatusCode.OK, "application/xml", FEED)
             MESSAGE_URL -> Triple(HttpStatusCode.OK, "text/xml", MESSAGE)
@@ -41,7 +42,9 @@ internal class AlertFixtureEngine : HttpClientEngineBase("meridian-alert-fixture
     companion object {
         private const val MESSAGE_URL = "https://smn.conagua.gob.mx/tools/PHP/feedsmn/FILES/xml_cap/fixture-1.xml"
 
-        fun client(): HttpClient = HttpClient(AlertFixtureEngine()) { followRedirects = false }
+        /** SMN addresses are served here; every other address goes to [others] (the Open-Meteo fixture). */
+        fun client(others: HttpClientEngineBase? = null): HttpClient =
+            HttpClient(AlertFixtureEngine(others)) { followRedirects = false }
 
         // 2023-11-14T21:00:00Z, one hour before the fixture clock.
         private const val FEED = """<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Fixture</title><entry><id>fixture-1</id><updated>2023-11-14T15:00:00-06:00</updated><link rel="alternate" type="application/cap+xml" href="$MESSAGE_URL" /></entry></feed>"""

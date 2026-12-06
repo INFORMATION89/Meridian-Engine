@@ -28,6 +28,16 @@ class MeridianEngineTest {
     }
 
     @Test
+    fun alertsFixtureEngineServesForecastAndAlerts() = runBlocking<Unit> {
+        MeridianFixtures.alertsEngine(FixtureClock(1_700_000_000_000), StorageOption.none()).use { engine ->
+            val result = engine.fetch(request)
+            for (feature in request.features) assertIs<FeatureOutcome.Available>(result.outcomes[feature], "$feature")
+            val alerts = engine.getAlerts(AlertRequest(request.location))
+            assertEquals(1, alerts.alerts.size)
+        }
+    }
+
+    @Test
     fun inMemoryStorageServesTheSecondFetchFromCache() = runBlocking<Unit> {
         val clock = FixtureClock(1_700_000_000_000)
         MeridianFixtures.openMeteoEngine(clock, StorageOption.inMemory()).use { engine ->
