@@ -14,6 +14,7 @@ import io.meridian.contractspike.WeatherClock
 import io.meridian.contractspike.WeatherProblem
 import io.meridian.contractspike.WeatherProblemCode
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withLock
 
 internal val SMN_ATTRIBUTION = Attribution(
@@ -40,6 +41,7 @@ internal class SmnAlertService(
     private val messages = linkedMapOf<String, Cached>()
     private val rejected = mutableSetOf<String>()
     private var pendingUrls = emptyList<String>()
+    private var live = emptySet<String>()
 
     override suspend fun alerts(request: AlertRequest): AlertResult {
         val point = LatLon(request.location.latitude, request.location.longitude)
@@ -54,32 +56,29 @@ internal class SmnAlertService(
 
     private suspend fun read(request: AlertRequest, point: LatLon): AlertResult {
         val problems = linkedSetOf<WeatherProblemCode>()
-        var now = clock.nowEpochMillis()
         val last = feedFetchedAt
+        val pollDue = last == null || clock.nowEpochMillis() - last >= POLL_INTERVAL_MILLIS
+        // One deadline covers the whole read: the feed and every message download together.
+        val deadline = minOf(request.timeoutMillis ?: DEFAULT_DEADLINE_MILLIS, DEFAULT_DEADLINE_MILLIS)
+        var feedOk = !pollDue
+        val finished = withTimeoutOrNull(deadline) {
+            if (pollDue) feedOk = refreshFeed(deadline, problems)
+            if (feedOk) downloadPending(deadline, problems)
+        } != null
+        if (!finished) problems += WeatherProblemCode.TIMEOUT
+        val now = clock.nowEpochMillis()
         var freshness = DataFreshness.FRESH
-        var usable = true
-        if (last == null || now - last >= POLL_INTERVAL_MILLIS) {
-            val deadline = minOf(request.timeoutMillis ?: DEFAULT_DEADLINE_MILLIS, DEFAULT_DEADLINE_MILLIS)
-            val refreshed = refresh(deadline, problems)
-            now = clock.nowEpochMillis()
-            if (!refreshed && last != null && now - last < POLL_INTERVAL_MILLIS) {
-                // The window is still open: the copy we hold is current enough.
-            } else if (!refreshed) {
-                val allowed = request.cachePolicy == CachePolicy.ALLOW_STALE && last != null &&
-                    now - last <= request.maxStaleAgeMillis
-                if (allowed) {
-                    freshness = DataFreshness.STALE
-                    problems += WeatherProblemCode.STALE_CACHE_USED
-                } else {
-                    usable = false
-                }
+        if (!feedOk) {
+            val allowed = request.cachePolicy == CachePolicy.ALLOW_STALE && last != null &&
+                now - last <= request.maxStaleAgeMillis
+            if (!allowed) {
+                return AlertResult(
+                    AlertCoverage.UNKNOWN, emptyList(), problems.map(::WeatherProblem), DataFreshness.FRESH, null,
+                    listOf(SMN_ATTRIBUTION), now,
+                )
             }
-        }
-        if (!usable) {
-            return AlertResult(
-                AlertCoverage.UNKNOWN, emptyList(), problems.map(::WeatherProblem), DataFreshness.FRESH, null,
-                listOf(SMN_ATTRIBUTION), clock.nowEpochMillis(),
-            )
+            freshness = DataFreshness.STALE
+            problems += WeatherProblemCode.STALE_CACHE_USED
         }
         messages.entries.removeAll { it.value.expiresMillis <= now }
         val assembled = AlertAssembler.assemble(messages.values.map { it.message }, point, request.languageTag, now)
@@ -90,8 +89,8 @@ internal class SmnAlertService(
         )
     }
 
-    /** Reads the feed and downloads new messages. Returns false only when the feed itself failed. */
-    private suspend fun refresh(deadline: Long, problems: MutableSet<WeatherProblemCode>): Boolean {
+    /** Reads the feed and works out which messages to download. Returns false only when the feed failed. */
+    private suspend fun refreshFeed(deadline: Long, problems: MutableSet<WeatherProblemCode>): Boolean {
         val feed = when (val r = http.get(feedUrl, MAX_FEED_BYTES, deadline)) {
             is AlertHttpResult.Problem -> {
                 problems += r.code
@@ -109,14 +108,30 @@ internal class SmnAlertService(
         feedFetchedAt = now
         val recent = entries.filter { it.updatedMillis != null && now - it.updatedMillis <= RECENT_MILLIS }
             .sortedByDescending { it.updatedMillis }
-        val live = recent.map { it.url }.toSet()
+        live = recent.map { it.url }.toSet()
         messages.keys.retainAll(live)
         rejected.retainAll(live)
-        val wanted = recent.map { it.url }.filter { it !in messages && it !in rejected }
-        val batch = wanted.take(MAX_DOWNLOADS_PER_READ)
-        pendingUrls = wanted.drop(MAX_DOWNLOADS_PER_READ)
-        if (pendingUrls.isNotEmpty()) problems += WeatherProblemCode.RATE_LIMITED
-        for (url in batch) {
+        pendingUrls = recent.map { it.url }.filter { it !in messages && it !in rejected }
+        return true
+    }
+
+    /**
+     * Downloads up to 20 waiting messages. Each is removed from the waiting list only once it has
+     * finished, so a timeout leaves the rest (and the one in flight) waiting for the next read.
+     */
+    private suspend fun downloadPending(deadline: Long, problems: MutableSet<WeatherProblemCode>) {
+        var attempts = 0
+        while (pendingUrls.isNotEmpty()) {
+            val url = pendingUrls.first()
+            if (url !in live || url in messages || url in rejected) {
+                pendingUrls = pendingUrls.drop(1)
+                continue
+            }
+            if (attempts >= MAX_DOWNLOADS_PER_READ) {
+                problems += WeatherProblemCode.RATE_LIMITED
+                return
+            }
+            attempts++
             when (val r = http.get(url, MAX_MESSAGE_BYTES, deadline)) {
                 is AlertHttpResult.Problem -> problems += r.code
                 is AlertHttpResult.Body -> try {
@@ -133,8 +148,8 @@ internal class SmnAlertService(
                     problems += WeatherProblemCode.SOURCE_RESPONSE_INVALID
                 }
             }
+            pendingUrls = pendingUrls.drop(1)
         }
-        return true
     }
 
     private class FeedEntry(val url: String, val updatedMillis: Long?)

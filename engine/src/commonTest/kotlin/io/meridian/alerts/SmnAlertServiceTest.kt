@@ -16,6 +16,7 @@ import io.meridian.contractspike.FixtureClock
 import io.meridian.contractspike.GeoCoordinates
 import io.meridian.contractspike.MeridianEngine
 import io.meridian.contractspike.WeatherProblemCode
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -107,9 +108,36 @@ class SmnAlertServiceTest {
             assertEquals(1 + 20, server.requested.size)
             assertTrue(first.problems.any { it.code == WeatherProblemCode.RATE_LIMITED })
             assertEquals(AlertCoverage.COVERED, first.coverage)
-            clock.advanceBy(16 * 60_000)
+            // The other five wait for the next read, not the next 15-minute feed poll.
+            val second = e.getAlerts(mexicoCity)
+            assertEquals(1 + 20 + 5, server.requested.size)
+            assertEquals(1, server.requested.count { it == SmnAlertService.FEED_URL })
+            assertTrue(second.problems.none { it.code == WeatherProblemCode.RATE_LIMITED })
             e.getAlerts(mexicoCity)
-            assertEquals(1 + 20 + 1 + 5, server.requested.size)
+            assertEquals(1 + 20 + 5, server.requested.size)
+        }
+    }
+
+    @Test
+    fun oneDeadlineCoversTheWholeReadAndTheRestWaitForTheNextRead() = runBlocking {
+        val entries = (1..10).map { entry(it, "2026-12-01T10:${(10 + it).toString().padStart(2, '0')}:00-06:00") }
+        val server = Server({ feed(*entries.toTypedArray()) }, (1..10).associate { "m$it.xml" to CapFixtures.message("id$it") })
+        val slow = HttpClient(MockEngine { request ->
+            val url = request.url.toString()
+            server.requested += url
+            if (url != SmnAlertService.FEED_URL) delay(100)
+            if (url == SmnAlertService.FEED_URL) respond(server.feedBody())
+            else respond(server.files.getValue(url.removePrefix(base)))
+        }) { followRedirects = false }
+        MeridianEngine.create(EngineConfig(), slow, clock.asWeatherClock()).use { e ->
+            val first = e.getAlerts(AlertRequest(mexicoCity.location, timeoutMillis = 350))
+            assertTrue(first.problems.any { it.code == WeatherProblemCode.TIMEOUT })
+            assertEquals(AlertCoverage.COVERED, first.coverage)
+            val downloaded = server.requested.size - 1
+            assertTrue(downloaded in 1..5, "downloaded $downloaded")
+            e.getAlerts(mexicoCity)
+            assertEquals(1, server.requested.count { it == SmnAlertService.FEED_URL })
+            assertEquals(10, server.requested.filter { it != SmnAlertService.FEED_URL }.toSet().size)
         }
     }
 
