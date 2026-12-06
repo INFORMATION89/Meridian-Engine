@@ -202,10 +202,11 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 - **Design:** `docs/designs/BLEND_V0_1.md` is binding. The source catalog, fallback order and per-sample provenance of the old task 35 (PR #62) and `docs/specs/M2_PROVENANCE.md` are deferred until a second provider exists. The two approved models come from one provider in one request. The owner's 2026-12-02 source-ordering decision applies then. PR #62 is superseded; the owner can close it.
 - **CLI default:** the blend is shown on request (`meridian blend`). `meridian forecast` stays Best Match by default.
 
-### 36. Model selection and blend in the engine
+### 36. Model selection and blend in the engine — done, pending review (PR to be linked)
 - **Needs:** task 35.
 - **Do:** `ForecastModel`, `forecast(model = …)`, `blend()`, `Blend`/`HourSpread`, Swift facade, the design's tests, and one live smoke check that both model ids answer for Mexico City.
 - **Done when:** the full CI matrix is green and the LOC budget holds or is raised only by the new code, stated in the PR.
+- **Status:** implemented by Sonnet on the Opus design. Desktop tests, detekt, CLI tests and desktop-consumer pass. The live smoke check was blocked (HTTP 429 daily limit from the container), so the `<variable>_<model id>` response keys and both ids are still **unverified live**. See the implementation notes in `docs/designs/BLEND_V0_1.md`.
 
 ### 37. CLI blend view
 - **Needs:** task 36.

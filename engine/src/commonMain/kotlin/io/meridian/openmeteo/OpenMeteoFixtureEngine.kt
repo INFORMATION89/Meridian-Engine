@@ -21,7 +21,7 @@ import io.ktor.utils.io.InternalAPI
  * response (Mexico City, UTC-6, no clock changes). It exists so JVM, Android and Swift
  * consumers can run the real Open-Meteo source offline. It is not recorded data.
  */
-internal class OpenMeteoFixtureEngine(private val body: () -> String) : HttpClientEngineBase("meridian-fixture") {
+internal class OpenMeteoFixtureEngine(private val body: (models: Int) -> String) : HttpClientEngineBase("meridian-fixture") {
     override val config: HttpClientEngineConfig = HttpClientEngineConfig()
 
     override suspend fun execute(data: HttpRequestData): HttpResponseData = HttpResponseData(
@@ -33,14 +33,14 @@ internal class OpenMeteoFixtureEngine(private val body: () -> String) : HttpClie
             (if (data.url.host == GEOCODING_HOST) {
                 fixtureGeocodingBody(data.url.parameters["name"].orEmpty())
             } else {
-                body()
+                body(data.url.parameters["models"]?.split(',')?.size ?: 0)
             }).encodeToByteArray(),
         ),
         callContext(),
     )
 
     companion object {
-        fun client(body: () -> String): HttpClient = HttpClient(OpenMeteoFixtureEngine(body)) { followRedirects = false }
+        fun client(body: (models: Int) -> String): HttpClient = HttpClient(OpenMeteoFixtureEngine(body)) { followRedirects = false }
     }
 }
 
@@ -68,31 +68,37 @@ internal object OpenMeteoFixtureBody {
         }
     }
 
-    private fun valueOf(key: String, now: Long): String = fixed[key] ?: when (key) {
+    private fun valueOf(key: String, now: Long, model: Int): String = if (key == "temperature_2m" && model == 1) "20.0" else fixed[key] ?: when (key) {
         "sunrise" -> "${now - SUN_OFFSET_HOURS * HOUR}"
         "sunset" -> "${now + SUN_OFFSET_HOURS * HOUR}"
         else -> "2.5"
     }
 
-    private fun section(name: String, variables: List<String>, times: List<Long>, now: Long): String {
+    /** With [models] above 0 every variable is repeated per model as `<variable>_<model id>`; model 2 is 2 °C warmer. */
+    private fun section(name: String, variables: List<String>, times: List<Long>, now: Long, models: Int = 0): String {
         val current = name == "current"
-        val units = variables.joinToString(",") { "\"$it\":\"${UNITS.getValue(it).first()}\"" }
+        val keys = if (models == 0) variables.map { it to 0 } else variables.flatMap { v -> List(models) { v to it } }
+        fun named(key: String, model: Int) = if (models == 0) key else key + "_" + MODEL_IDS[model]
+        val units = keys.joinToString(",") { (key, model) -> "\"${named(key, model)}\":\"${UNITS.getValue(key).first()}\"" }
         val head = if (current) "\"time\":${times.single()},\"interval\":900" else "\"time\":${times.joinToString(",", "[", "]")}"
-        val values = variables.joinToString(",") { key ->
-            val value = valueOf(key, now)
-            if (current) "\"$key\":$value" else "\"$key\":[${times.joinToString(",") { value }}]"
+        val values = keys.joinToString(",") { (key, model) ->
+            val value = valueOf(key, now, model)
+            if (current) "\"${named(key, model)}\":$value" else "\"${named(key, model)}\":[${times.joinToString(",") { value }}]"
         }
         return "\"${name}_units\":{\"time\":\"unixtime\",$units},\"$name\":{$head,$values}"
     }
 
-    fun forNow(nowEpochMillis: Long): String {
+    private val MODEL_IDS = listOf("ncep_gfs_global", "ecmwf_ifs")
+
+    /** [models] 0 is a single-model answer with a current block; 2 is the two-model answer a blend asks for (no current). */
+    fun forNow(nowEpochMillis: Long, models: Int = 0): String {
         val now = nowEpochMillis / MILLIS_PER_SECOND
         val hour = now - now.mod(HOUR)
         val localMidnight = (now + OFFSET_SECONDS) - (now + OFFSET_SECONDS).mod(DAY) - OFFSET_SECONDS
         return "{\"timezone\":\"America/Mexico_City\",\"utc_offset_seconds\":$OFFSET_SECONDS," +
-            section("current", CURRENT_VARIABLES, listOf(now), now) + "," +
-            section("hourly", HOURLY_VARIABLES, List(HOURS_SHOWN) { hour + it * HOUR }, now) + "," +
-            section("daily", DAILY_VARIABLES, List(DAYS_SHOWN) { localMidnight + it * DAY }, now) + "}"
+            (if (models == 0) section("current", CURRENT_VARIABLES, listOf(now), now) + "," else "") +
+            section("hourly", HOURLY_VARIABLES, List(HOURS_SHOWN) { hour + it * HOUR }, now, models) + "," +
+            section("daily", DAILY_VARIABLES, List(DAYS_SHOWN) { localMidnight + it * DAY }, now, models) + "}"
     }
 }
 

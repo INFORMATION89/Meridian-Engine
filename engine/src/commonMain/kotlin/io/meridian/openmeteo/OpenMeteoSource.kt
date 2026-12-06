@@ -2,10 +2,15 @@ package io.meridian.openmeteo
 
 import io.ktor.client.HttpClient
 import io.meridian.Attribution
-import io.meridian.ForecastSource
+import io.meridian.Blend
 import io.meridian.Forecast
+import io.meridian.ForecastModel
+import io.meridian.ForecastSource
 import io.meridian.LatLon
+import io.meridian.Problem
+import io.meridian.SourceException
 import io.meridian.SourceHttp
+import io.meridian.blendOf
 import kotlinx.coroutines.delay
 import kotlin.math.max
 import kotlin.time.Clock
@@ -42,23 +47,40 @@ internal val DAILY_VARIABLES = listOf(
  */
 internal class OpenMeteoSource(
     client: HttpClient,
-    clock: Clock,
+    private val clock: Clock,
     budget: OpenMeteoBudget,
     pause: suspend (Long) -> Unit = { delay(it) },
     private val baseUrl: String = "https://api.open-meteo.com/v1/forecast",
 ) : ForecastSource {
     private val http = SourceHttp(client, pause) { budget.tryAcquire(clock.now().toEpochMilliseconds(), it) }
 
-    override suspend fun forecast(location: LatLon): Forecast =
-        parseForecast(http.get(url(location), MAX_BODY_BYTES, "application/json", WEIGHT))
+    override suspend fun forecast(location: LatLon, model: ForecastModel): Forecast {
+        val models = MODEL_IDS[model]?.let { "&models=$it" }.orEmpty()
+        return parseForecast(http.get(url(location, current = true) + models, MAX_BODY_BYTES, "application/json", WEIGHT))
+    }
 
-    private fun url(location: LatLon): String =
+    /** One request for both models; no current block (the blend takes its own from the blended hours). */
+    override suspend fun blend(location: LatLon): Blend {
+        val models = BLEND_MODELS.joinToString(",") { MODEL_IDS.getValue(it) }
+        val body = http.get(url(location, current = false) + "&models=$models", MAX_BODY_BYTES, "application/json", BLEND_WEIGHT)
+        val forecasts = parseModels(body, BLEND_MODELS.map { MODEL_IDS.getValue(it) })
+        return blendOf(BLEND_MODELS.zip(forecasts), clock.now()) ?: throw SourceException(Problem.BAD_RESPONSE)
+    }
+
+    private fun url(location: LatLon, current: Boolean): String =
         "$baseUrl?latitude=${fixed(location.latitude, 2)}&longitude=${fixed(location.longitude, 2)}" +
             "&timezone=auto&timeformat=unixtime&wind_speed_unit=ms&forecast_days=$FORECAST_DAYS" +
-            "&current=${CURRENT_VARIABLES.joinToString(",")}&hourly=${HOURLY_VARIABLES.joinToString(",")}" +
-            "&daily=${DAILY_VARIABLES.joinToString(",")}"
+            (if (current) "&current=${CURRENT_VARIABLES.joinToString(",")}" else "") +
+            "&hourly=${HOURLY_VARIABLES.joinToString(",")}&daily=${DAILY_VARIABLES.joinToString(",")}"
 
     private companion object {
+        /** Open-Meteo `models=` ids: NOAA GFS Global and ECMWF IFS HRES 9 km. Best Match sends none. */
+        val MODEL_IDS = mapOf(ForecastModel.GFS_GLOBAL to "ncep_gfs_global", ForecastModel.ECMWF_IFS to "ecmwf_ifs")
+        val BLEND_MODELS = listOf(ForecastModel.GFS_GLOBAL, ForecastModel.ECMWF_IFS)
+
+        /** Without current, counted per model: the pricing page states no model multiplier, so assume one. */
+        val BLEND_WEIGHT = max(1.0, (HOURLY_VARIABLES.size + DAILY_VARIABLES.size) / VARIABLES_PER_WEIGHT_UNIT) *
+            max(1.0, FORECAST_DAYS / DAYS_PER_WEIGHT_UNIT) * BLEND_MODELS.size
         val WEIGHT = max(1.0, (CURRENT_VARIABLES.size + HOURLY_VARIABLES.size + DAILY_VARIABLES.size) / VARIABLES_PER_WEIGHT_UNIT) *
             max(1.0, FORECAST_DAYS / DAYS_PER_WEIGHT_UNIT)
     }

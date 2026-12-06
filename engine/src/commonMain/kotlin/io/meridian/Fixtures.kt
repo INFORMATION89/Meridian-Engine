@@ -71,7 +71,7 @@ public object MeridianFixtures {
         storage: Storage = Storage.None,
         observer: FixtureObserver? = null,
     ): Meridian {
-        val body = { OpenMeteoFixtureBody.forNow(clock.now().toEpochMilliseconds()) }
+        val body = { models: Int -> OpenMeteoFixtureBody.forNow(clock.now().toEpochMilliseconds(), models) }
         val client = AlertFixtureEngine.client(OpenMeteoFixtureEngine(body))
         val budget = OpenMeteoBudget()
         val source = ScenarioSource(scenario, OpenMeteoSource(client, clock, budget), observer)
@@ -86,13 +86,16 @@ public object MeridianFixtures {
     ) : ForecastSource {
         private var calls = 0
 
-        override suspend fun forecast(location: LatLon): Forecast {
+        override suspend fun forecast(location: LatLon, model: ForecastModel): Forecast = answer { real.forecast(location, model) }
+
+        override suspend fun blend(location: LatLon): Blend = answer { real.blend(location) }
+
+        private suspend fun <T> answer(call: suspend () -> T): T {
             calls++
             return when (scenario) {
-                FixtureScenario.ALL_AVAILABLE -> real.forecast(location)
+                FixtureScenario.ALL_AVAILABLE -> call()
                 FixtureScenario.SOURCE_FAILS -> throw SourceException(Problem.SOURCE_ERROR)
-                FixtureScenario.AVAILABLE_THEN_FAILS ->
-                    if (calls == 1) real.forecast(location) else throw SourceException(Problem.OFFLINE)
+                FixtureScenario.AVAILABLE_THEN_FAILS -> if (calls == 1) call() else throw SourceException(Problem.OFFLINE)
                 FixtureScenario.SOURCE_WAITS_UNTIL_CANCELLED -> waitUntilCancelled()
             }
         }

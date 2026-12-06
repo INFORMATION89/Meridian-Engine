@@ -67,3 +67,19 @@ public data class HourSpread(val time: Instant,
 - **36:** engine and Swift facade. `ForecastModel`, `blend`, fixtures, the tests above, and one live smoke check that both model ids answer for Mexico City.
 - **37:** CLI. `meridian blend <place>` shows the blended hours plus the min–max range and agreement. `--json` adds a `blend` object in schema `meridian-cli/3`. `meridian forecast` gains `--model gfs|ifs|best` and stays Best Match by default.
 - **38:** the fair comparison, unchanged in intent. The M0.3 harness was deleted in Z2 and reproduces at `4671353`. Port only what the comparison needs into a non-shipped `tools/` module. The archive gap in the model decision still applies.
+
+## Implementation notes (task 36, Sonnet)
+
+- **Model ids.** `models=ncep_gfs_global` (GFS Global) and `ecmwf_ifs` (IFS HRES 9 km). Both were accepted by Open-Meteo (HTTP 200) in the 2026-12-02 recordings (`docs/fixtures/open-meteo/README.md`). The docs pages list display names only, so the ids are not confirmed there. Best Match sends no `models`.
+- **Unverified: response keys.** The open-meteo.com docs do not describe a multi-model response. The parser reads each variable as `<variable>_<model id>` (and its unit under the same key, else the plain key); `time` is shared. The two-model fixtures are **hand-built, not recorded**. The live check was blocked: every request from the container returned HTTP 429 "Daily API request limit exceeded". **Opus must run the live workflow and confirm the key format, both ids, and that the `_units` keys match.** If the keys differ, only `Section.suffix` in `OpenMeteoParser.kt` and the fixtures change.
+- **Request.** `hourly` + `daily` only (no `current`: the blend takes its current from the blended hours). Call weight = hourly+daily variables and 10 days, times 2 models (the pricing page states no model multiplier, so this assumes one).
+- **Cache keys.** `forecast:<lat>:<lon>` (Best Match, unchanged), `forecast:<MODEL>:<lat>:<lon>` for GFS/IFS, `blend:<lat>:<lon>`.
+- **Spread.** Population standard deviation. With fewer than two values at an hour every spread field is null.
+- **Wind.** Mean of u and v (`u = -speed*sin(dir)`, `v = -speed*cos(dir)`); a model with speed but no direction is left out of the wind mean. Direction is rounded to 6 decimals.
+- **WeatherCondition mapping.** Blended precipitation >= 0.1 mm/h: rain, or snow at <= 0 °C. By intensity: below 2.5 mm/h light (`RAIN_LIGHT`/`SNOW_LIGHT`), below 7.6 moderate, else heavy. Otherwise cloud >= 88 % `OVERCAST`, >= 50 % `PARTLY_CLOUDY`, else `CLEAR` (null when cloud is null). `MAINLY_CLEAR` is not used. A day's condition is the highest-ordinal condition of its blended hours (snow above rain above cloud), not a vote.
+- **Daily.** Dates and sun times come from the first model that has them. A day with fewer than 24 blended hours has null values but keeps its date and sun times. A 23-hour local day (clock change) would therefore be null; Mexico has no clock change now.
+- **Current.** Humidity is null (not requested hourly). The blended hour that contains the source clock's `now`; null if none does.
+- **Failure.** A model counts when it has at least one hourly temperature. Fewer than two gives `BAD_RESPONSE`.
+- **Fixtures.** `OpenMeteoFixtureBody.forNow(now, models = 2)` answers the blend request (model 2 is 2 °C warmer); `MeridianFixtures` ALL_AVAILABLE / AVAILABLE_THEN_FAILS / SOURCE_FAILS / SOURCE_WAITS apply to `blend` as to `forecast`.
+- **Swift.** `MeridianSwift.forecast(..., model, ...)` and `MeridianSwift.blend(...)`; the package has `fetchForecast(model:)` (default `.bestMatch`) and `fetchBlend`. The Swift test could not run here (iOS CI covers it).
+- **LOC.** `ci/loc_budget.txt` 3514 to 3585 (+71, all new non-test Kotlin).

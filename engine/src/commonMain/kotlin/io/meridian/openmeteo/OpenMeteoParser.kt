@@ -61,7 +61,13 @@ private data class Response(
 private fun bad(): Nothing = throw SourceException(Problem.BAD_RESPONSE)
 
 /** One response section as columns of numbers. A variable that is absent reads as all missing. */
-private class Section(data: JsonObject, private val units: Map<String, String>?, private val flat: Boolean) {
+private class Section(
+    data: JsonObject,
+    private val units: Map<String, String>?,
+    private val flat: Boolean,
+    /** A multi-model response names each variable `<variable>_<model id>`; `time` is shared. */
+    private val suffix: String = "",
+) {
     private val columns: Map<String, JsonArray> = data.mapValues { (_, value) ->
         if (flat) JsonArray(listOf(value)) else value as? JsonArray ?: bad()
     }
@@ -81,8 +87,8 @@ private class Section(data: JsonObject, private val units: Map<String, String>?,
 
     /** Values times [scale]; a value outside [range] is missing. */
     fun column(key: String, range: ClosedFloatingPointRange<Double> = ANY, scale: Double = 1.0): List<Double?> {
-        val array = columns[key] ?: return List(size) { null }
-        if (array.size != size || units?.get(key) !in UNITS.getValue(key)) bad()
+        val array = columns[key + suffix] ?: return List(size) { null }
+        if (array.size != size || (units?.get(key + suffix) ?: units?.get(key)) !in UNITS.getValue(key)) bad()
         return array.map { number(it)?.times(scale)?.takeIf { value -> value in range } }
     }
 
@@ -93,12 +99,21 @@ private class Section(data: JsonObject, private val units: Map<String, String>?,
 
 private fun List<Double?>.flags(): List<Boolean?> = map { if (it == 0.0 || it == 1.0) it == 1.0 else null }
 
-internal fun parseForecast(body: String): Forecast {
-    val response = try {
-        json.decodeFromString<Response>(body)
-    } catch (_: SerializationException) {
-        bad()
-    }
+private fun decode(body: String): Response = try {
+    json.decodeFromString<Response>(body)
+} catch (_: SerializationException) {
+    bad()
+}
+
+internal fun parseForecast(body: String): Forecast = forecastOf(decode(body), "", withCurrent = true)
+
+/** The hourly and daily data of each model of a multi-model response, in the order of [ids]; no current block. */
+internal fun parseModels(body: String, ids: List<String>): List<Forecast> {
+    val response = decode(body)
+    return ids.map { forecastOf(response, "_$it", withCurrent = false) }
+}
+
+private fun forecastOf(response: Response, suffix: String, withCurrent: Boolean): Forecast {
     val zone = if (response.timezone == "GMT") "UTC" else response.timezone
     val timeZone = try {
         TimeZone.of(zone)
@@ -106,9 +121,9 @@ internal fun parseForecast(body: String): Forecast {
         bad()
     }
     if (abs(response.utcOffsetSeconds) > MAX_OFFSET_SECONDS) bad()
-    val current = response.current?.let { current(Section(it, response.currentUnits, flat = true)) }
-    val hourly = hours(Section(response.hourly, response.hourlyUnits, flat = false))
-    val daily = days(Section(response.daily, response.dailyUnits, flat = false), response.utcOffsetSeconds)
+    val current = response.current?.takeIf { withCurrent }?.let { current(Section(it, response.currentUnits, flat = true)) }
+    val hourly = hours(Section(response.hourly, response.hourlyUnits, flat = false, suffix))
+    val daily = days(Section(response.daily, response.dailyUnits, flat = false, suffix), response.utcOffsetSeconds)
     return Forecast(timeZone.id, current, hourly, daily)
 }
 

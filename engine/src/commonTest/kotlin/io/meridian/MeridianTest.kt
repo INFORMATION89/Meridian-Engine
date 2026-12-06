@@ -29,9 +29,17 @@ class MeridianTest {
     private class Source : ForecastSource {
         var calls = 0
         var behaviour: suspend () -> Forecast = { forecast(calls) }
-        override suspend fun forecast(location: LatLon): Forecast {
+        var models = mutableListOf<ForecastModel>()
+        override suspend fun forecast(location: LatLon, model: ForecastModel): Forecast {
             calls++
+            models += model
             return behaviour()
+        }
+
+        var blended = Blend(forecast(0), emptyList(), listOf(ForecastModel.GFS_GLOBAL, ForecastModel.ECMWF_IFS))
+        override suspend fun blend(location: LatLon): Blend {
+            calls++
+            return blended
         }
     }
 
@@ -53,6 +61,35 @@ class MeridianTest {
         assertEquals(clock.now(), result.fetchedAt)
         assertFalse(result.stale)
         assertEquals(listOf(OPEN_METEO_ATTRIBUTION), result.attributions)
+    }
+
+    @Test
+    fun forecastPassesTheModelAndKeepsEachModelsSavedDataApart() = runBlocking {
+        val source = Source()
+        val e = engine(source)
+        e.forecast(here)
+        e.forecast(here, Cache.NetworkOnly, ForecastModel.ECMWF_IFS)
+        assertEquals(listOf(ForecastModel.BEST_MATCH, ForecastModel.ECMWF_IFS), source.models)
+        assertEquals("Zone1", e.forecast(here, Cache.PreferFresh).ok().value.timeZone)
+        assertEquals("Zone2", e.forecast(here, Cache.PreferFresh, ForecastModel.ECMWF_IFS).ok().value.timeZone)
+        assertEquals(2, source.calls)
+    }
+
+    @Test
+    fun blendRoundTripsThroughTheCacheAndCarriesTheSourceCredit() = runBlocking {
+        val source = Source()
+        val spread = HourSpread(Instant.fromEpochMilliseconds(3_600_000), 18.0, 20.0, 1.0, null, null, 50.0)
+        source.blended = source.blended.copy(spread = listOf(spread))
+        val e = engine(source)
+        val fresh = assertIs<Outcome.Ok<Blend>>(e.blend(here))
+        assertEquals(listOf(OPEN_METEO_ATTRIBUTION), fresh.attributions)
+        val saved = assertIs<Outcome.Ok<Blend>>(e.blend(here, Cache.PreferFresh))
+        assertEquals(fresh.value, saved.value)
+        assertEquals(listOf(spread), saved.value.spread)
+        assertEquals(1, source.calls)
+        // The blend and the forecast of the same place are different records.
+        e.forecast(here, Cache.PreferFresh)
+        assertEquals(2, source.calls)
     }
 
     @Test
