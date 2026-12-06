@@ -166,7 +166,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 - **S4. [Opus] Mexico alerts spec.** Refresh `docs/specs/M3_ALERTS.md` for SMN CAP alerts (through WMO SWIC or the FOSS Public Alert Server): terms, credit, limits. Owner yes on the source before any code.
 - **S5. Mexico alerts.** CAP parsing, point-in-area test, expiry and updates, fixtures. Done when tests pass on the full matrix.
 - **S6. Owner: how Solstice gets Meridian.** Recommend a free GitHub Release or GitHub Packages AAR. Include the mobile notice files.
-- **S7. Android package.** Build and publish the chosen package from CI, with notices. Nothing is public without the owner's yes.
+- **S7. Android package (PR open, unverified in CI).** `.github/workflows/android-package.yml` builds the zip on `v*` tags into a draft release only; run it once by hand (workflow_dispatch) to confirm the Gradle task name `bundleAndroidMainAar`. Nothing is public without the owner's yes.
 - **S8. Android sample app.** Standalone sample using only the public API, run on an emulator in CI: forecast, search, location by coordinates, offline last forecast, alerts.
 - **S9. [Opus] Solstice-ready review.** Licences, credits, privacy, and the per-target report from AGENTS.md.
 - **S10. Owner: approve Solstice-ready.** Then iOS packaging, then the blend resumes at task 35.
