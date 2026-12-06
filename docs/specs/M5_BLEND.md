@@ -1,6 +1,6 @@
 # Meridian M5: blend and spread
 
-**Status:** historical design proposal (2026-11-23), not an approved blending algorithm or provider/model list. Root `PLAN.md` requires a verified baseline, source-dependency/correlation awareness, and archive evaluation before production use. Re-check model availability, terms, request weights, and product semantics before implementation.
+**Status:** background only. For v0.1, `docs/designs/BLEND_V0_1.md` is binding. Historical design proposal (2026-11-23), not an approved blending algorithm or provider/model list. Root `PLAN.md` requires a verified baseline, source-dependency/correlation awareness, and archive evaluation before production use. Re-check model availability, terms, request weights, and product semantics before implementation.
 
 ## Scope
 

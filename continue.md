@@ -44,7 +44,7 @@ Branch `claude/meridian-engine-coordination-t6ge0i` (no PR yet). Next session: S
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- **Next work:** Opus re-scopes tasks 35–38 against the v1 API (M2_PROVENANCE's per-sample provenance no longer exists), then iOS packaging. The Opus cross-check below can run independently.
+- **Next work:** task 36 (model selection and blend, `docs/designs/BLEND_V0_1.md`), then task 37 and iOS packaging. The Opus cross-check below can run independently.
 - Still unverified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
 
 ### Opus task audit (2026-12-04)
@@ -196,29 +196,27 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 
 - **Z1. Phase 1, no public API change. Done (PR #88, merged as 4671353).** Non-test Kotlin 8,601 → 7,905; detekt, `explicitApi`, `allWarningsAsErrors`, LOC budget in CI; probes deleted; `verification` moved to `tools/verification`; iOS dropped-connection check kept as an `iosTest`.
 - **Z2. Phase 2, public API rewrite. Owner approved D1 (2026-12-06). Implemented on `claude/z2-api-v1`, awaiting review.** Type sketch: `docs/designs/API_V1_SKETCH.md` (with the implementation notes at its end). Non-test Kotlin 7,905 → 3,492. **Done: PR #90, merge 04388a2.** Android, iOS/Swift (5 tests) and Windows/macOS/Linux packaging green in CI. It absorbs S5b (saved alerts), whose branch `claude/s5b-saved-alerts` was never pushed. `tools/verification` was deleted (owner direction): the M0.3 baseline evaluation reproduces at commit `4671353` with `./gradlew :tools:verification:baselineEvaluation`; `datasets/` and `docs/reports/m0_3_baseline/` stay.
-- **Z3. Phase 3. Done (PR open on `claude/z3-lint-tighten`).** All detekt baselines deleted; legacy findings fixed or given a narrow reasoned `@Suppress`; `UnsafeCallOnNullableType`/`UnsafeCast` on; thresholds in `config/detekt.yml`. Tighter complexity limits (6/25/5, line 120) were tried and rejected: they added 347 lines (+10%).
+- **Z3. Phase 3. Done (PR #91, merge a43a43b).** All detekt baselines deleted; legacy findings fixed or given a narrow reasoned `@Suppress`; `UnsafeCallOnNullableType`/`UnsafeCast` on; thresholds in `config/detekt.yml`. Tighter complexity limits (6/25/5, line 120) were tried and rejected: they added 347 lines (+10%).
 
-### 35. Source catalog and fallback (M2 slice) — paused until S10
-- **Owner approved 2026-12-02:** each consuming app can order the Meridian sources it enables. Best Match is the default if no custom order is supplied.
-- **Review:** [PR #62](https://github.com/INFORMATION89/Meridian-Engine/pull/62) proposes per-feature fallback with typed reasons, model provenance, source-specific cache keys, and one shared Open-Meteo budget. Its [documentation check](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46976495040) passed. Public contract review is pending.
-- **Needs:** task 34.
-- **Do:** let the engine hold several sources: enable or disable each one in the configuration, per-source limits, request planning, and fallback when one fails, with the reasons exposed (spec `docs/specs/M2_PROVENANCE.md`). Each value keeps its own source in its provenance.
-- **Done when:** tests cover one source failing, both failing, rate limits, and partial success.
+### 35. [Opus] Blend v0.1 design. Done.
+- **Design:** `docs/designs/BLEND_V0_1.md` is binding. The source catalog, fallback order and per-sample provenance of the old task 35 (PR #62) and `docs/specs/M2_PROVENANCE.md` are deferred until a second provider exists. The two approved models come from one provider in one request. The owner's 2026-12-02 source-ordering decision applies then. PR #62 is superseded; the owner can close it.
+- **CLI default:** the blend is shown on request (`meridian blend`). `meridian forecast` stays Best Match by default.
 
-### 36. [Opus] Blend design for v0.1 — paused until S10
+### 36. Model selection and blend in the engine
 - **Needs:** task 35.
-- **Do:** refresh `docs/specs/M5_BLEND.md` for v0.1: equal weights only, wind blended through its u and v components, daily values made from blended hours, spread (range and standard deviation), and model agreement that is never called a probability. Decide with the owner whether the CLI shows the blend by default or only on request.
-- **Done when:** the design is approved.
+- **Do:** `ForecastModel`, `forecast(model = …)`, `blend()`, `Blend`/`HourSpread`, Swift facade, the design's tests, and one live smoke check that both model ids answer for Mexico City.
+- **Done when:** the full CI matrix is green and the LOC budget holds or is raised only by the new code, stated in the PR.
 
-### 37. Blend and spread — paused until S10
+### 37. CLI blend view
 - **Needs:** task 36.
-- **Do:** implement task 36 with the M5 spec's tests (the hand-worked blend, wind at 350° and 10° blending to 0°, missing hours renormalising, agreement versus probability, spread) and per-sample contributors in the provenance. Add the CLI blend view showing contributors and spread.
-- **Done when:** tests pass on the full matrix.
+- **Do:** `meridian blend <place>` (blended hours, min–max range, model agreement), `--json` schema `meridian-cli/3`, `meridian forecast --model gfs|ifs|best`, and the docs and examples.
+- **Done when:** CLI tests and the packaging matrix pass.
 
-### 38. Compare the blend fairly — paused until S10
+### 38. Compare the blend fairly — paused
 - **Archive gap:** the existing Mexico baseline uses 2025 observations. Open-Meteo Single Runs lists GFS coverage from April 2026. As recorded in the [model decision](docs/decisions/V0_1_SECOND_FORECAST_SOURCE.md), review a bounded 2025 NOAA GFS archive extract or propose a new matched evaluation window.
-- **Needs:** task 37 and M0.3 done.
-- **Do:** use the M0.3 harness to compare the blend with each source on the Mexico sample, extending the sample with the second source if its terms allow. Report gains and losses honestly, with sample sizes. A small sample can't prove the blend is better, and the report must say so.
+- **Harness:** deleted in Z2; it reproduces at `4671353`. Port only what this comparison needs into a non-shipped `tools/` module.
+- **Needs:** task 37.
+- **Do:** compare the blend with each model and Best Match on the Mexico sample. Report gains and losses honestly, with sample sizes. A small sample can't prove the blend is better, and the report must say so.
 - **Done when:** the report is merged and reproducible.
 
 ### 39. [Opus] Final release review
