@@ -1,0 +1,26 @@
+name: SMN alert feed live probe
+
+# Manual only. Never runs on push or pull request. It makes two requests to SMN's public CAP
+# feed per runner (the feed and the newest message) and logs only status, content type, byte
+# count and whether the body is CAP 1.2. Nothing it downloads is saved or uploaded.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Probe the SMN feed and newest message
+        shell: bash
+        run: python3 ci/smn_alert_probe.py

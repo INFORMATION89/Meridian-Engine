@@ -1,0 +1,5 @@
+# SMN CAP test fixtures
+
+- **Synthetic.** The CAP messages and Atom feeds used by `engine/src/commonTest/kotlin/io/meridian/alerts/` are generated in code (`CapFixtures.kt`, `SmnAlertServiceTest.kt`). Names, identifiers, areas and forecaster values are invented. Their structure follows one real SMN rain alert examined on 2026-12-06 (CAP 1.2, `Actual`/`Alert`/`Public`, `es-MX`, one 10-point polygon, `effective` and `expires` set).
+- **No real SMN message is committed yet.** SMN's message files returned an HTML error page to requests from this project's cloud build environment (2026-12-06), even with Meridian's User-Agent. The manual workflow `.github/workflows/smn-alert-live.yml` probes from GitHub runners. A real message becomes a fixture only if a runner downloads one, with SMN's CC BY 4.0 credit recorded here.
+- **Boundary asset:** `MexicoBoundaryData.kt` comes from Natural Earth `ne_10m_admin_0_countries.geojson` (public domain), input SHA-256 `239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255`, 49 rings, 2,729 points after simplification to 0.8 km.

@@ -69,3 +69,10 @@
 - No public type changed. `clearStoredData()` now also stops in-flight writes of other engines or processes that share the same SQLite file: the clear generation lives in the database (schema version 2, table `store_state`) and a write made under an older generation is dropped inside the same transaction.
 - Databases at version 1 migrate in place and keep their records. A missing generation row means generation 0.
 - Records past retention are deleted at the next use of the store; there is no background job.
+
+## Official alerts for Mexico (S5)
+
+- New experimental types: `AlertRequest`, `AlertResult`, `OfficialAlert`, `AlertId`, `AlertCoverage` (`COVERED`, `NOT_COVERED`, `UNKNOWN`), `AlertSeverity`, `AlertUrgency`, `AlertCertainty`, `AlertCategory`, `AlertMessageType`, `AreaPrecision`. Constructors of results are internal. They follow S1 section 7.
+- New engine methods: suspending `getAlerts` and Java-friendly `getAlertsAsync` (desktop and Android), with the same cancellation and close behaviour as `fetch`.
+- Source: SMN's CAP feed, credit in `AlertResult.attributions`. The place's coordinates are never sent; the area test runs on the device. The feed is read at most every 15 minutes per engine and each message is downloaded once, at most 20 per read.
+- Alerts are kept in memory only in this version. Nothing is written to the on-device store, so `ALLOW_STALE` helps only while the engine is alive.

@@ -138,6 +138,6 @@ internal class OpenMeteoHttp(
         const val MAX_BODY_BYTES = 2_000_000L
         const val MAX_REDIRECTS = 2
         val REDIRECTS = setOf(301, 302, 303, 307, 308)
-        const val USER_AGENT = "Meridian/0.1.0 (+https://github.com/INFORMATION89/Meridian-Engine)"
+        val USER_AGENT = io.meridian.alerts.MERIDIAN_USER_AGENT
     }
 }
