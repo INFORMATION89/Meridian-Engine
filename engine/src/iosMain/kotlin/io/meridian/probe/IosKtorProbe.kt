@@ -2,6 +2,8 @@ package io.meridian.probe
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeSource
 
@@ -54,6 +56,34 @@ object IosKtorProbe {
             return false
         } catch (failure: ProbeFailure) {
             return failure.code == expectedCode
+        } finally {
+            client.close()
+        }
+    }
+
+    /**
+     * Diagnostic for a fixture request that should fail: names the code that actually came back,
+     * how long it took, and (for the `/drop` fixture) how many times the server saw the request,
+     * which shows whether NSURLSession retried it. Never throws for a request failure.
+     */
+    @Throws(CancellationException::class)
+    suspend fun describeFixtureFailure(url: String, timeoutMillis: Long = 5_000): String {
+        val client = newClient()
+        val start = TimeSource.Monotonic.markNow()
+        try {
+            val outcome = try {
+                FixtureHttpProbe.fetch(client, url, timeoutMillis)
+                "NO_FAILURE"
+            } catch (failure: ProbeFailure) {
+                "${failure.code} (${failure.message})"
+            }
+            val elapsed = start.elapsedNow().inWholeMilliseconds
+            val seen = try {
+                client.get(url.substringBeforeLast('/') + "/drop/count").bodyAsText()
+            } catch (_: Exception) {
+                "unavailable"
+            }
+            return "code=$outcome; elapsedMs=$elapsed; serverSawDropRequests=$seen"
         } finally {
             client.close()
         }

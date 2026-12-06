@@ -2,7 +2,7 @@
 
 ## S4: Mexico alerts for Solstice-ready
 
-**Status:** proposed by Opus and approved by the owner on 2026-12-06 (task S4), including the rain-only limitation. S5 may start. Sections below this one are the original 2026-11-23 proposal and apply only where this section points to them.
+**Status:** proposed by Opus and approved by the owner on 2026-12-06 (task S4), including the rain-only limitation. S5 is done for desktop and the CLI (live runs 47603035841, 47624010853 and 47626714922; see continue.md); saving alerts on the device is S5b and the Android live read is S8. Sections below this one are the original 2026-11-23 proposal and apply only where this section points to them.
 
 ### Source
 

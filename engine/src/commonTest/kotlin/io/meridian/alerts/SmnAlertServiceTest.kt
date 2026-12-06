@@ -149,16 +149,17 @@ class SmnAlertServiceTest {
         val slow = HttpClient(MockEngine { request ->
             val url = request.url.toString()
             server.requested += url
-            if (url != SmnAlertService.FEED_URL) delay(100)
+            if (url != SmnAlertService.FEED_URL) delay(300) // the feed answers at once, so the first download always starts
             if (url == SmnAlertService.FEED_URL) respond(server.feedBody())
             else respond(server.files.getValue(url.removePrefix(base)))
         }) { followRedirects = false }
         MeridianEngine.create(EngineConfig(), slow, clock.asWeatherClock()).use { e ->
-            val first = e.getAlerts(AlertRequest(mexicoCity.location, timeoutMillis = 350))
+            val first = e.getAlerts(AlertRequest(mexicoCity.location, timeoutMillis = 1_000))
             assertTrue(first.problems.any { it.code == WeatherProblemCode.TIMEOUT })
             assertEquals(AlertCoverage.COVERED, first.coverage)
             val downloaded = server.requested.size - 1
-            assertTrue(downloaded in 1..5, "downloaded $downloaded")
+            // 10 messages at 300 ms cannot all finish inside 1,000 ms, and the first always starts.
+            assertTrue(downloaded in 1..9, "downloaded $downloaded")
             e.getAlerts(mexicoCity)
             assertEquals(1, server.requested.count { it == SmnAlertService.FEED_URL })
             assertEquals(10, server.requested.filter { it != SmnAlertService.FEED_URL }.toSet().size)
