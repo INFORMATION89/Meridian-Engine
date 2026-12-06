@@ -161,11 +161,8 @@ internal object Args {
             when (name) {
                 "--lat" -> lat = coordinate("latitude", value(), 90.0)
                 "--lon" -> lon = coordinate("longitude", value(), 180.0)
-                "--lang" -> {
-                    val tag = value()
-                    if (runCatching { io.meridian.contractspike.AlertRequest(io.meridian.contractspike.GeoCoordinates(0.0, 0.0), tag) }.isFailure) throw UsageException("--lang must be a BCP 47 language tag, for example es-MX.")
-                    lang = tag
-                }
+                "--lang" -> lang = value() // checked by the engine: a bad tag is a usage error
+
                 "--timeout" -> {
                     val n = value().toIntOrNull()
                     if (n == null || n !in 1..60) throw UsageException("--timeout must be a whole number from 1 to 60.")

@@ -1,6 +1,6 @@
 package io.meridian.cli
 
-import io.meridian.contractspike.Attribution as SourceAttribution
+import io.meridian.Attribution as SourceAttribution
 
 /** Credit lines the licences require. They appear on every output that shows data. */
 internal object Attribution {
@@ -17,7 +17,7 @@ internal object Attribution {
 
 internal fun SourceAttribution.linkedText(): String = "$text ($url)"
 
-internal fun SourceAttribution.weatherText(): String = buildString {
+internal fun SourceAttribution.creditLine(changes: String?): String = buildString {
     append(linkedText()).append(", licensed ").append(licence).append(" (").append(licenceUrl).append(").")
     changes?.let { append(' ').append(it) }
 }

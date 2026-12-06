@@ -1,11 +1,13 @@
 package io.meridian.cli
 
-import io.meridian.contractspike.FixtureClock
-import io.meridian.contractspike.MeridianFixtures
-import io.meridian.contractspike.PlaceSearchRequest
-import io.meridian.contractspike.PlaceSearchResult
-import io.meridian.contractspike.StorageOption
+import io.meridian.FixtureClock
+import io.meridian.FixtureScenario
+import io.meridian.MeridianFixtures
+import io.meridian.Outcome
+import io.meridian.Place as FoundPlace
+import io.meridian.Problem
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -74,36 +76,35 @@ class CliBehaviourTest {
     }
 
     @Test
-    fun geocodingFailuresMapToExitCodes() {
-        assertEquals(5, runCli("forecast", "Paris", "--fixtures", geocoder = Geocoder { _, _ -> GeoLookup.RateLimited }).code)
-        assertEquals(4, runCli("forecast", "Paris", "--fixtures", geocoder = Geocoder { _, _ -> GeoLookup.Unavailable }).code)
+    fun geocodingFailuresMapToLookupResults() {
+        assertIs<GeoLookup.RateLimited>(GeoLookup.of("Paris", Outcome.Failed(Problem.RATE_LIMITED, emptyList())))
+        assertIs<GeoLookup.Unavailable>(GeoLookup.of("Paris", Outcome.Failed(Problem.OFFLINE, emptyList())))
+    }
+
+    @Test
+    fun aBadLanguageTagIsAUsageErrorFromTheEngine() {
+        val run = runCli("alerts", "--lat", "1", "--lon", "2", "--lang", "not a tag")
+        assertEquals(2, run.code)
+        assertEquals("", run.out)
     }
 
     @Test
     fun conversions() {
         assertEquals(64.4, Conversions.convert(Kind.TEMPERATURE, 18.0, Units.IMPERIAL), 1e-9)
-        assertEquals(9.0, Conversions.convert(Kind.SPEED, 2.5, Units.METRIC), 1e-9)
-        assertEquals(40.0, Conversions.convert(Kind.PERCENT, 0.4, Units.METRIC), 1e-9)
+        assertEquals(5.59234073, Conversions.convert(Kind.SPEED, 9.0, Units.IMPERIAL), 1e-6)
+        assertEquals(9.0, Conversions.convert(Kind.SPEED, 9.0, Units.METRIC), 1e-9)
         assertEquals("0.0", Conversions.format(-0.04, 1))
         assertEquals("-0.5", Conversions.format(-0.5, 1))
     }
 
     @Test
-    fun placeSelectionStaysInTheCli() = runBlocking {
-        MeridianFixtures.openMeteoEngine(FixtureClock(1_000), StorageOption.none()).use { engine ->
-            val city = assertIs<PlaceSearchResult.Found>(engine.searchPlaces(PlaceSearchRequest("Mexico City"))).places.single()
-            val springfields = assertIs<PlaceSearchResult.Found>(engine.searchPlaces(PlaceSearchRequest("Springfield"))).places
-            assertIs<GeoLookup.Found>(GeoParsing.choose("Mexico City", listOf(city, springfields.first())))
-            assertIs<GeoLookup.Ambiguous>(GeoParsing.choose("Springfield", springfields))
-            assertIs<GeoLookup.NotFound>(GeoParsing.choose("Nowhere", emptyList()))
+    fun placeSelectionStaysInTheCli() = runBlocking<Unit> {
+        MeridianFixtures.create(FixtureScenario.ALL_AVAILABLE, FixtureClock(1_000)).use { engine ->
+            val city = assertIs<Outcome.Ok<List<FoundPlace>>>(engine.searchPlaces("Mexico City")).value.single()
+            val springfields = assertIs<Outcome.Ok<List<FoundPlace>>>(engine.searchPlaces("Springfield")).value
+            assertIs<GeoLookup.Found>(GeoLookup.choose("Mexico City", listOf(city, springfields.first())))
+            assertIs<GeoLookup.Ambiguous>(GeoLookup.choose("Springfield", springfields))
+            assertIs<GeoLookup.NotFound>(GeoLookup.choose("Nowhere", emptyList()))
         }
-        Unit
-    }
-
-    @Test
-    fun jsonRoundTrip() {
-        val text = Json.write(linkedMapOf("a" to listOf(Json.Raw("1.0"), "x\"y", null, true)))
-        assertEquals("""{"a":[1.0,"x\"y",null,true]}""", text)
-        assertEquals(mapOf("a" to listOf(1.0, "x\"y", null, true)), Json.parse(text))
     }
 }

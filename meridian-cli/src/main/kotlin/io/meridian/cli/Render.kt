@@ -1,60 +1,121 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package io.meridian.cli
 
-import io.meridian.contractspike.Attribution as SourceAttribution
-import io.meridian.contractspike.Place as SearchPlace
+import io.meridian.Attribution as SourceAttribution
+import io.meridian.Current
+import io.meridian.Day
+import io.meridian.Forecast
+import io.meridian.Hour
+import io.meridian.Place
+import io.meridian.WeatherCondition
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonUnquotedLiteral
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/** One shown number: the engine's value in display units, and what kind of number it is. */
+internal class Cell(val value: Double?, val kind: Kind)
+
+/** One shown value of a row: where it comes from in the engine's data and what kind of number it is. */
+internal class Field<T>(val key: String, val kind: Kind, val get: (T) -> Double?) {
+    fun cell(item: T, units: Units) = Cell(get(item)?.let { Conversions.convert(kind, it, units) }, kind)
+}
+
+internal object Fields {
+    val current = listOf<Field<Current>>(
+        Field("temperature", Kind.TEMPERATURE) { it.temperatureC },
+        Field("apparentTemperature", Kind.TEMPERATURE) { it.apparentTemperatureC },
+        Field("humidity", Kind.PERCENT) { it.humidityPercent },
+        Field("windSpeed", Kind.SPEED) { it.windKmh },
+        Field("windDirection", Kind.DEGREES) { it.windDirectionDegrees },
+        Field("windGusts", Kind.SPEED) { it.gustKmh },
+        Field("precipitation", Kind.LENGTH) { it.precipitationMm },
+        Field("cloudCover", Kind.PERCENT) { it.cloudPercent },
+    )
+    val hourly = listOf<Field<Hour>>(
+        Field("temperature", Kind.TEMPERATURE) { it.temperatureC },
+        Field("apparentTemperature", Kind.TEMPERATURE) { it.apparentTemperatureC },
+        Field("precipitation", Kind.LENGTH) { it.precipitationMm },
+        Field("precipitationProbability", Kind.PERCENT) { it.precipitationProbabilityPercent },
+        Field("windSpeed", Kind.SPEED) { it.windKmh },
+        Field("windDirection", Kind.DEGREES) { it.windDirectionDegrees },
+        Field("windGusts", Kind.SPEED) { it.gustKmh },
+        Field("cloudCover", Kind.PERCENT) { it.cloudPercent },
+        Field("uvIndex", Kind.UV) { it.uvIndex },
+    )
+    val daily = listOf<Field<Day>>(
+        Field("temperatureMax", Kind.TEMPERATURE) { it.maxTemperatureC },
+        Field("temperatureMin", Kind.TEMPERATURE) { it.minTemperatureC },
+        Field("precipitationSum", Kind.LENGTH) { it.precipitationMm },
+        Field("precipitationProbabilityMax", Kind.PERCENT) { it.precipitationProbabilityPercent },
+        Field("windSpeedMax", Kind.SPEED) { it.maxWindKmh },
+        Field("windGustsMax", Kind.SPEED) { it.maxGustKmh },
+        Field("uvIndexMax", Kind.UV) { it.uvIndexMax },
+    )
+}
 
 /** Everything one run shows. Built by [Cli], printed by [TextRenderer] or [JsonRenderer]. */
 internal class Report(
     val label: String,
     val latitude: Double,
     val longitude: Double,
-    val country: String?,
-    val admin: String?,
-    val weatherAttribution: SourceAttribution,
+    val place: Place?,
+    val weather: SourceAttribution,
     val locationCredit: String?,
     val fixtures: Boolean,
     val units: Units,
-    val fetchedAtMillis: Long,
-    /** Requested views in display order; null data = could not be shown. */
-    val views: Map<View, ViewData?>,
-    /** (view, engine problem code) pairs. */
-    val problems: List<Pair<View, String>>,
+    val fetchedAt: Instant,
+    val forecast: Forecast,
+    val views: Set<View>,
+    val hours: Int,
+    val days: Int,
 ) {
-    val zone: ZoneId = views.values.firstNotNullOfOrNull { it?.zoneId }
-        ?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
+    val zone: ZoneId = ZoneId.of(forecast.timeZone)
+
+    /** The current view, then hours that have not ended and days that have not passed, limited to what was asked. */
+    val current: Current? = forecast.current.takeIf { View.CURRENT in views }
+    val hourly: List<Hour> = forecast.hourly.filter { Instant.ofEpochMilli(it.time.toEpochMilliseconds()) > fetchedAt.minusSeconds(3_600) }.take(hours)
+    val daily: List<Day> = forecast.daily.filter { LocalDate.parse(it.date.toString()) >= fetchedAt.atZone(zone).toLocalDate() }.take(days)
+
+    /** How many of the requested views have something to show. */
+    fun shown(): Int = listOf(
+        View.CURRENT in views && current != null, View.HOURLY in views && hourly.isNotEmpty(), View.DAILY in views && daily.isNotEmpty(),
+    ).count { it }
 }
 
 internal object Fmt {
     fun two(v: Double): String = Conversions.format(v, 2)
 
-    fun time(millis: Long, zone: ZoneId): String =
-        DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT).format(Instant.ofEpochMilli(millis).atZone(zone))
+    private fun at(time: kotlin.time.Instant, zone: ZoneId) = Instant.ofEpochMilli(time.toEpochMilliseconds()).atZone(zone)
 
-    fun dateTime(millis: Long, zone: ZoneId): String =
-        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT).format(Instant.ofEpochMilli(millis).atZone(zone))
+    fun time(time: kotlin.time.Instant, zone: ZoneId): String = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT).format(at(time, zone))
 
-    fun iso(millis: Long, zone: ZoneId): String =
-        DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(Instant.ofEpochMilli(millis).atZone(zone).toOffsetDateTime().withNano(0))
+    fun dateTime(instant: Instant, zone: ZoneId): String =
+        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT).format(instant.atZone(zone))
 
-    fun value(fieldKey: String, kind: Kind, v: Double?, units: Units, withUnit: Boolean): String {
-        if (v == null) return "–"
-        val text = Conversions.format(v, Conversions.decimals(kind, units))
-        return if (withUnit) "$text ${Conversions.unitName(kind, units)}" else text
+    fun iso(time: kotlin.time.Instant, zone: ZoneId): String =
+        DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(at(time, zone).toOffsetDateTime().withNano(0))
+
+    fun cell(c: Cell, units: Units, withUnit: Boolean = true): String {
+        val v = c.value ?: return "–"
+        val text = Conversions.format(v, Conversions.decimals(c.kind, units))
+        return if (withUnit) "$text ${Conversions.unitName(c.kind, units)}" else text
     }
 }
 
 internal object TextRenderer {
-    private fun kindOf(view: View, key: String): Kind = Fields.of(view).first { it.key == key }.kind
-
-    private fun v(view: View, row: Row, key: String, units: Units, unit: Boolean = true): String =
-        Fmt.value(key, kindOf(view, key), row.values[key], units, unit)
-
-    private fun condition(row: Row): String = ConditionText.of(Rows.conditionOf(row.weatherCode))
+    private fun <T> row(fields: List<Field<T>>, item: T, units: Units) = fields.associate { it.key to it.cell(item, units) }
 
     private fun table(header: List<String>, rows: List<List<String>>): List<String> {
         val widths = header.indices.map { c -> (rows.map { it[c] } + header[c]).maxOf { it.length } }
@@ -63,162 +124,167 @@ internal object TextRenderer {
     }
 
     fun render(r: Report): String {
-        val lines = mutableListOf<String>()
-        lines += "${r.label} (${Fmt.two(r.latitude)}, ${Fmt.two(r.longitude)})"
-        lines += "Time zone ${r.zone.id}, fetched ${Fmt.dateTime(r.fetchedAtMillis, r.zone)}"
-        if (r.fixtures) lines += "Note: built-in sample data, not a real forecast."
         val u = r.units
-        for ((view, data) in r.views) {
+        val lines = mutableListOf(
+            "${r.label} (${Fmt.two(r.latitude)}, ${Fmt.two(r.longitude)})",
+            "Time zone ${r.zone.id}, fetched ${Fmt.dateTime(r.fetchedAt, r.zone)}",
+        )
+        if (r.fixtures) lines += "Note: built-in sample data, not a real forecast."
+        for (view in View.entries.filter { it in r.views }) {
             lines += ""
-            when (view) {
-                View.CURRENT -> {
-                    val row = data?.rows?.firstOrNull()
-                    if (row == null) {
-                        lines += "Now: not available"
-                    } else {
-                        lines += "Now (${Fmt.time(row.stamp ?: r.fetchedAtMillis, r.zone)})"
-                        lines += "  ${condition(row)}, ${v(view, row, "temperature", u)}, feels like ${v(view, row, "apparentTemperature", u)}"
-                        lines += "  Humidity ${v(view, row, "humidity", u)}, wind ${v(view, row, "windSpeed", u)} from ${v(view, row, "windDirection", u)}, gusts ${v(view, row, "windGusts", u)}"
-                        lines += "  Precipitation ${v(view, row, "precipitation", u)}"
-                    }
-                }
-                View.HOURLY -> {
-                    val rows = data?.rows.orEmpty()
-                    if (rows.isEmpty()) {
-                        lines += "Hourly: not available"
-                    } else {
-                        lines += "Hourly"
-                        val wind = Conversions.unitName(Kind.SPEED, u)
-                        val temp = Conversions.unitName(Kind.TEMPERATURE, u)
-                        val rain = Conversions.unitName(Kind.LENGTH, u)
-                        lines += table(
-                            listOf("Time", "Conditions", "Temp $temp", "Rain $rain", "Chance %", "Wind $wind"),
-                            rows.map {
-                                listOf(
-                                    Fmt.time(it.stamp ?: 0L, r.zone), condition(it),
-                                    v(view, it, "temperature", u, false), v(view, it, "precipitation", u, false),
-                                    v(view, it, "precipitationProbability", u, false), v(view, it, "windSpeed", u, false),
-                                )
-                            },
-                        )
-                    }
-                }
-                View.DAILY -> {
-                    val rows = data?.rows.orEmpty()
-                    if (rows.isEmpty()) {
-                        lines += "Daily: not available"
-                    } else {
-                        lines += "Daily"
-                        val wind = Conversions.unitName(Kind.SPEED, u)
-                        val temp = Conversions.unitName(Kind.TEMPERATURE, u)
-                        val rain = Conversions.unitName(Kind.LENGTH, u)
-                        lines += table(
-                            listOf("Date", "Conditions", "High $temp", "Low $temp", "Rain $rain", "Chance %", "Wind $wind", "UV"),
-                            rows.map {
-                                listOf(
-                                    it.date ?: "–", condition(it),
-                                    v(view, it, "temperatureMax", u, false), v(view, it, "temperatureMin", u, false),
-                                    v(view, it, "precipitationSum", u, false), v(view, it, "precipitationProbabilityMax", u, false),
-                                    v(view, it, "windSpeedMax", u, false), v(view, it, "uvIndexMax", u, false),
-                                )
-                            },
-                        )
-                    }
-                }
+            lines += when (view) {
+                View.CURRENT -> now(r)
+                View.HOURLY -> hourly(r)
+                View.DAILY -> daily(r)
             }
-        }
-        if (r.problems.isNotEmpty()) {
-            lines += ""
-            for (code in r.problems.map { it.second }.distinct()) lines += "Note: ${ProblemText.of(code)}"
         }
         lines += ""
         // The weather credit is always the last line.
         r.locationCredit?.let { lines += it }
-        lines += r.weatherAttribution.weatherText()
+        lines += r.weather.creditLine(Attribution.CHANGES)
         return lines.joinToString("\n") + "\n"
+    }
+
+    private fun now(r: Report): List<String> {
+        val current = r.current ?: return listOf("Now: not available")
+        val c = row(Fields.current, current, r.units)
+        return listOf(
+            "Now (${Fmt.time(current.time, r.zone)})",
+            "  ${ConditionText.of(current.condition)}, ${Fmt.cell(c.getValue("temperature"), r.units)}, feels like ${Fmt.cell(c.getValue("apparentTemperature"), r.units)}",
+            "  Humidity ${Fmt.cell(c.getValue("humidity"), r.units)}, wind ${Fmt.cell(c.getValue("windSpeed"), r.units)} from " +
+                "${Fmt.cell(c.getValue("windDirection"), r.units)}, gusts ${Fmt.cell(c.getValue("windGusts"), r.units)}",
+            "  Precipitation ${Fmt.cell(c.getValue("precipitation"), r.units)}",
+        )
+    }
+
+    private fun hourly(r: Report): List<String> {
+        if (r.hourly.isEmpty()) return listOf("Hourly: not available")
+        val u = r.units
+        val header = listOf(
+            "Time", "Conditions", "Temp ${Conversions.unitName(Kind.TEMPERATURE, u)}", "Rain ${Conversions.unitName(Kind.LENGTH, u)}",
+            "Chance %", "Wind ${Conversions.unitName(Kind.SPEED, u)}",
+        )
+        val rows = r.hourly.map { hour ->
+            val c = row(Fields.hourly, hour, u)
+            listOf(Fmt.time(hour.time, r.zone), ConditionText.of(hour.condition)) +
+                listOf("temperature", "precipitation", "precipitationProbability", "windSpeed").map { Fmt.cell(c.getValue(it), u, false) }
+        }
+        return listOf("Hourly") + table(header, rows)
+    }
+
+    private fun daily(r: Report): List<String> {
+        if (r.daily.isEmpty()) return listOf("Daily: not available")
+        val u = r.units
+        val header = listOf(
+            "Date", "Conditions", "High ${Conversions.unitName(Kind.TEMPERATURE, u)}", "Low ${Conversions.unitName(Kind.TEMPERATURE, u)}",
+            "Rain ${Conversions.unitName(Kind.LENGTH, u)}", "Chance %", "Wind ${Conversions.unitName(Kind.SPEED, u)}", "UV",
+        )
+        val rows = r.daily.map { day ->
+            val c = row(Fields.daily, day, u)
+            listOf(day.date.toString(), ConditionText.of(day.condition)) + listOf(
+                "temperatureMax", "temperatureMin", "precipitationSum", "precipitationProbabilityMax", "windSpeedMax", "uvIndexMax",
+            ).map { Fmt.cell(c.getValue(it), u, false) }
+        }
+        return listOf("Daily") + table(header, rows)
     }
 }
 
 internal object JsonRenderer {
-    private fun num(v: Double?, kind: Kind, units: Units): Any? =
-        v?.let { Json.Raw(Conversions.format(it, Conversions.decimals(kind, units))) }
+    const val SCHEMA = "meridian-cli/2"
 
-    private fun row(view: View, row: Row, r: Report): Map<String, Any?> {
-        val m = linkedMapOf<String, Any?>()
-        if (view == View.DAILY) m["date"] = row.date else m["time"] = row.stamp?.let { Fmt.iso(it, r.zone) }
-        m["condition"] = Rows.conditionOf(row.weatherCode)?.name?.lowercase()
-        m["weatherCode"] = row.weatherCode?.let { Json.Raw(it.toString()) }
-        if (view != View.DAILY) m["isDay"] = row.isDay
-        for (f in Fields.of(view)) m[f.key] = num(row.values[f.key], f.kind, r.units)
-        return m
+    private fun num(c: Cell, units: Units): JsonElement =
+        c.value?.let { JsonUnquotedLiteral(Conversions.format(it, Conversions.decimals(c.kind, units))) } ?: JsonNull
+
+    private fun condition(c: WeatherCondition?): JsonElement = c?.let { JsonPrimitive(it.name.lowercase()) } ?: JsonNull
+
+    private fun <T> fields(item: T, list: List<Field<T>>, units: Units): Map<String, JsonElement> =
+        list.associate { it.key to num(it.cell(item, units), units) }
+
+    private fun units(u: Units) = buildJsonObject {
+        put("system", u.name.lowercase())
+        put("temperature", Conversions.unitName(Kind.TEMPERATURE, u))
+        put("speed", Conversions.unitName(Kind.SPEED, u))
+        put("precipitation", Conversions.unitName(Kind.LENGTH, u))
+        put("humidity", "%")
+        put("probability", "%")
+        put("cloudCover", "%")
+        put("direction", "°")
     }
 
-    private fun unitsMap(u: Units): Map<String, Any?> = linkedMapOf(
-        "system" to u.name.lowercase(),
-        "temperature" to Conversions.unitName(Kind.TEMPERATURE, u),
-        "speed" to Conversions.unitName(Kind.SPEED, u),
-        "precipitation" to Conversions.unitName(Kind.LENGTH, u),
-        "humidity" to "%",
-        "probability" to "%",
-        "cloudCover" to "%",
-        "direction" to "°",
-    )
-
-    private fun attribution(credit: SourceAttribution? = null): Map<String, Any?> = linkedMapOf(
-        "text" to (credit?.text ?: Attribution.WEATHER_TEXT),
-        "url" to (credit?.url ?: Attribution.WEATHER_URL),
-        "licence" to (credit?.licence ?: Attribution.LICENCE),
-        "licenceUrl" to (credit?.licenceUrl ?: Attribution.LICENCE_URL),
-        "changes" to (if (credit == null) Attribution.CHANGES else credit.changes),
-    )
+    private fun attribution(credit: SourceAttribution?) = buildJsonObject {
+        put("text", credit?.text ?: Attribution.WEATHER_TEXT)
+        put("url", credit?.url ?: Attribution.WEATHER_URL)
+        put("licence", credit?.licence ?: Attribution.LICENCE)
+        put("licenceUrl", credit?.licenceUrl ?: Attribution.LICENCE_URL)
+        put("changes", Attribution.CHANGES)
+    }
 
     fun render(r: Report): String {
-        val root = linkedMapOf<String, Any?>()
-        root["schema"] = SCHEMA
-        if (r.fixtures) root["fixtures"] = true
-        root["units"] = unitsMap(r.units)
-        root["place"] = linkedMapOf(
-            "name" to r.label,
-            "latitude" to Json.Raw(Fmt.two(r.latitude)),
-            "longitude" to Json.Raw(Fmt.two(r.longitude)),
-            "timezone" to r.zone.id,
-            "country" to r.country,
-            "admin" to r.admin,
-        )
-        root["fetchedAt"] = Fmt.iso(r.fetchedAtMillis, r.zone)
-        for ((view, data) in r.views) {
-            val key = view.name.lowercase()
-            root[key] = when {
-                data == null || data.rows.isEmpty() -> null
-                view == View.CURRENT -> row(view, data.rows.first(), r)
-                else -> data.rows.map { row(view, it, r) }
-            }
+        val u = r.units
+        val root = buildJsonObject {
+            put("schema", SCHEMA)
+            if (r.fixtures) put("fixtures", true)
+            put("units", units(u))
+            put("place", buildJsonObject {
+                put("name", r.label)
+                put("latitude", JsonUnquotedLiteral(Fmt.two(r.latitude)))
+                put("longitude", JsonUnquotedLiteral(Fmt.two(r.longitude)))
+                put("timezone", r.zone.id)
+                put("country", r.place?.country)
+                put("admin", r.place?.admin1)
+            })
+            put("fetchedAt", Fmt.iso(kotlin.time.Instant.fromEpochMilliseconds(r.fetchedAt.toEpochMilli()), r.zone))
+            for (view in View.entries.filter { it in r.views }) put(view.name.lowercase(), body(r, view))
+            put("attribution", attribution(r.weather))
+            r.locationCredit?.let { put("locationAttribution", it) }
         }
-        root["problems"] = r.problems.map { linkedMapOf("view" to it.first.name.lowercase(), "code" to it.second.lowercase()) }
-        root["attribution"] = attribution(r.weatherAttribution)
-        r.locationCredit?.let { root["locationAttribution"] = it }
-        return Json.write(root) + "\n"
+        return root.toString() + "\n"
     }
 
-    /** Output for a place that was not found or is ambiguous. */
-    fun placeError(code: String, query: String, candidates: List<SearchPlace>, locationCredit: String): String {
-        val root = linkedMapOf<String, Any?>()
-        root["schema"] = SCHEMA
-        root["error"] = linkedMapOf(
-            "code" to code,
-            "query" to query,
-            "candidates" to candidates.map {
-                linkedMapOf(
-                    "name" to it.label(),
-                    "latitude" to Json.Raw(Fmt.two(it.location.latitude)),
-                    "longitude" to Json.Raw(Fmt.two(it.location.longitude)),
+    private fun body(r: Report, view: View): JsonElement = when (view) {
+        View.CURRENT -> r.current?.let { c ->
+            JsonObject(
+                mapOf("time" to JsonPrimitive(Fmt.iso(c.time, r.zone)), "condition" to condition(c.condition), "isDay" to isDay(c.isDay)) +
+                    fields(c, Fields.current, r.units),
+            )
+        } ?: JsonNull
+        View.HOURLY -> r.hourly.takeIf { it.isNotEmpty() }?.let { hours ->
+            JsonArray(hours.map { h ->
+                JsonObject(
+                    mapOf("time" to JsonPrimitive(Fmt.iso(h.time, r.zone)), "condition" to condition(h.condition), "isDay" to isDay(h.isDay)) +
+                        fields(h, Fields.hourly, r.units),
                 )
-            },
-        )
-        root["attribution"] = attribution()
-        root["locationAttribution"] = locationCredit
-        return Json.write(root) + "\n"
+            })
+        } ?: JsonNull
+        View.DAILY -> r.daily.takeIf { it.isNotEmpty() }?.let { days ->
+            JsonArray(days.map { d ->
+                JsonObject(
+                    mapOf("date" to JsonPrimitive(d.date.toString()), "condition" to condition(d.condition)) + fields(d, Fields.daily, r.units),
+                )
+            })
+        } ?: JsonNull
     }
 
-    const val SCHEMA = "meridian-cli/1"
+    private fun isDay(value: Boolean?): JsonElement = value?.let { JsonPrimitive(it) } ?: JsonNull
+
+    /** A failure or an ambiguous place, as JSON. */
+    fun error(code: String, extra: Map<String, JsonElement>, locationCredit: String?): String = buildJsonObject {
+        put("schema", SCHEMA)
+        put("error", JsonObject(mapOf("code" to JsonPrimitive(code)) + extra))
+        put("attribution", attribution(null))
+        put("locationAttribution", locationCredit)
+    }.toString() + "\n"
+
+    fun candidates(query: String, places: List<Place>): Map<String, JsonElement> = mapOf(
+        "query" to JsonPrimitive(query),
+        "candidates" to JsonArray(
+            places.map {
+                buildJsonObject {
+                    put("name", it.label())
+                    put("latitude", JsonUnquotedLiteral(Fmt.two(it.location.latitude)))
+                    put("longitude", JsonUnquotedLiteral(Fmt.two(it.location.longitude)))
+                }
+            },
+        ),
+    )
 }
