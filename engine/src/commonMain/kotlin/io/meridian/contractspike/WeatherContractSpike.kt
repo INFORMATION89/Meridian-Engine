@@ -329,24 +329,27 @@ class WeatherContractEngine private constructor(
     private val clock: WeatherClock,
     private val store: WeatherStore?,
     private val placeSearcher: PlaceSearcher?,
+    private val alertProvider: AlertProvider?,
     @Suppress("UNUSED_PARAMETER") internalStorageMarker: Unit,
 ) : AutoCloseable {
     // Engines are created by Meridian (fixtures today, a factory later), never by consumers.
     internal constructor(
         source: WeatherSource,
         clock: WeatherClock,
-    ) : this(source, clock, null, null, Unit)
+    ) : this(source, clock, null, null, null, Unit)
 
     internal constructor(
         source: WeatherSource,
         clock: WeatherClock,
         storage: StorageOption,
         placeSearcher: PlaceSearcher? = null,
+        alertProvider: AlertProvider? = null,
     ) : this(
         source,
         clock,
         storage.createStore(clock),
         placeSearcher,
+        alertProvider,
         Unit,
     )
 
@@ -355,7 +358,8 @@ class WeatherContractEngine private constructor(
         clock: WeatherClock,
         store: WeatherStore,
         placeSearcher: PlaceSearcher? = null,
-    ) : this(source, clock, store, placeSearcher, Unit)
+        alertProvider: AlertProvider? = null,
+    ) : this(source, clock, store, placeSearcher, alertProvider, Unit)
 
     private val engineJob = SupervisorJob()
     private val engineScope = CoroutineScope(engineJob)
@@ -385,6 +389,19 @@ class WeatherContractEngine private constructor(
             listOf(WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE)),
             listOf(GEONAMES_ATTRIBUTION),
             clock.nowEpochMillis(),
+        )
+    }
+
+    /**
+     * Official alerts for a place. The place's coordinates never leave the device: the alert feed
+     * is national and the area test runs here. Outside supported regions the result is
+     * [AlertCoverage.NOT_COVERED] and nothing is requested.
+     */
+    @Throws(EngineClosedException::class, CancellationException::class)
+    suspend fun getAlerts(request: AlertRequest): AlertResult = withEngine {
+        alertProvider?.alerts(request) ?: AlertResult(
+            AlertCoverage.UNKNOWN, emptyList(), listOf(WeatherProblem(WeatherProblemCode.SOURCE_UNAVAILABLE)),
+            DataFreshness.FRESH, null, emptyList(), clock.nowEpochMillis(),
         )
     }
 

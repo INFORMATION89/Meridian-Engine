@@ -3,6 +3,8 @@
 package io.meridian.contractspike
 
 import io.ktor.client.HttpClient
+import io.meridian.alerts.AlertHttp
+import io.meridian.alerts.SmnAlertService
 import io.meridian.openmeteo.OpenMeteoBudget
 import io.meridian.openmeteo.OpenMeteoGeocoder
 import io.meridian.openmeteo.OpenMeteoSource
@@ -54,6 +56,7 @@ object MeridianEngine {
         clock,
         config.storage,
         OpenMeteoGeocoder(client, clock, budget),
+        SmnAlertService(AlertHttp(client) { kotlinx.coroutines.delay(it) }, clock),
     )
 }
 
