@@ -168,7 +168,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 - **S6. Owner: how Solstice gets Meridian.** Recommend a free GitHub Release or GitHub Packages AAR. Include the mobile notice files.
 - **S7. Android package (PR #77).** `.github/workflows/android-package.yml` builds the zip on `v*` tags into a draft release only. The PR CI built the zip ([run 47600170040](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47600170040), contents listed in the log: both AARs, LICENSE, THIRD-PARTY-NOTICES.md, CREDITS.md). **Done**, apart from the owner's first `v*` tag, which has not been pushed, so the tag and draft-release path is unexercised. Nothing is public without the owner's yes.
 - **S8. Android sample app.** Standalone sample using only the public API, run on an emulator in CI: forecast, search, location by coordinates, offline last forecast, alerts.
-- **S9. [Opus] Solstice-ready review.** Licences, credits, privacy, and the per-target report from AGENTS.md.
+- **S9. [Opus] Solstice-ready review. Done (2026-12-06).** Report: `docs/reports/S9_SOLSTICE_READY_REVIEW.md`. No blocker for S10 once S8 (#82) merges and its live Android read is recorded. Before a public release: list the Android/iOS runtime modules in `THIRD-PARTY-NOTICES.md` (L1).
 - **S10. Owner: approve Solstice-ready.** Then iOS packaging, then the blend resumes at task 35.
 
 ### Second source and blending (parts of M2 and M5)
