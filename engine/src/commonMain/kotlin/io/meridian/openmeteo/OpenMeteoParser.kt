@@ -150,7 +150,7 @@ internal object OpenMeteoParser {
                     value == null -> SampleValue.Missing(MissingReason.NOT_PROVIDED) to QualityState.UNKNOWN
                     else -> {
                         val converted = (value as? Double)?.let { it / spec.divisor }
-                        if (converted == null || !acceptable(spec, converted, value as Double)) {
+                        if (converted == null || !acceptable(spec, converted, value)) {
                             SampleValue.Missing(MissingReason.INVALID_AT_SOURCE) to QualityState.UNKNOWN
                         } else {
                             SampleValue.Present(converted) to QualityState.VALID

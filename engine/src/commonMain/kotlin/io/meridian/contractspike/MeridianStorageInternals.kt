@@ -9,7 +9,7 @@ import kotlin.native.HiddenFromObjC
 /** Module wiring reserved for official Meridian storage implementations. */
 @RequiresOptIn(level = RequiresOptIn.Level.ERROR)
 @Retention(AnnotationRetention.BINARY)
-annotation class InternalMeridianApi
+public annotation class InternalMeridianApi
 
 /**
  * The byte-store boundary for the official SQLite module. Record encoding and cache
@@ -18,21 +18,21 @@ annotation class InternalMeridianApi
 @InternalMeridianApi
 @OptIn(ExperimentalObjCRefinement::class)
 @HiddenFromObjC
-object MeridianStorageInternals {
-    interface Backend {
-        suspend fun read(key: String): ByteArray?
+public object MeridianStorageInternals {
+    public interface Backend {
+        public suspend fun read(key: String): ByteArray?
         /** The number of clears the store has seen. Shared by every engine using the same store. */
-        suspend fun clearGeneration(): Long
+        public suspend fun clearGeneration(): Long
 
         /** Writes nothing when the stored clear generation differs from [expectedClearGeneration]. */
-        suspend fun write(key: String, payload: ByteArray, retainUntilMillis: Long, expectedClearGeneration: Long)
-        suspend fun discard(key: String, payload: ByteArray)
+        public suspend fun write(key: String, payload: ByteArray, retainUntilMillis: Long, expectedClearGeneration: Long)
+        public suspend fun discard(key: String, payload: ByteArray)
         /** Deletes every record and increments the clear generation, atomically. */
-        suspend fun clear()
+        public suspend fun clear()
     }
 
     @JvmSynthetic
-    fun persistent(factory: (nowEpochMillis: () -> Long) -> Backend): StorageOption =
+    public fun persistent(factory: (nowEpochMillis: () -> Long) -> Backend): StorageOption =
         StorageOption(StorageOption.Kind.PERSISTENT) { clock ->
             PersistentWeatherStore(factory(clock::nowEpochMillis), clock)
         }

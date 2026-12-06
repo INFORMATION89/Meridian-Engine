@@ -118,31 +118,22 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.fork || github.job == 'android') }}
-      - name: Start local HTTP fixture server
-        run: |
-          python3 ci/fixture_server.py >/tmp/meridian-fixture.log 2>&1 &
-          for attempt in {1..10}; do
-            if curl -fsS http://127.0.0.1:8765/probe.json; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/meridian-fixture.log
-          exit 1
       - name: Verify committed Gradle Wrapper
         run: ./gradlew --version
       - name: Build, test and execute packaged JVM consumer
         run: |
-          ./gradlew --warning-mode=all --stacktrace :engine:desktopTest :meridian-storage-sqlite:desktopTest :desktop-consumer:installDist
+          ./gradlew --warning-mode=all --stacktrace :engine:desktopTest :meridian-storage-sqlite:desktopTest :tools:verification:test :desktop-consumer:installDist
           ./desktop-consumer/build/install/desktop-consumer/bin/desktop-consumer
       - name: Package and launch self-contained desktop app image
         run: |
           input_dir="desktop-consumer/build/install/desktop-consumer/lib"
           main_jar="$(basename "$input_dir"/desktop-consumer*.jar)"
           dest_dir="desktop-consumer/build/jpackage"
-          jpackage --type app-image --name MeridianProbe --input "$input_dir" --main-jar "$main_jar" --main-class io.meridian.consumer.MainKt --dest "$dest_dir"
+          jpackage --type app-image --name MeridianConsumer --input "$input_dir" --main-jar "$main_jar" --main-class io.meridian.consumer.MainKt --dest "$dest_dir"
           empty_path="$(mktemp -d)"
-          env -u JAVA_HOME -u JAVA_HOME_21_X64 PATH="$empty_path" "$PWD/$dest_dir/MeridianProbe/bin/MeridianProbe"
-          cp LICENSE THIRD-PARTY-NOTICES.md "$dest_dir/MeridianProbe/"
-          du -sh "$dest_dir/MeridianProbe"
+          env -u JAVA_HOME -u JAVA_HOME_21_X64 PATH="$empty_path" "$PWD/$dest_dir/MeridianConsumer/bin/MeridianConsumer"
+          cp LICENSE THIRD-PARTY-NOTICES.md "$dest_dir/MeridianConsumer/"
+          du -sh "$dest_dir/MeridianConsumer"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -168,19 +159,6 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.fork || github.job == 'android') }}
-      - name: Start local HTTP fixture server
-        shell: pwsh
-        run: |
-          Start-Process -FilePath python -ArgumentList @('ci/fixture_server.py') -WindowStyle Hidden
-          $ready = $false
-          for ($attempt = 0; $attempt -lt 10; $attempt++) {
-            try {
-              Invoke-WebRequest -Uri 'http://127.0.0.1:8765/probe.json' -UseBasicParsing | Out-Null
-              $ready = $true
-              break
-            } catch { Start-Sleep -Seconds 1 }
-          }
-          if (-not $ready) { throw 'Local HTTP fixture server did not start.' }
       - name: Verify committed Gradle Wrapper
         run: .\gradlew.bat --version
       - name: Build, test and execute packaged JVM consumer
@@ -198,13 +176,13 @@ jobs:
           $inputDir = (Resolve-Path ".\desktop-consumer\build\install\desktop-consumer\lib").Path
           $mainJar = (Get-ChildItem $inputDir -Filter "desktop-consumer*.jar" | Select-Object -First 1).Name
           $destDir = ".\desktop-consumer\build\jpackage"
-          jpackage --type app-image --name MeridianProbe --input $inputDir --main-jar $mainJar --main-class io.meridian.consumer.MainKt --dest $destDir
+          jpackage --type app-image --name MeridianConsumer --input $inputDir --main-jar $mainJar --main-class io.meridian.consumer.MainKt --dest $destDir
           Remove-Item Env:JAVA_HOME -ErrorAction SilentlyContinue
           Remove-Item Env:JAVA_HOME_21_X64 -ErrorAction SilentlyContinue
           $env:PATH = "$env:SystemRoot\System32"
-          & ".\desktop-consumer\build\jpackage\MeridianProbe\MeridianProbe.exe"
-          Copy-Item LICENSE, THIRD-PARTY-NOTICES.md -Destination "$destDir/MeridianProbe"
-          $size = (Get-ChildItem ".\desktop-consumer\build\jpackage\MeridianProbe" -Recurse -File | Measure-Object Length -Sum).Sum
+          & ".\desktop-consumer\build\jpackage\MeridianConsumer\MeridianConsumer.exe"
+          Copy-Item LICENSE, THIRD-PARTY-NOTICES.md -Destination "$destDir/MeridianConsumer"
+          $size = (Get-ChildItem ".\desktop-consumer\build\jpackage\MeridianConsumer" -Recurse -File | Measure-Object Length -Sum).Sum
           Write-Host ("Self-contained app image size: {0:N1} MiB" -f ($size / 1MB))
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
@@ -257,7 +235,7 @@ jobs:
             apple=false
             while IFS= read -r file; do
               case "$file" in
-                android-consumer/*|desktop-consumer/*|engine/src/androidMain/*|engine/src/desktopMain/*|engine/src/desktopTest/*|datasets/*|docs/*|*.md) ;;
+                android-consumer/*|desktop-consumer/*|tools/*|engine/src/androidMain/*|engine/src/desktopMain/*|engine/src/desktopTest/*|datasets/*|docs/*|*.md) ;;
                 *) apple=true ;;
               esac
             done < <(git diff --name-only "$BASE_SHA"...HEAD)
@@ -281,7 +259,7 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.fork || github.job == 'android') }}
-      - name: Start local HTTP fixture server
+      - name: Start local HTTP fixture server (Darwin transport test)
         run: |
           python3 ci/fixture_server.py >/tmp/meridian-fixture.log 2>&1 &
           for attempt in {1..10}; do
@@ -301,11 +279,11 @@ jobs:
           input_dir="desktop-consumer/build/install/desktop-consumer/lib"
           main_jar="$(basename "$input_dir"/desktop-consumer*.jar)"
           dest_dir="desktop-consumer/build/jpackage"
-          jpackage --type app-image --name MeridianProbe --input "$input_dir" --main-jar "$main_jar" --main-class io.meridian.consumer.MainKt --dest "$dest_dir"
+          jpackage --type app-image --name MeridianConsumer --input "$input_dir" --main-jar "$main_jar" --main-class io.meridian.consumer.MainKt --dest "$dest_dir"
           empty_path="$(mktemp -d)"
-          env -u JAVA_HOME -u JAVA_HOME_21_X64 PATH="$empty_path" "$PWD/$dest_dir/MeridianProbe.app/Contents/MacOS/MeridianProbe"
-          cp LICENSE THIRD-PARTY-NOTICES.md "$dest_dir/MeridianProbe.app/"
-          du -sh "$dest_dir/MeridianProbe.app"
+          env -u JAVA_HOME -u JAVA_HOME_21_X64 PATH="$empty_path" "$PWD/$dest_dir/MeridianConsumer.app/Contents/MacOS/MeridianConsumer"
+          cp LICENSE THIRD-PARTY-NOTICES.md "$dest_dir/MeridianConsumer.app/"
+          du -sh "$dest_dir/MeridianConsumer.app"
       - name: Prepare Swift package consumer and stage license notices
         run: |
           mkdir -p ios-consumer/Frameworks
@@ -415,15 +393,6 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.fork || github.job == 'android') }}
-      - name: Start local HTTP fixture server
-        run: |
-          python3 ci/fixture_server.py >/tmp/meridian-fixture.log 2>&1 &
-          for attempt in {1..10}; do
-            if curl -fsS http://127.0.0.1:8765/probe.json; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/meridian-fixture.log
-          exit 1
       - name: Run Android host-side common tests
         run: ./gradlew --warning-mode=all --stacktrace :engine:testAndroidHostTest
       - name: Run Android x86_64 emulator instrumentation tests

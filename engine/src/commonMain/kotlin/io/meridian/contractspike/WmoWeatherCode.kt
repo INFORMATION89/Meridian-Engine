@@ -2,7 +2,7 @@ package io.meridian.contractspike
 
 /** A Meridian weather condition. Display text belongs to the consumer. */
 @ExperimentalWeatherContractSpike
-enum class WeatherCondition {
+public enum class WeatherCondition {
     CLEAR,
     MAINLY_CLEAR,
     PARTLY_CLOUDY,
@@ -36,7 +36,7 @@ enum class WeatherCondition {
 
 /** Maps WMO weather codes (M1 spec 6.4) to [WeatherCondition]. Any code not in the table is invalid. */
 @ExperimentalWeatherContractSpike
-object WmoWeatherCode {
+public object WmoWeatherCode {
     private val table: Map<Int, WeatherCondition> = mapOf(
         0 to WeatherCondition.CLEAR,
         1 to WeatherCondition.MAINLY_CLEAR,
@@ -70,10 +70,10 @@ object WmoWeatherCode {
     )
 
     /** The condition for [code], or null when the code is not in the table. */
-    fun conditionOf(code: Int): WeatherCondition? = table[code]
+    public fun conditionOf(code: Int): WeatherCondition? = table[code]
 
     /** The condition for a stored code value (a sample's number), or null if it is not a table code. */
-    fun conditionOf(value: Double): WeatherCondition? {
+    public fun conditionOf(value: Double): WeatherCondition? {
         val whole = value.toInt()
         return if (whole.toDouble() == value) table[whole] else null
     }

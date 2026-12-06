@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalWeatherContractSpike::class)
+
 package io.meridian.contractspike
 
 /**
@@ -8,7 +10,7 @@ package io.meridian.contractspike
 
 /** Value equality for contract classes, written once instead of per class. */
 @ExperimentalWeatherContractSpike
-abstract class ValueObject internal constructor() {
+public abstract class ValueObject internal constructor() {
     internal abstract val parts: List<Any?>
 
     final override fun equals(other: Any?): Boolean =
@@ -21,38 +23,38 @@ abstract class ValueObject internal constructor() {
 
 /** An open set of measured or forecast quantities, identified by a stable string id. */
 @ExperimentalWeatherContractSpike
-class Quantity internal constructor(val id: String) : ValueObject() {
+public class Quantity internal constructor(public val id: String) : ValueObject() {
     override val parts: List<Any?> get() = listOf(id)
 
-    companion object {
-        val AIR_TEMPERATURE = Quantity("air_temperature")
-        val APPARENT_TEMPERATURE = Quantity("apparent_temperature")
-        val PRECIPITATION_AMOUNT = Quantity("precipitation_amount")
-        val RELATIVE_HUMIDITY = Quantity("relative_humidity")
-        val PRECIPITATION_PROBABILITY = Quantity("precipitation_probability")
-        val WIND_SPEED = Quantity("wind_speed")
-        val WIND_FROM_DIRECTION = Quantity("wind_from_direction")
-        val WIND_GUST_SPEED = Quantity("wind_gust_speed")
-        val CLOUD_COVER = Quantity("cloud_cover")
-        val WEATHER_CODE = Quantity("weather_code")
-        val DAYLIGHT = Quantity("daylight")
-        val UV_INDEX = Quantity("uv_index")
+    public companion object {
+        public val AIR_TEMPERATURE: Quantity = Quantity("air_temperature")
+        public val APPARENT_TEMPERATURE: Quantity = Quantity("apparent_temperature")
+        public val PRECIPITATION_AMOUNT: Quantity = Quantity("precipitation_amount")
+        public val RELATIVE_HUMIDITY: Quantity = Quantity("relative_humidity")
+        public val PRECIPITATION_PROBABILITY: Quantity = Quantity("precipitation_probability")
+        public val WIND_SPEED: Quantity = Quantity("wind_speed")
+        public val WIND_FROM_DIRECTION: Quantity = Quantity("wind_from_direction")
+        public val WIND_GUST_SPEED: Quantity = Quantity("wind_gust_speed")
+        public val CLOUD_COVER: Quantity = Quantity("cloud_cover")
+        public val WEATHER_CODE: Quantity = Quantity("weather_code")
+        public val DAYLIGHT: Quantity = Quantity("daylight")
+        public val UV_INDEX: Quantity = Quantity("uv_index")
     }
 }
 
 @ExperimentalWeatherContractSpike
-class VerticalReference internal constructor(val id: String) : ValueObject() {
+public class VerticalReference internal constructor(public val id: String) : ValueObject() {
     override val parts: List<Any?> get() = listOf(id)
 
-    companion object {
-        val ABOVE_GROUND_2M = VerticalReference("above_ground_2m")
-        val ABOVE_GROUND_10M = VerticalReference("above_ground_10m")
-        val MEAN_SEA_LEVEL = VerticalReference("mean_sea_level")
+    public companion object {
+        public val ABOVE_GROUND_2M: VerticalReference = VerticalReference("above_ground_2m")
+        public val ABOVE_GROUND_10M: VerticalReference = VerticalReference("above_ground_10m")
+        public val MEAN_SEA_LEVEL: VerticalReference = VerticalReference("mean_sea_level")
     }
 }
 
 @ExperimentalWeatherContractSpike
-class MethodId internal constructor(val id: String, val version: String) : ValueObject() {
+public class MethodId internal constructor(public val id: String, public val version: String) : ValueObject() {
     init {
         require(id.isNotBlank() && version.isNotBlank()) { "A method needs an id and a version." }
     }
@@ -61,7 +63,7 @@ class MethodId internal constructor(val id: String, val version: String) : Value
 }
 
 @ExperimentalWeatherContractSpike
-enum class WeatherUnit {
+public enum class WeatherUnit {
     CELSIUS,
     MILLIMETRES,
 
@@ -82,7 +84,7 @@ enum class WeatherUnit {
 
 /** What each sample's time means. */
 @ExperimentalWeatherContractSpike
-enum class TimeStatistic {
+public enum class TimeStatistic {
     INSTANTANEOUS,
     MEAN,
     MINIMUM,
@@ -94,7 +96,7 @@ enum class TimeStatistic {
 }
 
 @ExperimentalWeatherContractSpike
-enum class MissingReason {
+public enum class MissingReason {
     NOT_PROVIDED,
     INVALID_AT_SOURCE,
     OUT_OF_COVERAGE,
@@ -102,14 +104,14 @@ enum class MissingReason {
 
 /** INVALID is not a state of a present value: an invalid value becomes Missing(INVALID_AT_SOURCE). */
 @ExperimentalWeatherContractSpike
-enum class QualityState {
+public enum class QualityState {
     VALID,
     SUSPECT,
     UNKNOWN,
 }
 
 @ExperimentalWeatherContractSpike
-enum class DataNature {
+public enum class DataNature {
     OBSERVATION,
     FORECAST,
     BLEND,
@@ -118,7 +120,7 @@ enum class DataNature {
 }
 
 @ExperimentalWeatherContractSpike
-enum class TransformationKind {
+public enum class TransformationKind {
     INTERPOLATED,
     AGGREGATED,
     RESAMPLED,
@@ -126,7 +128,7 @@ enum class TransformationKind {
 }
 
 @ExperimentalWeatherContractSpike
-class CalendarDate internal constructor(val year: Int, val month: Int, val day: Int) : ValueObject() {
+public class CalendarDate internal constructor(public val year: Int, public val month: Int, public val day: Int) : ValueObject() {
     init {
         require(year in 1..9999 && month in 1..12 && day in 1..31) { "Invalid calendar date." }
     }
@@ -136,7 +138,7 @@ class CalendarDate internal constructor(val year: Int, val month: Int, val day: 
 
 /** An IANA time-zone identifier. Only the form is checked here; resolving it is M1 work. */
 @ExperimentalWeatherContractSpike
-class TimeZoneId internal constructor(val id: String) : ValueObject() {
+public class TimeZoneId internal constructor(public val id: String) : ValueObject() {
     init {
         require(id == "UTC" || (id.length <= 64 && id.matches(Regex("[A-Za-z0-9_+\\-]+(/[A-Za-z0-9_+\\-]+)+")))) {
             "Not an IANA time-zone identifier."
@@ -147,20 +149,20 @@ class TimeZoneId internal constructor(val id: String) : ValueObject() {
 }
 
 @ExperimentalWeatherContractSpike
-sealed interface ValidTime {
+public sealed interface ValidTime {
     /** The first instant this time covers. For an instant, the instant itself. */
-    val startEpochMillis: Long
+    public val startEpochMillis: Long
 
     /** An instantaneous value, or an observation's measurement instant. */
-    class At internal constructor(val epochMillis: Long) : ValueObject(), ValidTime {
+    public class At internal constructor(public val epochMillis: Long) : ValueObject(), ValidTime {
         override val startEpochMillis: Long get() = epochMillis
         override val parts: List<Any?> get() = listOf(epochMillis)
     }
 
     /** [startEpochMillis, endEpochMillis): start inclusive, end exclusive. */
-    class Interval internal constructor(
+    public class Interval internal constructor(
         override val startEpochMillis: Long,
-        val endEpochMillis: Long,
+        public val endEpochMillis: Long,
     ) : ValueObject(), ValidTime {
         init {
             require(endEpochMillis > startEpochMillis) { "An interval must end after it starts." }
@@ -173,10 +175,10 @@ sealed interface ValidTime {
      * A calendar day in [FeatureData.timeZone], with resolved UTC bounds so consumers never
      * compute daylight-saving transitions. A day can be 23, 24 or 25 hours long.
      */
-    class LocalDay internal constructor(
-        val date: CalendarDate,
+    public class LocalDay internal constructor(
+        public val date: CalendarDate,
         override val startEpochMillis: Long,
-        val endEpochMillis: Long,
+        public val endEpochMillis: Long,
     ) : ValueObject(), ValidTime {
         init {
             require(endEpochMillis > startEpochMillis) { "A day must end after it starts." }
@@ -187,9 +189,9 @@ sealed interface ValidTime {
 }
 
 @ExperimentalWeatherContractSpike
-sealed interface SampleValue {
+public sealed interface SampleValue {
     /** A finite number. Zero is a valid present value. */
-    class Present internal constructor(val value: Double) : ValueObject(), SampleValue {
+    public class Present internal constructor(public val value: Double) : ValueObject(), SampleValue {
         init {
             require(value.isFinite()) { "Weather values must be finite." }
         }
@@ -198,17 +200,17 @@ sealed interface SampleValue {
     }
 
     /** No number at all, with the reason. A missing value is never a sentinel. */
-    class Missing internal constructor(val reason: MissingReason) : ValueObject(), SampleValue {
+    public class Missing internal constructor(public val reason: MissingReason) : ValueObject(), SampleValue {
         override val parts: List<Any?> get() = listOf(reason)
     }
 }
 
 @ExperimentalWeatherContractSpike
-class SourceIdentity internal constructor(
-    val providerId: String,
-    val productId: String?,
-    val productVersion: String?,
-    val stationId: String?,
+public class SourceIdentity internal constructor(
+    public val providerId: String,
+    public val productId: String?,
+    public val productVersion: String?,
+    public val stationId: String?,
 ) : ValueObject() {
     init {
         require(providerId.isNotBlank()) { "A source needs a provider id." }
@@ -218,10 +220,10 @@ class SourceIdentity internal constructor(
 }
 
 @ExperimentalWeatherContractSpike
-class Retrieval internal constructor(
-    val fetchedAtEpochMillis: Long,
-    val expiresAtEpochMillis: Long,
-    val freshness: DataFreshness,
+public class Retrieval internal constructor(
+    public val fetchedAtEpochMillis: Long,
+    public val expiresAtEpochMillis: Long,
+    public val freshness: DataFreshness,
 ) : ValueObject() {
     init {
         require(expiresAtEpochMillis > fetchedAtEpochMillis) { "Cache expiry must be later than fetch time." }
@@ -231,32 +233,32 @@ class Retrieval internal constructor(
 }
 
 @ExperimentalWeatherContractSpike
-class NativeResolution internal constructor(
-    val timeStepMillis: Long?,
-    val gridSpacingMeters: Double?,
-    val gridCell: GridCell? = null,
+public class NativeResolution internal constructor(
+    public val timeStepMillis: Long?,
+    public val gridSpacingMeters: Double?,
+    public val gridCell: GridCell? = null,
 ) : ValueObject() {
     override val parts: List<Any?> get() = listOf(timeStepMillis, gridSpacingMeters, gridCell)
 }
 
 @ExperimentalWeatherContractSpike
-sealed interface Derivation {
+public sealed interface Derivation {
     /** The value as the source supplied it, apart from canonical unit conversion. */
-    object Native : Derivation
+    public object Native : Derivation
 
     /** A one-input transformation. */
-    class Transformed internal constructor(
-        val kind: TransformationKind,
-        val method: MethodId,
-        val input: Provenance,
+    public class Transformed internal constructor(
+        public val kind: TransformationKind,
+        public val method: MethodId,
+        public val input: Provenance,
     ) : ValueObject(), Derivation {
         override val parts: List<Any?> get() = listOf(kind, method, input)
     }
 
     /** Several inputs combined. Weights are present only when the method uses them. */
-    class Combined internal constructor(
-        val method: MethodId,
-        val contributions: List<Contribution>,
+    public class Combined internal constructor(
+        public val method: MethodId,
+        public val contributions: List<Contribution>,
     ) : ValueObject(), Derivation {
         init {
             require(contributions.isNotEmpty()) { "A combination needs at least one input." }
@@ -267,7 +269,7 @@ sealed interface Derivation {
 }
 
 @ExperimentalWeatherContractSpike
-class Contribution internal constructor(val input: Provenance, val weight: Double?) : ValueObject() {
+public class Contribution internal constructor(public val input: Provenance, public val weight: Double?) : ValueObject() {
     init {
         require(weight == null || weight.isFinite()) { "A weight must be finite." }
     }
@@ -277,13 +279,13 @@ class Contribution internal constructor(val input: Provenance, val weight: Doubl
 
 /** Facts shared by many samples. Equal records are interned, so samples share one instance. */
 @ExperimentalWeatherContractSpike
-class Provenance internal constructor(
-    val nature: DataNature,
-    val source: SourceIdentity?,
-    val issuedAtEpochMillis: Long?,
-    val retrieval: Retrieval?,
-    val nativeResolution: NativeResolution?,
-    val derivation: Derivation,
+public class Provenance internal constructor(
+    public val nature: DataNature,
+    public val source: SourceIdentity?,
+    public val issuedAtEpochMillis: Long?,
+    public val retrieval: Retrieval?,
+    public val nativeResolution: NativeResolution?,
+    public val derivation: Derivation,
 ) : ValueObject() {
     init {
         require(nature != DataNature.OBSERVATION || issuedAtEpochMillis == null) {
@@ -301,14 +303,14 @@ class Provenance internal constructor(
 }
 
 @ExperimentalWeatherContractSpike
-class Sample internal constructor(
-    val validTime: ValidTime,
-    val value: SampleValue,
-    val quality: QualityState,
-    val provenance: Provenance,
+public class Sample internal constructor(
+    public val validTime: ValidTime,
+    public val value: SampleValue,
+    public val quality: QualityState,
+    public val provenance: Provenance,
 ) : ValueObject() {
     /** Forecast lead: issue time to the start of the valid time. Null for observations. */
-    val forecastLeadMillis: Long?
+    public val forecastLeadMillis: Long?
         get() = provenance.issuedAtEpochMillis?.let { validTime.startEpochMillis - it }
 
     override val parts: List<Any?> get() = listOf(validTime, value, quality, provenance)
@@ -316,13 +318,13 @@ class Sample internal constructor(
 
 /** One quantity with one statistic. Samples are ordered by valid start; the index carries no meaning. */
 @ExperimentalWeatherContractSpike
-class Series internal constructor(
-    val quantity: Quantity,
-    val unit: WeatherUnit,
-    val statistic: TimeStatistic,
-    val vertical: VerticalReference?,
-    val method: MethodId?,
-    val samples: List<Sample>,
+public class Series internal constructor(
+    public val quantity: Quantity,
+    public val unit: WeatherUnit,
+    public val statistic: TimeStatistic,
+    public val vertical: VerticalReference?,
+    public val method: MethodId?,
+    public val samples: List<Sample>,
 ) : ValueObject() {
     init {
         require(quantity != Quantity.APPARENT_TEMPERATURE || method != null) {
@@ -346,11 +348,11 @@ class Series internal constructor(
 }
 
 @ExperimentalWeatherContractSpike
-class FeatureData internal constructor(
-    val feature: WeatherFeature,
+public class FeatureData internal constructor(
+    public val feature: WeatherFeature,
     /** IANA zone of the place. Required for LocalDay samples; a source that knows the zone may set it for other features too. */
-    val timeZone: TimeZoneId?,
-    val series: List<Series>,
+    public val timeZone: TimeZoneId?,
+    public val series: List<Series>,
 ) : ValueObject() {
     init {
         require(series.isNotEmpty()) { "Feature data must contain at least one series." }
@@ -360,7 +362,7 @@ class FeatureData internal constructor(
     }
 
     /** The least fresh retrieval behind this data: STALE if any input is stale. */
-    val freshness: DataFreshness
+    public val freshness: DataFreshness
         get() = if (retrievals().any { it.freshness == DataFreshness.STALE }) DataFreshness.STALE else DataFreshness.FRESH
 
     override val parts: List<Any?> get() = listOf(feature, timeZone, series)

@@ -55,6 +55,7 @@ internal class AlertHttp(
                     if (!response.status.isSuccess()) return@execute null
                     val length = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
                     if (length != null && length > maxBytes) return@execute TooLarge
+                    @Suppress("DEPRECATION")
                     val bytes = response.bodyAsChannel().readRemaining(maxBytes + 1).readByteArray()
                     if (bytes.size > maxBytes) TooLarge else bytes.decodeToString()
                 }

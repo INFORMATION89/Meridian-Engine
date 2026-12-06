@@ -1,0 +1,9 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:SqliteStorage.kt$internal fun desktopStorageDirectory( appId: String, os: String = System.getProperty("os.name"), home: Path = Path.of(System.getProperty("user.home")), env: (String) -&gt; String? = System::getenv, ): Path</ID>
+    <ID>MagicNumber:SqliteStorage.kt$253</ID>
+    <ID>TooGenericExceptionCaught:SqliteStorage.kt$failure: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

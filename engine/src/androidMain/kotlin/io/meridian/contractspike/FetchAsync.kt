@@ -20,20 +20,20 @@ private val asyncScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
  * share no intermediate source set; keep them identical.
  */
 @ExperimentalWeatherContractSpike
-fun WeatherContractEngine.fetchAsync(request: WeatherRequest): CompletableFuture<WeatherResult> =
+public fun WeatherContractEngine.fetchAsync(request: WeatherRequest): CompletableFuture<WeatherResult> =
     asyncScope.future { fetch(request) }
 
 /** Java-friendly place search with the same cancellation behaviour as [fetchAsync]. */
 @ExperimentalWeatherContractSpike
-fun WeatherContractEngine.searchPlacesAsync(request: PlaceSearchRequest): CompletableFuture<PlaceSearchResult> =
+public fun WeatherContractEngine.searchPlacesAsync(request: PlaceSearchRequest): CompletableFuture<PlaceSearchResult> =
     asyncScope.future { searchPlaces(request) }
 
 /** Java-friendly official alerts with the same cancellation behaviour as [fetchAsync]. */
 @ExperimentalWeatherContractSpike
-fun WeatherContractEngine.getAlertsAsync(request: AlertRequest): CompletableFuture<AlertResult> =
+public fun WeatherContractEngine.getAlertsAsync(request: AlertRequest): CompletableFuture<AlertResult> =
     asyncScope.future { getAlerts(request) }
 
 /** Java-friendly cache deletion with the same cancellation behaviour as [fetchAsync]. */
 @ExperimentalWeatherContractSpike
-fun WeatherContractEngine.clearStoredDataAsync(): CompletableFuture<Unit> =
+public fun WeatherContractEngine.clearStoredDataAsync(): CompletableFuture<Unit> =
     asyncScope.future { clearStoredData() }

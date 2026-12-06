@@ -14,9 +14,9 @@ import java.util.Properties
 
 /** Official optional desktop storage. The application ID selects an OS-standard data directory. */
 @ExperimentalWeatherContractSpike
-object SqliteStorage {
+public object SqliteStorage {
     @JvmStatic
-    fun persistent(appId: String): StorageOption {
+    public fun persistent(appId: String): StorageOption {
         val file = desktopStorageDirectory(appId).resolve(DATABASE_NAME)
         return sqliteStorage { openDesktopCache(file) }
     }

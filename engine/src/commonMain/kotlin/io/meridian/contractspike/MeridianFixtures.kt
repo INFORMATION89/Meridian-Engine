@@ -6,7 +6,7 @@ import kotlinx.coroutines.awaitCancellation
 
 /** Deterministic scenarios for consumer tests. None of them is a weather provider. */
 @ExperimentalWeatherContractSpike
-enum class FixtureScenario {
+public enum class FixtureScenario {
     /** Every requested feature is available. */
     ALL_AVAILABLE,
 
@@ -25,12 +25,12 @@ enum class FixtureScenario {
  * call started and whether it was cancelled. Both flags are safe to poll from any thread.
  */
 @ExperimentalWeatherContractSpike
-class FixtureObserver {
+public class FixtureObserver {
     private val startedSignal = CompletableDeferred<Unit>()
     private val cancelledSignal = CompletableDeferred<Unit>()
 
-    val started: Boolean get() = startedSignal.isCompleted
-    val cancelled: Boolean get() = cancelledSignal.isCompleted
+    public val started: Boolean get() = startedSignal.isCompleted
+    public val cancelled: Boolean get() = cancelledSignal.isCompleted
 
     internal fun markStarted() {
         startedSignal.complete(Unit)
@@ -43,15 +43,15 @@ class FixtureObserver {
 
 /** A clock that only moves when a test says so. */
 @ExperimentalWeatherContractSpike
-class FixtureClock(startEpochMillis: Long) {
+public class FixtureClock(startEpochMillis: Long) {
     private var now: Long = startEpochMillis
 
-    fun advanceBy(millis: Long) {
+    public fun advanceBy(millis: Long) {
         require(millis >= 0) { "A fixture clock only moves forward." }
         now += millis
     }
 
-    fun nowEpochMillis(): Long = now
+    public fun nowEpochMillis(): Long = now
 
     internal fun asWeatherClock(): WeatherClock = object : WeatherClock {
         override fun nowEpochMillis(): Long = this@FixtureClock.nowEpochMillis()
@@ -63,8 +63,8 @@ class FixtureClock(startEpochMillis: Long) {
  * Data times are computed from the fixture clock at the moment of each fetch.
  */
 @ExperimentalWeatherContractSpike
-object MeridianFixtures {
-    fun engine(
+public object MeridianFixtures {
+    public fun engine(
         scenario: FixtureScenario,
         clock: FixtureClock,
         storage: StorageOption,
@@ -81,7 +81,7 @@ object MeridianFixtures {
      * Open-Meteo source reads a fixed, hand-built response instead of the network. Data
      * times follow [clock] at each fetch. All three features are available.
      */
-    fun openMeteoEngine(clock: FixtureClock, storage: StorageOption): WeatherContractEngine =
+    public fun openMeteoEngine(clock: FixtureClock, storage: StorageOption): WeatherContractEngine =
         MeridianEngine.create(
             EngineConfig(storage = storage),
             io.meridian.openmeteo.OpenMeteoFixtureEngine.client {
@@ -95,7 +95,7 @@ object MeridianFixtures {
      * network (an area around Mexico City; expires about 9 hours after the fixed fixture clock).
      * Forecast and place search are served by the same Open-Meteo fixture as [openMeteoEngine]. Not recorded data.
      */
-    fun alertsEngine(clock: FixtureClock, storage: StorageOption): WeatherContractEngine =
+    public fun alertsEngine(clock: FixtureClock, storage: StorageOption): WeatherContractEngine =
         MeridianEngine.create(EngineConfig(storage = storage), io.meridian.alerts.AlertFixtureEngine.client(
                 io.meridian.openmeteo.OpenMeteoFixtureEngine { io.meridian.openmeteo.OpenMeteoFixtureBody.forNow(clock.nowEpochMillis()) },
             ),

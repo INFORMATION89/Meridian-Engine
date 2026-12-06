@@ -12,7 +12,6 @@ import io.meridian.contractspike.WeatherProblem
 import io.meridian.contractspike.WeatherProblemCode
 import io.meridian.contractspike.WeatherRequest
 import io.meridian.contractspike.WeatherSource
-import io.meridian.verification.fixed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

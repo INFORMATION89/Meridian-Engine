@@ -16,12 +16,12 @@ import kotlin.time.Clock
  * supply their own (ADR-0004 and the M0.2 changelog). Today the only source is Open-Meteo.
  */
 @ExperimentalWeatherContractSpike
-class EngineSource internal constructor(internal val kind: Kind) {
+public class EngineSource internal constructor(internal val kind: Kind) {
     internal enum class Kind { OPEN_METEO }
 
-    companion object {
+    public companion object {
         /** Open-Meteo's free forecast API (non-commercial use; the source credit is required). */
-        fun openMeteo(): EngineSource = EngineSource(Kind.OPEN_METEO)
+        public fun openMeteo(): EngineSource = EngineSource(Kind.OPEN_METEO)
     }
 }
 
@@ -30,9 +30,9 @@ class EngineSource internal constructor(internal val kind: Kind) {
  * unless the app turns it on. v0.1 engines use exactly one source.
  */
 @ExperimentalWeatherContractSpike
-class EngineConfig(
-    val sources: List<EngineSource> = listOf(EngineSource.openMeteo()),
-    val storage: StorageOption = StorageOption.none(),
+public class EngineConfig(
+    public val sources: List<EngineSource> = listOf(EngineSource.openMeteo()),
+    public val storage: StorageOption = StorageOption.none(),
 ) {
     init {
         require(sources.size == 1) { "An engine uses exactly one source in this version." }
@@ -41,8 +41,8 @@ class EngineConfig(
 
 /** The real way to create an engine. Creating one does no network or disk work. */
 @ExperimentalWeatherContractSpike
-object MeridianEngine {
-    fun create(config: EngineConfig = EngineConfig()): WeatherContractEngine =
+public object MeridianEngine {
+    public fun create(config: EngineConfig = EngineConfig()): WeatherContractEngine =
         create(config, createOpenMeteoHttpClient(), SystemWeatherClock)
 
     /** Same wiring with a given HTTP client and clock, for fixtures and same-module tests. */
