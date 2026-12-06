@@ -1,6 +1,60 @@
-# Meridian M3: official alerts (CAP, WMO, FOSS Public Alert Server)
+# Meridian M3: official alerts (CAP)
 
-**Status:** historical alert-normalization proposal (2026-11-23), based on CAP 1.2 and public WMO/KDE/FPAS documentation. It does not approve an alert provider or an integration. Re-check current feed availability, official issuing authority, schema, terms, licence, attribution, service status, and privacy before implementation. Do not use a third-party aggregator's code as an implementation template.
+## S4: Mexico alerts for Solstice-ready
+
+**Status:** proposed by Opus on 2026-12-06 (task S4). The source needs the owner's yes before S5 starts. Sections below this one are the original 2026-11-23 proposal and apply only where this section points to them.
+
+### Source
+
+Meridian reads the official CAP feed of Mexico's Servicio Meteorológico Nacional (SMN, part of CONAGUA) directly. No aggregator sits in between.
+
+| Item | What was checked on 2026-12-06 |
+|---|---|
+| Feed | `https://smn.conagua.gob.mx/tools/PHP/feedsmn/cap.php`, an Atom feed titled "Avisos del SMN". It returned HTTP 200, about 300 KB and 471 entries, dated 2026-07-12 to 2026-12-05. Each entry links to one CAP 1.2 file under `.../feedsmn/FILES/xml_cap/`. The WMO Severe Weather Information Centre lists the same address as SMN's feed (search result; the WMO site itself was not reachable from this environment). |
+| Licence | The feed's own `rights` element: "Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)". |
+| Terms | SMN's "Términos y Condiciones de uso de Datos del SMN": the data are open to reuse with explicit credit to the institution. Users must always cite the source, must never pose as an official channel, must respect the data's update cycles, and must not make mass or unjustified automated requests. No warranty of availability. Copying the original material for direct profit is prohibited; Meridian is free (owner decision), so this does not apply. |
+| Message shape | One recorded message: namespace `urn:oasis:names:tc:emergency:cap:1.2`, `status` Actual, `msgType` Alert, `scope` Public, no `references`, one `info` block in `es-MX`, category Met, event "Aviso de lluvias", `effective` and `expires` given, `onset` absent, one area with one polygon of 10 points, no geocode. |
+| Hazards carried | Every one of the 471 entries is a rain alert (`avisossmn-lluvias-...`). SMN's tropical-cyclone, cold-front and volcano notices are published as web pages, not in this feed. |
+
+**Rejected for Solstice-ready:**
+- **FOSS Public Alert Server (KDE):** its terms of service are still unread (the host was unreachable again on 2026-12-06), its own documentation calls it not production-ready, and the request would send a bounding box around the user to a third party. Not needed while SMN publishes directly.
+- **WMO Severe Weather Information Centre as a route:** it lists SMN's feed but adds nothing a direct read lacks. Revisit for countries beyond Mexico.
+
+### What the owner is asked to approve
+
+- Use SMN's CAP feed directly, under CC BY 4.0, with the credit "Avisos: Servicio Meteorológico Nacional (SMN), CC BY 4.0".
+- Accept that, as published today, the feed covers **rain alerts only**. Solstice should call them official rain alerts until SMN adds other hazards. Meridian picks up new hazards in the same feed with no code change, because it never filters by event.
+
+### Request rules
+
+- **No location sent.** The feed is national. The point-in-area test runs on the device (S1 §7).
+- **Polling:** the feed is read only when the app asks for alerts, at most once every 15 minutes per engine. Within that window the saved feed answers. With storage off, the in-memory copy answers.
+- **Messages are fetched once.** A CAP file's address changes with each new message, so a downloaded message is cached by address until it expires. Only entries updated in the last 7 days are fetched. Every message seen so far expired within two days, so this bound is generous; it is a constant, not a setting.
+- **Budget:** at most 20 message downloads per feed read, newest first. If more are pending, the rest wait for the next read and the result reports `RATE_LIMITED`.
+- Same transport rules as the forecast source: the Meridian User-Agent, timeouts, bounded retries, a 2 MB cap on the feed and 256 KB per message, same-host redirects only, no logging of addresses, coordinates or content.
+- **Risk to verify in S5:** one download of a message file from this environment returned an HTML error page with HTTP 200, while a second client got the CAP file. S5 treats any response that is not CAP 1.2 XML as `SOURCE_RESPONSE_INVALID` for that message, and records whether the packaged CLI and the Android sample can download messages. If they can't, S5 stops and reports instead of working around the server's filter.
+
+### Processing (changes to the original proposal)
+
+- **Filters:** only `status` Actual, `scope` Public, `msgType` Alert or Update; Cancel withdraws what it references. SMN sends no `references` today, so each message stands alone until it expires. Meridian never guesses that two messages describe the same event: two overlapping rain alerts both show, ordered as below.
+- **Area:** polygons and circles only (great-circle distance for circles, edges count as inside, no buffer). A geocode-only message can't be tested on the device, so S5 doesn't show it and reports `SOURCE_RESPONSE_INVALID`; none appears in the recorded feed. `REGION_CODE_ONLY` (S1 §7) stays reserved for a later geocode table.
+- **Lifetime:** shown from `effective` (else `sent`) until `expires`. A message with no `expires` is dropped and reported, not given an estimated lifetime: SMN always sets it, and an invented expiry could keep a stale alert on screen. `expiryEstimated` therefore stays false in S5.
+- **Personal data:** CAP `parameter` and `contact` values are never exposed or stored. SMN's messages name the forecasters who wrote and reviewed them.
+- **Coverage (S1 §7):** `NOT_COVERED` when the place is outside Mexico; `COVERED` when inside and the feed was read, or a saved copy is within the request's stale limit; `UNKNOWN` when inside but the feed failed and nothing usable was saved. "Inside Mexico" uses Natural Earth's 1:10m country boundary (public domain), simplified to at most 1 km error and bundled with its provenance; places within 5 km of it count as inside, so coastal towns and islands aren't misreported. A bounding box is not enough: it would call San Diego "covered, no alerts".
+- Ordering, CAP field mapping and the point-in-polygon rules stay as in the original proposal below.
+
+### Fixtures and tests for S5
+
+- Recorded, with the CC BY 4.0 credit in the fixture's provenance file: the Atom feed (trimmed to a few entries), one rain alert with a polygon, two overlapping alerts, an expired alert, and synthetic files for Cancel, Update with `references`, a Test message, a geocode-only message, a missing `expires`, a non-CAP HTML response and a malformed file.
+- The S1 §8 tests for S5, plus: no request carries coordinates; message files are downloaded once; the 15-minute and 20-message limits; forecaster names never reach `OfficialAlert`.
+
+### Done when (S5)
+
+Tests pass on the full platform matrix, and one documented live run per desktop system and the Android sample reads the real feed, within these limits.
+
+## Original proposal (2026-11-23)
+
+**Status:** historical alert-normalization proposal, based on CAP 1.2 and public WMO/KDE/FPAS documentation. Superseded for Mexico by the S4 section above.
 
 ## Scope
 
@@ -130,6 +184,10 @@ Recorded alerts for Mexico, the US and Germany come out merged, ordered and cred
 pass on CI; the alert server's terms of service are read and recorded.
 
 ## Consulted
+
+S4 (2026-12-06): SMN's Atom CAP feed and one CAP message (fetched), SMN's "Términos y Condiciones de uso de Datos del SMN", the WMO Severe Weather Information Centre source table (search result only), OASIS CAP 1.2.
+
+Original proposal:
 
 OASIS CAP 1.2; WMO Severe Weather Information Centre (notes to users, source list, CAP feeds page); WMO
 Register of Alerting Authorities RSS; Google Public Alerts CAP requirements (alert and area entities); KDE's
