@@ -1,6 +1,6 @@
 # Meridian — what to do next
 
-**Updated:** 2026-12-04
+**Updated:** 2026-12-06
 
 **Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. S2 and S3 merged. S4 is next. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
@@ -26,6 +26,17 @@ Open the PR with .github/pull_request_template.md, push in 1-3 commits, and fini
 Every commit ends with the model's `Co-Authored-By` and `Claude-Session` lines, and every PR fills in the `## Model` section.
 
 **Guardrail:** do not push to a pull request while a platform CI run is in progress, unless the push fixes that run. Every push to PR #20, even a documentation-only one, starts a full run and cancels the one in progress, because GitHub checks the markdown-only path filter against the whole pull request. Plan changes, then push code and docs together in one push.
+
+## Handoff (Opus coordinator, 2026-12-06)
+
+Branch `claude/meridian-engine-coordination-t6ge0i` (no PR yet). Next session: Sonnet, start with A1 below.
+
+- **Opus cross-check: done.** Report: `docs/reports/OPUS_AUDIT_CROSSCHECK.md`. S2 and task 33 are sound. S3 finding **A1** (should fix): `clearStoredData()` can be undone by a second engine sharing the SQLite file. A2: document lazy retention sweeping.
+- **A1 fix: done, awaiting CI (2026-12-06, Sonnet).** Cross-engine clear generation in schema v2 (`1.sqm`), per the report's design; A2 documented in S1 §6 and the changelog. Local checks: `:meridian-storage-sqlite:desktopTest` 9/9 pass (new: cross-engine clear, stale token, v1 migration), `verifySqlDelightMigration` passes, `:engine:desktopTest` 179/180 (the one failure, `DesktopStorageProbeTest.cioEngineRequestsLocalFixture`, also fails on `main` in this proxied container). Not run: Android and the platform matrix (CI on the PR). The read-failure path (`STORAGE_WRITE_FAILED` when the token read fails) has no dedicated test.
+- **S4: done.** Owner approved on 2026-12-06: SMN's own CAP feed (CC BY 4.0), which today carries rain alerts only; Solstice calls them official rain alerts for now. Spec: `docs/specs/M3_ALERTS.md`, section "S4". **S5 can start** (Sonnet), after A1.
+- **S6: done.** Owner approved on 2026-12-06: a GitHub Release zip now (draft until the owner says public), Maven Central at v0.1. See `docs/recommendations/S6_ANDROID_DISTRIBUTION.md`. **S7 can start** (Sonnet); it is independent of A1 and S5.
+- **Open PRs:** #66 is redundant (task 34b is already recorded on `main`); the owner can close it. #70 (macOS CLI download fix) has merge conflicts with `main` and needs a rebase.
+- Network note: `severeweather.wmo.int` and `alerts.kde.org` are blocked in this environment.
 
 ## Where things stand
 

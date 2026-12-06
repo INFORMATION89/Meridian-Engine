@@ -1,6 +1,6 @@
 # S6: how Solstice gets Meridian on Android
 
-**Status:** recommendation by Opus, 2026-12-06. Waiting for the owner's choice (task S6). Nothing is built or published until then.
+**Status:** recommendation by Opus; the owner approved it on 2026-12-06 (task S6): Option A now, Option C at v0.1. Nothing becomes public without the owner's yes.
 
 ## The question
 

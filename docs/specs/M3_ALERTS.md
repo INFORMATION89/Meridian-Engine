@@ -2,7 +2,7 @@
 
 ## S4: Mexico alerts for Solstice-ready
 
-**Status:** proposed by Opus on 2026-12-06 (task S4). The source needs the owner's yes before S5 starts. Sections below this one are the original 2026-11-23 proposal and apply only where this section points to them.
+**Status:** proposed by Opus and approved by the owner on 2026-12-06 (task S4), including the rain-only limitation. S5 may start. Sections below this one are the original 2026-11-23 proposal and apply only where this section points to them.
 
 ### Source
 

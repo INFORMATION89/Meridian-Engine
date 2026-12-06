@@ -14,6 +14,7 @@ import io.meridian.contractspike.FixtureScenario
 import io.meridian.contractspike.GeoCoordinates
 import io.meridian.contractspike.InternalMeridianApi
 import io.meridian.contractspike.MeridianFixtures
+import io.meridian.contractspike.MeridianStorageInternals
 import io.meridian.contractspike.StorageOption
 import io.meridian.contractspike.WeatherFeature
 import io.meridian.contractspike.WeatherProblemCode
@@ -130,14 +131,14 @@ class SqliteForecastStoreTest {
             val normal = SqliteForecastStore({ 0 }, { openDesktopCache(file) })
             val before = byteArrayOf(1)
             val after = byteArrayOf(2)
-            normal.write("record", before, 100)
+            normal.write("record", before, 100, 0)
             val writing = CountDownLatch(1)
             val released = CountDownLatch(1)
             val gated = SqliteForecastStore({ 0 }, { openDesktopCache(file) }) {
                 writing.countDown()
                 check(released.await(10, TimeUnit.SECONDS))
             }
-            val update = launch { gated.write("record", after, 100) }
+            val update = launch { gated.write("record", after, 100, 0) }
             try {
                 withContext(Dispatchers.IO) { assertTrue(writing.await(10, TimeUnit.SECONDS)) }
                 rawDriver(file).use { reader ->
@@ -151,7 +152,7 @@ class SqliteForecastStoreTest {
                 update.cancelAndJoin()
             }
             assertContentEquals(before, normal.read("record"))
-            normal.write("record", after, 100)
+            normal.write("record", after, 100, 0)
             assertContentEquals(after, normal.read("record"))
         }
     }
@@ -165,7 +166,7 @@ class SqliteForecastStoreTest {
                 assertEquals(0L, schemaVersion(driver))
             }
             openDesktopCache(file).use { driver ->
-                assertEquals(1L, schemaVersion(driver))
+                assertEquals(2L, schemaVersion(driver))
                 ForecastCacheDatabase(driver).forecastCacheQueries.replaceRecord("record", 100, byteArrayOf(1))
             }
             rawDriver(file).use { driver ->
@@ -182,6 +183,79 @@ class SqliteForecastStoreTest {
                 assertContentEquals(
                     byteArrayOf(1), ForecastCacheDatabase(driver).forecastCacheQueries.readRecord("record").executeAsOne(),
                 )
+            }
+        }
+    }
+
+    @Test
+    fun clearByOneEngineStopsAnInFlightWriteOfAnotherEngineOnTheSameFile() = withDatabase { file ->
+        runBlocking {
+            val clock = FixtureClock(1_000)
+            val atWrite = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val gatedOption = MeridianStorageInternals.persistent { now ->
+                val real = SqliteForecastStore(now, { openDesktopCache(file) })
+                object : MeridianStorageInternals.Backend by real {
+                    override suspend fun write(
+                        key: String, payload: ByteArray, retainUntilMillis: Long, expectedClearGeneration: Long,
+                    ) {
+                        atWrite.countDown()
+                        check(release.await(10, TimeUnit.SECONDS))
+                        real.write(key, payload, retainUntilMillis, expectedClearGeneration)
+                    }
+                }
+            }
+            val plain = sqliteStorage { openDesktopCache(file) }
+            val engineB = MeridianFixtures.engine(FixtureScenario.ALL_AVAILABLE, clock, gatedOption)
+            val engineA = MeridianFixtures.engine(FixtureScenario.ALL_AVAILABLE, clock, plain)
+            try {
+                val fetching = launch { engineB.fetch(request) }
+                try {
+                    withContext(Dispatchers.IO) { assertTrue(atWrite.await(10, TimeUnit.SECONDS)) }
+                    engineA.clearStoredData()
+                } finally {
+                    release.countDown()
+                }
+                fetching.join()
+            } finally {
+                engineA.close()
+                engineB.close()
+            }
+            openDesktopCache(file).use { driver ->
+                assertNull(ForecastCacheDatabase(driver).forecastCacheQueries.readRecord("CURRENT_CONDITIONS:19.43:-99.13:").executeAsOneOrNull())
+            }
+        }
+    }
+
+    @Test
+    fun staleClearGenerationDropsTheWriteAndClearBumpsIt() = withDatabase { file ->
+        runBlocking {
+            val store = SqliteForecastStore({ 0 }, { openDesktopCache(file) })
+            val token = store.clearGeneration()
+            assertEquals(0L, token)
+            store.clear()
+            assertEquals(1L, store.clearGeneration())
+            store.write("record", byteArrayOf(1), 100, token)
+            assertNull(store.read("record"))
+            store.write("record", byteArrayOf(1), 100, store.clearGeneration())
+            assertContentEquals(byteArrayOf(1), store.read("record"))
+        }
+    }
+
+    @Test
+    fun migratesAVersionOneDatabaseKeepingRecordsAtGenerationZero() = withDatabase { file ->
+        runBlocking {
+            rawDriver(file).use { driver ->
+                driver.execute(null, "CREATE TABLE forecast_record (cache_key TEXT NOT NULL PRIMARY KEY, retained_until_millis INTEGER NOT NULL, payload BLOB NOT NULL)", 0)
+                driver.execute(null, "CREATE INDEX forecast_record_retention ON forecast_record(retained_until_millis)", 0)
+                driver.execute(null, "INSERT INTO forecast_record VALUES ('record', 100, x'01')", 0)
+                driver.execute(null, "PRAGMA user_version = 1", 0)
+            }
+            openDesktopCache(file).use { driver ->
+                assertEquals(2L, schemaVersion(driver))
+                val queries = ForecastCacheDatabase(driver).forecastCacheQueries
+                assertContentEquals(byteArrayOf(1), queries.readRecord("record").executeAsOne())
+                assertEquals(0L, queries.clearGeneration().executeAsOne())
             }
         }
     }

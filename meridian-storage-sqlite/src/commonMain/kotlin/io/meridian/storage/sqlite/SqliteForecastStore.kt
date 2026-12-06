@@ -30,9 +30,22 @@ internal class SqliteForecastStore(
         forecastCacheQueries.readRecord(key).executeAsOneOrNull()
     }
 
-    override suspend fun write(key: String, payload: ByteArray, retainUntilMillis: Long) {
+    override suspend fun clearGeneration(): Long = transact {
+        forecastCacheQueries.clearGeneration().executeAsOne()
+    }
+
+    override suspend fun write(
+        key: String,
+        payload: ByteArray,
+        retainUntilMillis: Long,
+        expectedClearGeneration: Long,
+    ) {
         transact {
-            if (retainUntilMillis > nowEpochMillis()) {
+            // The check and the write share this IMMEDIATE transaction, so a clear by another
+            // engine or process either happens before it (and the write is dropped) or after it.
+            if (forecastCacheQueries.clearGeneration().executeAsOne() == expectedClearGeneration &&
+                retainUntilMillis > nowEpochMillis()
+            ) {
                 forecastCacheQueries.replaceRecord(key, retainUntilMillis, payload)
                 beforeCommit()
                 forecastCacheQueries.sweep(nowEpochMillis())
@@ -45,7 +58,10 @@ internal class SqliteForecastStore(
     }
 
     override suspend fun clear() {
-        transact { forecastCacheQueries.clearRecords() }
+        transact {
+            forecastCacheQueries.clearRecords()
+            forecastCacheQueries.bumpClearGeneration()
+        }
     }
 
     private suspend fun <T> transact(block: ForecastCacheDatabase.() -> T): T = withContext(Dispatchers.IO) {

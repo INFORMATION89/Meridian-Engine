@@ -21,8 +21,13 @@ annotation class InternalMeridianApi
 object MeridianStorageInternals {
     interface Backend {
         suspend fun read(key: String): ByteArray?
-        suspend fun write(key: String, payload: ByteArray, retainUntilMillis: Long)
+        /** The number of clears the store has seen. Shared by every engine using the same store. */
+        suspend fun clearGeneration(): Long
+
+        /** Writes nothing when the stored clear generation differs from [expectedClearGeneration]. */
+        suspend fun write(key: String, payload: ByteArray, retainUntilMillis: Long, expectedClearGeneration: Long)
         suspend fun discard(key: String, payload: ByteArray)
+        /** Deletes every record and increments the clear generation, atomically. */
         suspend fun clear()
     }
 
@@ -51,7 +56,17 @@ private class PersistentWeatherStore(
 
     override suspend fun write(key: FeatureCacheKey, data: FeatureData) = write(key, data, 0)
 
-    override suspend fun write(key: FeatureCacheKey, data: FeatureData, maxStaleAgeMillis: Long) {
+    override suspend fun clearGeneration(): Long = backend.clearGeneration()
+
+    override suspend fun write(key: FeatureCacheKey, data: FeatureData, maxStaleAgeMillis: Long) =
+        write(key, data, maxStaleAgeMillis, backend.clearGeneration())
+
+    override suspend fun write(
+        key: FeatureCacheKey,
+        data: FeatureData,
+        maxStaleAgeMillis: Long,
+        expectedClearGeneration: Long,
+    ) {
         val retrievals = data.retrievals()
         val expiry = retrievals.minOfOrNull { it.expiresAtEpochMillis } ?: return
         val fetched = retrievals.minOf { it.fetchedAtEpochMillis }
@@ -60,7 +75,9 @@ private class PersistentWeatherStore(
             fetched.plusRetention(MAX_PERSISTENT_AGE_MILLIS),
         )
         if (retainUntil > clock.nowEpochMillis()) {
-            backend.write(key.persistenceIdentity(), WeatherRecordCodec.encode(data), retainUntil)
+            backend.write(
+                key.persistenceIdentity(), WeatherRecordCodec.encode(data), retainUntil, expectedClearGeneration,
+            )
         }
     }
 
