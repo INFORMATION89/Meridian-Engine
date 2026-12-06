@@ -1,0 +1,88 @@
+name: Android package
+
+# Builds the Android library zip.
+# - Pull request (packaging or build files changed): builds the zip and keeps it as a workflow artifact only.
+# - Pushed version tag (v*): also uploads the zip to a DRAFT GitHub release. A draft is visible only to
+#   people with write access; the owner publishes it by hand.
+# - Manual run: same as a pull request.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-package.yml'
+      - 'ci/android-package/**'
+      - 'engine/build.gradle.kts'
+      - 'meridian-storage-sqlite/build.gradle.kts'
+      - 'gradle/libs.versions.toml'
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-package-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('dev-{0}', github.sha) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      - name: Build the Android libraries
+        run: ./gradlew --no-daemon --stacktrace :engine:bundleAndroidMainAar :meridian-storage-sqlite:bundleAndroidMainAar
+      - name: Assemble the zip with licence, notices and credits
+        run: ci/android-package/build-zip.sh "$VERSION" dist
+      - name: List the zip contents
+        run: unzip -l "dist/meridian-android-${VERSION}.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: meridian-android-zip
+          path: dist/*.zip
+          retention-days: 14
+
+  release:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create/update a draft release; nothing else
+      actions: read   # download this run's artifact
+    env:
+      VERSION: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download the zip built by the package job
+        run: gh run download "${{ github.run_id }}" --name meridian-android-zip --dir dist
+      - name: Upload to a draft release
+        run: |
+          zip="dist/meridian-android-${VERSION}.zip"
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            # Only replace the file on a release that is still a draft.
+            [ "$(gh release view "$VERSION" --json isDraft --jq .isDraft)" = "true" ] \
+              || { echo "Release $VERSION is already public; not changing it." >&2; exit 1; }
+            gh release upload "$VERSION" "$zip" --clobber
+          else
+            gh release create "$VERSION" "$zip" --draft --verify-tag \
+              --title "Meridian $VERSION (Android, experimental)" \
+              --notes "Draft. Android library zip with licence, third-party notices and data credits. Unverified: physical Android devices and the ARM64 runtime."
+          fi
