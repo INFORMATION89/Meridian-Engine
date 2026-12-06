@@ -44,7 +44,7 @@ Branch `claude/meridian-engine-coordination-t6ge0i` (no PR yet). Next session: S
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- **Next work:** S5b (saving alerts, in progress), then simplification phases Z1–Z3 (`docs/designs/SIMPLIFY_PLAN.md`). The Opus cross-check below can run independently.
+- **Next work:** simplification Z2 (public API rewrite, includes saved alerts from S5b), then Z3 (`docs/designs/SIMPLIFY_PLAN.md`). The Opus cross-check below can run independently.
 - Still unverified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
 
 ### Opus task audit (2026-12-04)
@@ -194,8 +194,8 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 
 Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at most 3,500 lines, with strict types and sealed results.
 
-- **Z1. Phase 1, no public API change (Sonnet).** detekt and compiler lint baseline, LOC budget check, delete M0.1 probes, move `verification` to a non-shipped module, kotlinx-serialization replaces hand-written JSON.
-- **Z2. [Opus] Phase 2, public API rewrite.** Needs owner decision D1. Opus writes the type sketch; Sonnet implements.
+- **Z1. Phase 1, no public API change. Done (PR #88, merged as 4671353).** Non-test Kotlin 8,601 → 7,905; detekt, `explicitApi`, `allWarningsAsErrors`, LOC budget in CI; probes deleted; `verification` moved to `tools/verification`; iOS dropped-connection check kept as an `iosTest`.
+- **Z2. Phase 2, public API rewrite. Owner approved D1 (2026-12-06).** Type sketch: `docs/designs/API_V1_SKETCH.md`. Sonnet implements. It absorbs S5b (saved alerts), whose branch `claude/s5b-saved-alerts` was never pushed.
 - **Z3. Phase 3.** Lower the LOC budget to the new size and tighten detekt thresholds.
 
 ### 35. Source catalog and fallback (M2 slice) — paused until S10
