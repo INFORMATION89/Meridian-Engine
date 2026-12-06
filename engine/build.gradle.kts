@@ -22,7 +22,6 @@ kotlin {
         target.binaries.framework {
             baseName = "MeridianShared"
             isStatic = true
-            linkerOpts("-lsqlite3")
             xcf.add(this)
         }
     }
