@@ -2,6 +2,10 @@
 
 Owner request: question every big abstraction, cut lines of code and branches by 2–4x, extreme simplicity, strict types, discriminated unions, AI lint rules.
 
+**Status (Z3):** non-test Kotlin 7,905 → 3,492 after Z2; Z3 adds no behaviour change. Thresholds: complexity 8, method 30, class 200, parameters 6, line 160, nesting 3, conditions 3, returns 2; no baseline. Tighter limits (6/25/5, line 120) added 347 lines and were rejected.
+
+Z3 raised the budget once, 3,492 → 3,514, to move the detekt baseline into reason-commented inline suppressions; MaxLineLength 160 because the longest real line is 172.
+
 ## Baseline (main at 2f04fad)
 
 | Area | Main LOC | Verdict |

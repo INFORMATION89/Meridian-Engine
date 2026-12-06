@@ -15,6 +15,7 @@ public fun Storage.Companion.sqlite(appId: String): Storage {
     return sqliteStorage { openDesktopCache(file) }
 }
 
+@Suppress("CyclomaticComplexMethod", "MagicNumber") // One branch per desktop OS; 253 is the longest ID.
 internal fun desktopStorageDirectory(
     appId: String,
     os: String = System.getProperty("os.name"),
@@ -58,7 +59,7 @@ internal fun openDesktopCache(file: Path): SqlDriver {
             }
         }
         return driver
-    } catch (failure: Exception) {
+    } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) { // Closes the driver, then rethrows.
         driver.close()
         throw failure
     }

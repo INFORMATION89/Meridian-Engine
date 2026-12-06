@@ -61,6 +61,7 @@ internal object MiniXml {
             while (i < s.length && s[i].isWhitespace()) i++
         }
 
+        @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth", "ComplexCondition", "MagicNumber") // One flat state loop.
         private fun parseElement(depth: Int): XmlNode {
             if (depth > MAX_DEPTH || ++nodes > MAX_NODES) fail("Document too deep or too large.")
             if (i >= s.length || s[i] != '<') fail("Expected an element.")
@@ -123,6 +124,7 @@ internal object MiniXml {
             }
         }
 
+        @Suppress("ComplexCondition") // One character-class test.
         private fun readName(): String {
             val start = i
             while (i < s.length && (s[i].isLetterOrDigit() || s[i] in "_-.:")) i++
@@ -132,6 +134,7 @@ internal object MiniXml {
 
         private fun localName(qualified: String): String = qualified.substringAfter(':')
 
+        @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth", "MagicNumber") // UTF-16 entity arithmetic.
         private fun decode(raw: String): String {
             if ('&' !in raw) return raw
             val out = StringBuilder()

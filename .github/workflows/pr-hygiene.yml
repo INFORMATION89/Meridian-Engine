@@ -44,5 +44,5 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: true
-      - name: detekt (config/detekt.yml; existing findings are in each detekt-baseline.xml)
+      - name: detekt (config/detekt.yml; no baseline)
         run: ./gradlew --no-daemon :engine:detekt :meridian-storage-sqlite:detekt :meridian-cli:detekt

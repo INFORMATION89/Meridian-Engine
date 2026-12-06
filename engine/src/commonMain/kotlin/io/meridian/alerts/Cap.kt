@@ -19,7 +19,7 @@ internal class CapArea(
 )
 
 /** Only the CAP fields Meridian exposes. `parameter` and `contact` (they name forecasters) are never read. */
-internal class CapInfo(
+internal data class CapInfo(
     val language: String?,
     val categories: Set<AlertCategory>,
     val event: String,
@@ -37,7 +37,7 @@ internal class CapInfo(
     val areas: List<CapArea>,
 )
 
-internal class CapMessage(
+internal data class CapMessage(
     val sender: String,
     val identifier: String,
     val sentMillis: Long,
@@ -53,6 +53,7 @@ internal object CapParser {
     private const val NAMESPACE = "urn:oasis:names:tc:emergency:cap:1.2"
     private const val MAX_TEXT = 8_000
 
+    @Suppress("CyclomaticComplexMethod", "ThrowsCount", "SwallowedException", "MagicNumber") // Flat field checks.
     fun parse(xml: String): CapMessage {
         val root = try {
             MiniXml.parse(xml)
@@ -101,6 +102,7 @@ internal object CapParser {
         circles = node.all("circle").map { circle(it.text) },
     )
 
+    @Suppress("ComplexCondition", "MagicNumber") // One shape test.
     private fun polygon(text: String): List<Point> {
         val points = text.trim().split(Regex("\\s+")).map(::pair)
         if (points.size < 4 || points.first().lat != points.last().lat || points.first().lon != points.last().lon) {
@@ -109,6 +111,7 @@ internal object CapParser {
         return points
     }
 
+    @Suppress("ComplexCondition") // One shape test.
     private fun circle(text: String): Pair<Point, Double> {
         val parts = text.trim().split(Regex("\\s+"))
         val radius = parts.getOrNull(1)?.toDoubleOrNull()
@@ -116,6 +119,7 @@ internal object CapParser {
         return pair(parts[0]) to radius
     }
 
+    @Suppress("ComplexCondition", "MagicNumber") // Latitude and longitude limits.
     private fun pair(text: String): Point {
         val parts = text.split(',')
         val lat = parts.getOrNull(0)?.toDoubleOrNull()
@@ -148,6 +152,7 @@ internal class AssembledAlerts(
 internal object AlertAssembler {
     private const val ROUTE = "SMN"
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth", "ComplexCondition", "LoopWithTooManyJumpStatements")
     fun assemble(
         messages: List<CapMessage>,
         point: Point,

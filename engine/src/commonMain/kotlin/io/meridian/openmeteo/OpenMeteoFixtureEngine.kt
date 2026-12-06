@@ -96,8 +96,10 @@ internal object OpenMeteoFixtureBody {
     }
 }
 
+@Suppress("MaxLineLength") // One-line sample JSON, as the service returns it.
 private const val MEXICO_CITY = """{"results":[{"id":3530597,"name":"Mexico City","latitude":19.42847,"longitude":-99.12766,"elevation":2240.0,"feature_code":"PPLC","country_code":"MX","timezone":"America/Mexico_City","population":12294193,"country":"Mexico","admin1":"Mexico City"}],"generationtime_ms":0.5}"""
 private const val EMPTY = """{"generationtime_ms":0.3}"""
+@Suppress("MaxLineLength") // One-line sample JSON, as the service returns it.
 private const val SPRINGFIELD = """{"results":[{"id":1,"name":"Springfield","latitude":39.80172,"longitude":-89.64371,"elevation":177.0,"feature_code":"PPLA","country_code":"US","timezone":"America/Chicago","population":114394,"country":"United States","admin1":"Illinois"},{"id":2,"name":"Springfield","latitude":42.10148,"longitude":-72.58981,"elevation":21.0,"feature_code":"PPLA2","country_code":"US","timezone":"America/New_York","population":153060,"country":"United States","admin1":"Massachusetts"},{"id":3,"name":"Springfield","latitude":37.21533,"longitude":-93.29824,"elevation":397.0,"feature_code":"PPLA2","country_code":"US","timezone":"America/Chicago","population":169176,"country":"United States","admin1":"Missouri"}],"generationtime_ms":0.6}"""
 
 private fun fixtureGeocodingBody(name: String): String = when (name.substringBefore(',').trim().lowercase()) {

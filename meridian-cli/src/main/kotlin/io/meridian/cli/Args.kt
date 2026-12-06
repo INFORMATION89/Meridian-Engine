@@ -12,7 +12,7 @@ internal sealed interface Place {
 internal sealed interface Command {
     object Help : Command
     object Version : Command
-    class Forecast(
+    data class Forecast(
         val place: Place,
         val views: Set<View>,
         val hours: Int,
@@ -24,7 +24,7 @@ internal sealed interface Command {
         val fixtures: Boolean,
     ) : Command
 
-    class Alerts(
+    data class Alerts(
         val latitude: Double,
         val longitude: Double,
         val languageTag: String?,
@@ -43,6 +43,7 @@ internal object Args {
     const val MAX_DAYS = 10
     const val MAX_HOURS = 48
 
+    @Suppress("ReturnCount") // One return per command word reads clearest.
     fun parse(args: List<String>): Command {
         if (args.isEmpty()) throw UsageException("Tell Meridian what to do, for example: meridian forecast 19.43 -99.13")
         when (args[0]) {
@@ -54,9 +55,12 @@ internal object Args {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod") // A flat character test.
     private fun looksLikeNumber(token: String) =
-        token.isNotEmpty() && (token[0].isDigit() || ((token[0] == '-' || token[0] == '+' || token[0] == '.') && token.length > 1 && (token[1].isDigit() || token[1] == '.')))
+        token.isNotEmpty() &&
+            (token[0].isDigit() || ((token[0] == '-' || token[0] == '+' || token[0] == '.') && token.length > 1 && (token[1].isDigit() || token[1] == '.')))
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth", "ThrowsCount", "MagicNumber") // Option loop.
     private fun forecast(args: List<String>): Command {
         val positional = mutableListOf<String>()
         val views = linkedSetOf<View>()
@@ -139,6 +143,7 @@ internal object Args {
         )
     }
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth", "ThrowsCount", "MagicNumber") // Option loop.
     private fun alerts(args: List<String>): Command {
         var lat: Double? = null
         var lon: Double? = null
@@ -179,6 +184,7 @@ internal object Args {
         return Command.Alerts(lat, lon, lang, timeout, summary, fixtures)
     }
 
+    @Suppress("ComplexCondition") // One range test.
     private fun coordinate(name: String, text: String, limit: Double): Double {
         val v = text.toDoubleOrNull()
         if (v == null || !v.isFinite() || v < -limit || v > limit) {

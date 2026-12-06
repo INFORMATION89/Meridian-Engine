@@ -150,7 +150,8 @@ internal object TextRenderer {
         val c = row(Fields.current, current, r.units)
         return listOf(
             "Now (${Fmt.time(current.time, r.zone)})",
-            "  ${ConditionText.of(current.condition)}, ${Fmt.cell(c.getValue("temperature"), r.units)}, feels like ${Fmt.cell(c.getValue("apparentTemperature"), r.units)}",
+            "  ${ConditionText.of(current.condition)}, ${Fmt.cell(c.getValue("temperature"), r.units)}, " +
+                "feels like ${Fmt.cell(c.getValue("apparentTemperature"), r.units)}",
             "  Humidity ${Fmt.cell(c.getValue("humidity"), r.units)}, wind ${Fmt.cell(c.getValue("windSpeed"), r.units)} from " +
                 "${Fmt.cell(c.getValue("windDirection"), r.units)}, gusts ${Fmt.cell(c.getValue("windGusts"), r.units)}",
             "  Precipitation ${Fmt.cell(c.getValue("precipitation"), r.units)}",

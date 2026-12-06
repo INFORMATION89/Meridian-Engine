@@ -46,6 +46,7 @@ internal class AlertFixtureEngine(private val others: HttpClientEngineBase? = nu
             HttpClient(AlertFixtureEngine(others)) { followRedirects = false }
 
         // 2023-11-14T21:00:00Z, one hour before the fixture clock.
+        @Suppress("MaxLineLength") // One-line sample XML, as the feed serves it.
         private const val FEED = """<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Fixture</title><entry><id>fixture-1</id><updated>2023-11-14T15:00:00-06:00</updated><link rel="alternate" type="application/cap+xml" href="$MESSAGE_URL" /></entry></feed>"""
 
         private const val MESSAGE = """<?xml version="1.0" encoding="utf-8"?>

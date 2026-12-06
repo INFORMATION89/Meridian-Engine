@@ -18,6 +18,7 @@ internal object Geometry {
      * inside (no buffer). Adequate for alert areas, which are far smaller than a hemisphere and
      * do not cross the antimeridian in Mexico.
      */
+    @Suppress("NestedBlockDepth", "MagicNumber") // Ray casting; 4 is the smallest closed ring.
     fun inRing(point: Point, ring: List<Point>): Boolean {
         if (ring.size < 4) return false
         var inside = false
@@ -35,6 +36,7 @@ internal object Geometry {
         return inside
     }
 
+    @Suppress("MagicNumber") // Floating-point tolerance.
     private fun onSegment(p: Point, a: Point, b: Point): Boolean {
         val cross = (b.lat - a.lat) * (p.lon - a.lon) - (b.lon - a.lon) * (p.lat - a.lat)
         if (kotlin.math.abs(cross) > 1e-12) return false
@@ -42,6 +44,7 @@ internal object Geometry {
             p.lon >= min(a.lon, b.lon) - 1e-12 && p.lon <= maxOf(a.lon, b.lon) + 1e-12
     }
 
+    @Suppress("MagicNumber") // Degrees to radians.
     fun greatCircleKm(a: Point, b: Point): Double {
         val p1 = a.lat * PI / 180
         val p2 = b.lat * PI / 180
@@ -52,10 +55,12 @@ internal object Geometry {
     }
 
     /** Edges count as inside. */
+    @Suppress("MagicNumber") // Floating-point tolerance.
     fun inCircle(point: Point, center: Point, radiusKm: Double): Boolean =
         greatCircleKm(point, center) <= radiusKm + 1e-9
 
     /** Distance in km from [point] to the nearest point of the ring's boundary (local flat approximation). */
+    @Suppress("MagicNumber") // Kilometres per degree.
     fun distanceToRingKm(point: Point, ring: List<Point>): Double {
         var best = Double.MAX_VALUE
         val kmPerDegLat = 111.195

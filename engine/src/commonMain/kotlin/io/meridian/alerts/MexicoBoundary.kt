@@ -7,6 +7,7 @@ package io.meridian.alerts
  */
 internal object MexicoBoundary {
     const val MARGIN_KM = 5.0
+    private const val PAD_DEGREES = 0.06
 
     private class Ring(val points: List<Point>) {
         val minLat = points.minOf { it.lat }
@@ -26,18 +27,13 @@ internal object MexicoBoundary {
         }
     }
 
-    fun contains(point: Point): Boolean {
-        // About 5 km of margin expressed in degrees (generous at these latitudes) for the cheap test.
-        val pad = 0.06
-        for (ring in rings) {
-            if (point.lat < ring.minLat - pad || point.lat > ring.maxLat + pad ||
-                point.lon < ring.minLon - pad || point.lon > ring.maxLon + pad
-            ) {
-                continue
-            }
-            if (Geometry.inRing(point, ring.points)) return true
-            if (Geometry.distanceToRingKm(point, ring.points) <= MARGIN_KM) return true
-        }
-        return false
+    fun contains(point: Point): Boolean = rings.any { ring ->
+        near(point, ring) &&
+            (Geometry.inRing(point, ring.points) || Geometry.distanceToRingKm(point, ring.points) <= MARGIN_KM)
     }
+
+    /** The cheap bounding-box test, padded by about 5 km in degrees (generous at these latitudes). */
+    private fun near(point: Point, ring: Ring): Boolean =
+        point.lat in ring.minLat - PAD_DEGREES..ring.maxLat + PAD_DEGREES &&
+            point.lon in ring.minLon - PAD_DEGREES..ring.maxLon + PAD_DEGREES
 }
