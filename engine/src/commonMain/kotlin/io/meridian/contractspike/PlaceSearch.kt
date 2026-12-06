@@ -20,21 +20,21 @@ class PlaceSearchRequest(
 
     override val parts: List<Any?> get() = listOf(query, languageTag, maxResults, timeoutMillis)
 
-    private companion object {
+    internal companion object {
         // RFC 5646 language, script, region, variants, extensions, and private use.
-        val tag = Regex(
+        private val tag = Regex(
             "(?:(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4,8})(?:-[a-z]{4})?" +
                 "(?:-[a-z]{2}|-[0-9]{3})?((?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*)" +
                 "((?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*)(?:-x(?:-[a-z0-9]{1,8})+)?|x(?:-[a-z0-9]{1,8})+)",
         )
-        val grandfathered = setOf(
+        private val grandfathered = setOf(
             "en-gb-oed", "i-ami", "i-bnn", "i-default", "i-enochian", "i-hak", "i-klingon",
             "i-lux", "i-mingo", "i-navajo", "i-pwn", "i-tao", "i-tay", "i-tsu", "sgn-be-fr",
             "sgn-be-nl", "sgn-ch-de", "art-lojban", "cel-gaulish", "no-bok", "no-nyn",
             "zh-guoyu", "zh-hakka", "zh-min", "zh-min-nan", "zh-xiang",
         )
 
-        fun isLanguageTag(value: String): Boolean {
+        internal fun isLanguageTag(value: String): Boolean {
             if (value.any { it !in 'A'..'Z' && it !in 'a'..'z' && it !in '0'..'9' && it != '-' }) return false
             val lower = value.lowercase()
             if (lower in grandfathered) return true
