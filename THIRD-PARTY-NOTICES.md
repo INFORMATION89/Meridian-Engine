@@ -85,7 +85,7 @@ The following third-party runtime JARs were present in both inspected desktop ap
 - Kotlin standard library 2.4.21 — Apache-2.0.
 - Kotlin coroutines core and SLF4J integration 1.11.0 — Apache-2.0.
 - Kotlin I/O bytestring and core 0.9.1 — Apache-2.0.
-- Kotlin serialization core 1.11.0 — Apache-2.0.
+- Kotlin serialization core and JSON 1.11.0 — Apache-2.0 (JSON added in Z1; not yet observed in a packaged artifact — re-check when the desktop package is next inspected).
 - kotlinx-datetime 0.7.1 — Apache-2.0 (added with the Open-Meteo source; not yet observed in a packaged artifact — re-check the inventory when the desktop package is next inspected).
 - Ktor 3.6.1 client, CIO, events, HTTP, IO, network, TLS, serialization, SSE, utilities and WebSocket modules — Apache-2.0.
 - SQLDelight 2.4.1 runtime, JDBC driver and SQLite driver — Apache-2.0.
