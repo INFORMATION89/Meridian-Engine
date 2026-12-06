@@ -3,7 +3,6 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
-    alias(libs.plugins.sqldelight)
 }
 
 kotlin {
@@ -33,7 +32,6 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.datetime)
             implementation(libs.ktor.client.core)
-            implementation(libs.sqldelight.runtime)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -44,7 +42,6 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
-            implementation(libs.sqldelight.native.driver)
         }
 
         getByName("desktopMain").dependencies {
@@ -52,14 +49,6 @@ kotlin {
         }
         getByName("desktopTest").dependencies {
             implementation(kotlin("test"))
-        }
-    }
-}
-
-sqldelight {
-    databases {
-        register("ProbeDatabase") {
-            packageName.set("io.meridian.probe.db")
         }
     }
 }
