@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 
-**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. S2, S3, S4, S5 (desktop and CLI), S6 and S7 are done. S8 (Android sample) is done, including the Android live read. Current work: S5b (saving alerts on the device, in progress in another session) and the owner's S10 decision. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.
+**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. S2, S3, S4, S5 (desktop and CLI), S6 and S7 are done. S8 is done and the owner approved Solstice-ready (S10, 2026-12-06). Current work: S5b (saving alerts, another session) and the simplification below (owner request, 2026-12-06), which comes before iOS packaging and the blend. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
@@ -44,7 +44,7 @@ Branch `claude/meridian-engine-coordination-t6ge0i` (no PR yet). Next session: S
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- **Next work:** S5b (saving alerts, in progress) and the owner's S10 decision. The Opus cross-check below can run independently.
+- **Next work:** S5b (saving alerts, in progress), then simplification phases Z1–Z3 (`docs/designs/SIMPLIFY_PLAN.md`). The Opus cross-check below can run independently.
 - Still unverified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
 
 ### Opus task audit (2026-12-04)
@@ -170,7 +170,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 - **S8. Android sample app. Done (2026-12-06, PR #82, merged as 1c41d85).** Standalone sample using only the public API, run on an emulator in CI: forecast, search, location by coordinates, offline last forecast, alerts.
   - **Status:** `samples/android-app` is a one-screen Kotlin app. It uses only `:engine`, `:meridian-storage-sqlite` and AndroidX test libraries already in the catalog. It shows the forecast by coordinates, place search then forecast, the last saved forecast offline, and `getAlerts` for Mexico. Its instrumented tests read `MeridianFixtures` (including `alertsEngine`) and run offline. `.github/workflows/android-sample.yml` builds it and runs them on one API 35 x86_64 emulator. A `workflow_dispatch` input `live=true` also reads live Open-Meteo and SMN for Mexico City and logs only coverage, alert count and problem codes. **Live evidence:** `android-sample.yml` dispatch with `live=true` on main at 1c41d85, [run 47635489765](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47635489765) (attempt 2; attempt 1 failed resolving the Kotlin Gradle plugin, a Maven Central download failure, before any code ran). On the API 35 x86_64 emulator: `forecast outcomes=CURRENT_CONDITIONS=Available,DAILY_FORECAST=Available,HOURLY_FORECAST=Available problems=none` and `alerts coverage=COVERED count=0 problems=none` for Mexico City. Android emulator only; ARM64 and physical devices remain unverified.
 - **S9. [Opus] Solstice-ready review. Done (2026-12-06).** Report: `docs/reports/S9_SOLSTICE_READY_REVIEW.md`. No blocker for S10: S8 is merged and its live Android read is recorded. Before a public release: list the Android/iOS runtime modules in `THIRD-PARTY-NOTICES.md` (L1).
-- **S10. Owner: approve Solstice-ready. Ready for the owner (2026-12-06).** Then iOS packaging, then the blend resumes at task 35.
+- **S10. Owner: approve Solstice-ready. Approved by the owner (2026-12-06).** Then iOS packaging, then the blend resumes at task 35.
 
 ### Second source and blending (parts of M2 and M5)
 
@@ -189,6 +189,14 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 
 ### 34b. [Any model] Platform run for task 34 (done)
 - The post-fix manual run on `main` passed. See the link under task 34.
+
+### Z. Simplification (owner request, 2026-12-06)
+
+Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at most 3,500 lines, with strict types and sealed results.
+
+- **Z1. Phase 1, no public API change (Sonnet).** detekt and compiler lint baseline, LOC budget check, delete M0.1 probes, move `verification` to a non-shipped module, kotlinx-serialization replaces hand-written JSON.
+- **Z2. [Opus] Phase 2, public API rewrite.** Needs owner decision D1. Opus writes the type sketch; Sonnet implements.
+- **Z3. Phase 3.** Lower the LOC budget to the new size and tighten detekt thresholds.
 
 ### 35. Source catalog and fallback (M2 slice) — paused until S10
 - **Owner approved 2026-12-02:** each consuming app can order the Meridian sources it enables. Best Match is the default if no custom order is supplied.
