@@ -62,8 +62,8 @@ Toolchain on all targets: Kotlin 2.4.21, Ktor 3.6.1, SQLDelight 2.4.1, kotlinx-c
 
 | Target | Host / runner | Build | Artifact loaded and run | Tests run | Packaging | Label |
 |---|---|---|---|---|---|---|
-| Android (androidTarget, x86_64 emulator, API 35) | ubuntu-24.04 | PASS | Yes: the sample app and the consumer probe run on the emulator | `android` instrumentation suite; `android-sample` (S8) instrumented tests on fixtures: forecast, search, coordinates, offline last forecast, alerts | AAR zip (engine 523,386 B, storage 30,943 B) via `android-package.yml`; the draft release path has not been exercised (no `v*` tag yet) | **CI-verified on emulator.** Not verified: ARM64 runtime, physical devices. Live Android read: **pending** (S8 dispatch after merge) |
-| iOS (iosSimulatorArm64) | macos-26 | PASS on #83 | Yes: Swift XCTest consumer on the simulator | common Kotlin tests and the Swift consumer suite | No iOS package yet (after S10) | **CI-verified on simulator only.** Not verified: devices, packaging. The flaky `/drop` test now logs its diagnostics (#83) |
+| Android (androidTarget, x86_64 emulator, API 35) | ubuntu-24.04 | PASS | Yes: the sample app and the consumer probe run on the emulator | `android` instrumentation suite; `android-sample` (S8) instrumented tests on fixtures: forecast, search, coordinates, offline last forecast, alerts | AAR zip (engine 523,386 B, storage 30,943 B) via `android-package.yml`; the draft release path has not been exercised (no `v*` tag yet) | **CI-verified on emulator.** Not verified: ARM64 runtime, physical devices. Live Android read: **done** (run 47635489765: forecast available, Mexico City alerts `coverage=COVERED problems=none`) |
+| iOS (iosSimulatorArm64) | macos-26 | PASS on #83 | Yes: Swift XCTest consumer on the simulator | common Kotlin tests and the Swift consumer suite | No iOS package yet (after S10) | **CI-verified on simulator only.** Not verified: devices, packaging. The flaky `/drop` test is fixed (#85: NSURLSession retries the GET, so the test waits 20 s; CI shows `code=TRANSPORT`) |
 | Linux desktop (JVM) | ubuntu-24.04 | PASS | Yes: CLI app-image | `desktopTest`, CLI tests, live CLI and SMN checks | jpackage app-image with a bundled JRE | **CI-verified, live-verified** |
 | Windows desktop (JVM) | windows-2025 | PASS | Yes | as Linux | jpackage app-image (`--win-console`) | **CI-verified, live-verified** |
 | macOS desktop (JVM) | macos-26 | PASS | Yes | as Linux | jpackage `.app` | **CI-verified, live-verified**. Unsigned and not notarized |
@@ -79,4 +79,4 @@ Known CI noise, not a product defect: Maven Central HTTP 429 during dependency r
 
 ## 7. What the owner decides at S10
 
-Approve Solstice-ready once #82 is merged and its live Android read shows Mexico City covered. iOS packaging comes next, and then the blend resumes at task 35.
+Approve Solstice-ready. #82 is merged (1c41d85) and its live Android read showed Mexico City covered (run 47635489765). iOS packaging comes next, and then the blend resumes at task 35.
