@@ -1,0 +1,100 @@
+name: Android sample app
+
+# Builds the standalone sample (samples/android-app) and runs its instrumented tests on one
+# x86_64 emulator. The tests read MeridianFixtures and never touch the network.
+# The live step (real Open-Meteo and the real SMN feed for Mexico City) runs only when started
+# by hand with live=true; it logs only coverage, alert count, outcome kinds and problem codes.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'samples/android-app/**'
+      - 'engine/**'
+      - 'meridian-storage-sqlite/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android-sample.yml'
+  workflow_dispatch:
+    inputs:
+      live:
+        description: 'Also read live Open-Meteo and the live SMN feed for Mexico City'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-sample-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-sample:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          cmdline-tools-version: 12266719
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+      - name: Install only missing Android compile SDK packages
+        shell: bash
+        run: |
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          : "${sdk_root:?Android SDK path is not configured}"
+          missing_packages=()
+          [[ -e "$sdk_root/platforms/android-36" ]] || missing_packages+=("platforms;android-36")
+          [[ -e "$sdk_root/build-tools/36.0.0" ]] || missing_packages+=("build-tools;36.0.0")
+          if (( ${#missing_packages[@]} > 0 )); then
+            sdkmanager "${missing_packages[@]}"
+          fi
+      - name: Enable KVM when the runner offers it
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules || true
+          sudo udevadm trigger --name-match=kvm || true
+          ls -l /dev/kvm || echo "::notice::No KVM; the emulator will use software acceleration."
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
+      - name: Build the sample and its test APK
+        run: ./gradlew --warning-mode=all --stacktrace :samples:android-app:assembleDebug :samples:android-app:assembleDebugAndroidTest
+      - name: Run instrumented tests on an x86_64 emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        timeout-minutes: 35
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          disable-animations: true
+          disable-linux-hw-accel: auto
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash samples/android-app/ci/emulator-tests.sh
+        env:
+          LIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.live || 'false' }}
+          # Android Emulator refuses -accel off without this explicit opt-in.
+          ANDROID_I_WANT_MY_TCG: "yes"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: android-sample-reports
+          retention-days: 7
+          path: |
+            samples/android-app/build/reports/
+            samples/android-app/build/outputs/androidTest-results/
+            samples/android-app/build/live-result.txt
+          if-no-files-found: ignore
