@@ -63,10 +63,30 @@ def main(out_dir):
         print("RESULT: redaction incomplete")
         return 1
 
+    # The 20 newest messages (what one Meridian read downloads), redacted the same way, for diagnosis.
+    extra = []
+    ordered = sorted(entries, key=lambda e: e[1], reverse=True)[:20]
+    for n, (entry, _) in enumerate(ordered):
+        l = HREF.search(entry.group(0))
+        h = HREF_ATTR.search(l.group(0)).group(1) if l else ""
+        if not h.startswith(HOST_PREFIX):
+            continue
+        try:
+            text = get(h)
+        except Exception as error:  # report the kind of failure only
+            print(f"message {n}: {type(error).__name__}")
+            continue
+        for pattern in REMOVE:
+            text, _count = pattern.subn("", text)
+        extra.append((f"msg-{n:02d}.xml", text))
+
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     (out / "cap.php.xml").write_text(trimmed_feed, encoding="utf-8", newline="")
     (out / "newest_cap.xml").write_text(message, encoding="utf-8", newline="")
+    for name, text in extra:
+        (out / name).write_text(text, encoding="utf-8", newline="")
+    print(f"extra messages saved: {len(extra)}")
     print(f"feed: entries_kept={len(newest)} of {len(entries)} bytes={len(trimmed_feed.encode())}")
     print(f"message: elements_removed={removed} bytes={len(message.encode())}")
     return 0

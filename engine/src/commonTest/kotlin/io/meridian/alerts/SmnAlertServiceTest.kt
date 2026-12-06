@@ -78,6 +78,30 @@ class SmnAlertServiceTest {
     }
 
     @Test
+    fun aLargeRealisticMessageIsAcceptedAndOneOverTheLimitIsReportedInvalid() = runBlocking {
+        // Real SMN messages carry polygons with tens of thousands of points: the 2026-12-06 live
+        // run saw 280 KB and 476 KB files (S5d). Points along the bottom edge keep the square.
+        fun message(points: Int, id: String): String {
+            val edge = (0 until points).joinToString(" ") {
+                val units = 9_950_000 - 70_000L * it / points // longitude in 1e-5 degrees, west of Greenwich
+                "19.00000,-${units / 100_000}.${(units % 100_000).toString().padStart(5, '0')}"
+            }
+            return CapFixtures.message(id, area = "<areaDesc>Zona grande</areaDesc><polygon>$edge 19.0,-98.8 19.8,-98.8 19.8,-99.5 19.00000,-99.50000</polygon>")
+        }
+        val big = message(30_000, "big")
+        assertTrue(big.length in 500_000..1_900_000, "size ${big.length}")
+        val huge = message(120_000, "huge")
+        assertTrue(huge.length > SmnAlertService.MAX_MESSAGE_BYTES)
+        val server = Server({ feed(entry(1), entry(2, "2026-12-01T10:00:00-06:00")) }, mapOf("m1.xml" to big, "m2.xml" to huge))
+        engine(server).use { e ->
+            val result = e.getAlerts(mexicoCity)
+            assertEquals(AlertCoverage.COVERED, result.coverage)
+            assertEquals(listOf("big"), result.alerts.map { it.id.identifier })
+            assertEquals(listOf(WeatherProblemCode.SOURCE_RESPONSE_INVALID), result.problems.map { it.code })
+        }
+    }
+
+    @Test
     fun noRequestCarriesTheUsersCoordinates() = runBlocking {
         val server = Server({ feed(entry(1)) }, mapOf("m1.xml" to CapFixtures.message("a")))
         engine(server).use { e ->

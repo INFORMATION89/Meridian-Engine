@@ -50,7 +50,7 @@ Meridian reads the official CAP feed of Mexico's Servicio Meteorológico Naciona
 
 ### Live check (S5c)
 
-`meridian alerts --lat <d> --lon <d> [--lang <tag>] [--summary]` calls `getAlerts` and prints coverage, then each alert's event, severity, urgency, area, effective and expiry times and headline, then the SMN credit. `--summary` prints only coverage, count and problem codes (used by `.github/workflows/smn-alert-live.yml`, which never logs alert text). The workflow's `record` input makes the ubuntu job upload the redacted fixture described above (7-day artifact). Live run 47603035841 returned the feed and a CAP 1.2 message on ubuntu, windows and macOS.
+`meridian alerts --lat <d> --lon <d> [--lang <tag>] [--summary]` calls `getAlerts` and prints coverage, then each alert's event, severity, urgency, area, effective and expiry times and headline, then the SMN credit. `--summary` prints only coverage, count and problem codes (used by `.github/workflows/smn-alert-live.yml`, which never logs alert text). The workflow's `record` input makes the ubuntu job upload the redacted fixture described above (7-day artifact). Live record run 47624349298 showed real messages up to about 476 KB, so the per-message size limit is 2 MB (S5d), not 256 KB. Live run 47603035841 returned the feed and a CAP 1.2 message on ubuntu, windows and macOS.
 
 ### Done when (S5)
 
