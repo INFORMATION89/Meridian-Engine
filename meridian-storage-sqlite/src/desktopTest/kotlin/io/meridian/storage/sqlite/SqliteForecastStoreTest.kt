@@ -1,24 +1,21 @@
-@file:OptIn(ExperimentalWeatherContractSpike::class, InternalMeridianApi::class)
+@file:OptIn(InternalMeridianApi::class)
 
 package io.meridian.storage.sqlite
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
-import io.meridian.contractspike.CachePolicy
-import io.meridian.contractspike.DataFreshness
-import io.meridian.contractspike.ExperimentalWeatherContractSpike
-import io.meridian.contractspike.FeatureOutcome
-import io.meridian.contractspike.FixtureClock
-import io.meridian.contractspike.FixtureScenario
-import io.meridian.contractspike.GeoCoordinates
-import io.meridian.contractspike.InternalMeridianApi
-import io.meridian.contractspike.MeridianFixtures
-import io.meridian.contractspike.MeridianStorageInternals
-import io.meridian.contractspike.StorageOption
-import io.meridian.contractspike.WeatherFeature
-import io.meridian.contractspike.WeatherProblemCode
-import io.meridian.contractspike.WeatherRequest
+import io.meridian.Cache
+import io.meridian.FixtureClock
+import io.meridian.FixtureScenario
+import io.meridian.InternalMeridianApi
+import io.meridian.LatLon
+import io.meridian.MeridianFixtures
+import io.meridian.MeridianStorageInternals
+import io.meridian.Outcome
+import io.meridian.Problem
+import io.meridian.Storage
+import io.meridian.Forecast
 import io.meridian.storage.sqlite.db.ForecastCacheDatabase
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
@@ -36,50 +33,37 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class SqliteForecastStoreTest {
-    private val feature = WeatherFeature.CURRENT_CONDITIONS
-    private val request = WeatherRequest(
-        GeoCoordinates(19.4326, -99.1332), setOf(feature), CachePolicy.ALLOW_STALE,
-        maxStaleAgeMillis = 10_000,
-    )
+    private val here = LatLon(19.4326, -99.1332)
+    private val key = "forecast:19.43:-99.13"
+    private val allowStale = Cache.AllowStale(10.seconds)
+
+    private fun MeridianFixtures.engine(scenario: FixtureScenario, clock: FixtureClock, storage: Storage) = create(scenario, clock, storage)
 
     @Test
-    fun optionalStoreReopensAndServesTheOriginalForecastOfflineUntilCleared() = withDatabase { file ->
+    fun storeReopensAndServesTheOriginalForecastOfflineUntilCleared() = withDatabase { file ->
         runBlocking {
-            val clock = FixtureClock(1_000)
-            val option = sqliteStorage { openDesktopCache(file) }
-            val original = MeridianFixtures.engine(FixtureScenario.ALL_AVAILABLE, clock, option).use { engine ->
-                assertIs<FeatureOutcome.Available>(engine.fetch(request).outcomes[feature]).data
+            val clock = FixtureClock(1_700_000_000_000)
+            val storage = sqliteStorage { openDesktopCache(file) }
+            val original = MeridianFixtures.engine(FixtureScenario.ALL_AVAILABLE, clock, storage).use { engine ->
+                assertIs<Outcome.Ok<Forecast>>(engine.forecast(here)).value
             }
             clock.advanceBy(1_500)
-            MeridianFixtures.engine(FixtureScenario.SOURCE_FAILS, clock, option).use { engine ->
-                val outcome = assertIs<FeatureOutcome.Partial>(engine.fetch(request).outcomes[feature])
-                assertEquals(DataFreshness.STALE, outcome.data.freshness)
-                val oldSample = original.series.first().samples.first()
-                val savedSample = outcome.data.series.first().samples.first()
-                assertEquals(oldSample.validTime, savedSample.validTime)
-                assertEquals(oldSample.value, savedSample.value)
-                assertEquals(
-                    oldSample.provenance.retrieval?.fetchedAtEpochMillis,
-                    savedSample.provenance.retrieval?.fetchedAtEpochMillis,
-                )
-                assertEquals(
-                    listOf(WeatherProblemCode.SOURCE_FAILURE, WeatherProblemCode.STALE_CACHE_USED),
-                    outcome.problems.map { it.code },
-                )
-                val expired = assertIs<FeatureOutcome.Unavailable>(
-                    engine.fetch(WeatherRequest(request.location, request.features, CachePolicy.ALLOW_STALE, 100))
-                        .outcomes[feature],
-                )
-                assertEquals(WeatherProblemCode.CACHE_EXPIRED, expired.problem.code)
+            MeridianFixtures.engine(FixtureScenario.SOURCE_FAILS, clock, storage).use { engine ->
+                val saved = assertIs<Outcome.Ok<Forecast>>(engine.forecast(here, allowStale))
+                assertTrue(saved.stale)
+                assertEquals(original, saved.value)
+                assertEquals(1_700_000_000_000, saved.fetchedAt.toEpochMilliseconds())
+                // Past the limit the saved copy is not used.
+                assertEquals(Problem.SOURCE_ERROR, assertIs<Outcome.Failed>(engine.forecast(here, Cache.AllowStale(100.milliseconds))).problem)
                 engine.clearStoredData()
             }
-            MeridianFixtures.engine(FixtureScenario.SOURCE_FAILS, clock, option).use { engine ->
-                assertIs<FeatureOutcome.Failed>(engine.fetch(request).outcomes[feature])
-            }
-            MeridianFixtures.engine(FixtureScenario.SOURCE_FAILS, clock, StorageOption.none()).use {
-                it.clearStoredData()
+            MeridianFixtures.engine(FixtureScenario.SOURCE_FAILS, clock, storage).use { engine ->
+                assertIs<Outcome.Failed>(engine.forecast(here, allowStale))
             }
         }
     }
@@ -88,36 +72,28 @@ class SqliteForecastStoreTest {
     fun openingSweepsPastRetentionAndTheSevenDayCapApplies() = withDatabase { file ->
         runBlocking {
             val clock = FixtureClock(10_000)
-            val option = sqliteStorage { openDesktopCache(file) }
-            val maxAge = WeatherRequest(request.location, request.features, CachePolicy.ALLOW_STALE, Long.MAX_VALUE)
-            MeridianFixtures.engine(FixtureScenario.ALL_AVAILABLE, clock, option).use {
-                assertIs<FeatureOutcome.Available>(it.fetch(maxAge).outcomes[feature])
-            }
+            val storage = sqliteStorage { openDesktopCache(file) }
+            val forever = Cache.AllowStale(Duration.INFINITE)
+            MeridianFixtures.engine(FixtureScenario.ALL_AVAILABLE, clock, storage).use { assertIs<Outcome.Ok<Forecast>>(it.forecast(here)) }
             clock.advanceBy(7L * 24 * 60 * 60 * 1_000)
-            MeridianFixtures.engine(FixtureScenario.SOURCE_FAILS, clock, option).use {
-                assertIs<FeatureOutcome.Failed>(it.fetch(maxAge).outcomes[feature])
+            MeridianFixtures.engine(FixtureScenario.SOURCE_FAILS, clock, storage).use {
+                assertIs<Outcome.Failed>(it.forecast(here, forever))
             }
             openDesktopCache(file).use { driver ->
-                assertNull(ForecastCacheDatabase(driver).forecastCacheQueries.readRecord("CURRENT_CONDITIONS:19.43:-99.13:").executeAsOneOrNull())
+                assertNull(ForecastCacheDatabase(driver).forecastCacheQueries.readRecord(key).executeAsOneOrNull())
             }
         }
     }
 
     @Test
-    fun corruptPayloadIsRemovedAndReportedAsAReadProblem() = withDatabase { file ->
+    fun corruptPayloadIsRemovedAndReportedAsAStorageError() = withDatabase { file ->
         runBlocking {
-            val clock = FixtureClock(1_000)
-            val option = sqliteStorage { openDesktopCache(file) }
-            val key = "CURRENT_CONDITIONS:19.43:-99.13:"
+            val storage = sqliteStorage { openDesktopCache(file) }
             openDesktopCache(file).use { driver ->
                 ForecastCacheDatabase(driver).forecastCacheQueries.replaceRecord(key, 99_000, byteArrayOf(1, 2, 3))
             }
-            MeridianFixtures.engine(FixtureScenario.SOURCE_FAILS, clock, option).use { engine ->
-                val outcome = assertIs<FeatureOutcome.Failed>(engine.fetch(request).outcomes[feature])
-                assertEquals(
-                    listOf(WeatherProblemCode.SOURCE_FAILURE, WeatherProblemCode.STORAGE_READ_FAILED),
-                    outcome.problems.map { it.code },
-                )
+            MeridianFixtures.engine(FixtureScenario.SOURCE_FAILS, FixtureClock(1_000), storage).use { engine ->
+                assertEquals(Problem.STORAGE_ERROR, assertIs<Outcome.Failed>(engine.forecast(here, allowStale)).problem)
             }
             openDesktopCache(file).use { driver ->
                 assertNull(ForecastCacheDatabase(driver).forecastCacheQueries.readRecord(key).executeAsOneOrNull())
@@ -158,31 +134,30 @@ class SqliteForecastStoreTest {
     }
 
     @Test
-    fun migratesVersionZeroAndLeavesANewerDatabaseInPlace() = withDatabase { file ->
+    fun migratesOlderDatabasesDroppingTheirRecordsAndLeavesANewerOneInPlace() = withDatabase { file ->
         runBlocking {
             rawDriver(file).use { driver ->
-                driver.execute(null, "CREATE TABLE older_unrelated (value INTEGER NOT NULL)", 0)
-                driver.execute(null, "INSERT INTO older_unrelated VALUES (123)", 0)
-                assertEquals(0L, schemaVersion(driver))
+                driver.execute(null, "CREATE TABLE forecast_record (cache_key TEXT NOT NULL PRIMARY KEY, retained_until_millis INTEGER NOT NULL, payload BLOB NOT NULL)", 0)
+                driver.execute(null, "CREATE INDEX forecast_record_retention ON forecast_record(retained_until_millis)", 0)
+                driver.execute(null, "INSERT INTO forecast_record VALUES ('record', 100, x'01')", 0)
+                driver.execute(null, "PRAGMA user_version = 1", 0)
             }
             openDesktopCache(file).use { driver ->
-                assertEquals(2L, schemaVersion(driver))
-                ForecastCacheDatabase(driver).forecastCacheQueries.replaceRecord("record", 100, byteArrayOf(1))
+                assertEquals(3L, schemaVersion(driver))
+                val queries = ForecastCacheDatabase(driver).forecastCacheQueries
+                assertNull(queries.readRecord("record").executeAsOneOrNull())
+                assertEquals(0L, queries.clearGeneration().executeAsOne())
+                queries.replaceRecord("record", 100, byteArrayOf(1))
             }
-            rawDriver(file).use { driver ->
-                driver.execute(null, "PRAGMA user_version = 99", 0)
-            }
-            val option = sqliteStorage { openDesktopCache(file) }
-            MeridianFixtures.engine(FixtureScenario.SOURCE_FAILS, FixtureClock(1), option).use { engine ->
-                val outcome = assertIs<FeatureOutcome.Failed>(engine.fetch(request).outcomes[feature])
-                assertTrue(outcome.problems.any { it.code == WeatherProblemCode.STORAGE_READ_FAILED })
+            rawDriver(file).use { it.execute(null, "PRAGMA user_version = 99", 0) }
+            val storage = sqliteStorage { openDesktopCache(file) }
+            MeridianFixtures.engine(FixtureScenario.SOURCE_FAILS, FixtureClock(1), storage).use { engine ->
+                assertEquals(Problem.STORAGE_ERROR, assertIs<Outcome.Failed>(engine.forecast(here, allowStale)).problem)
                 assertFailsWith<IllegalStateException> { engine.clearStoredData() }
             }
             rawDriver(file).use { driver ->
                 assertEquals(99L, schemaVersion(driver))
-                assertContentEquals(
-                    byteArrayOf(1), ForecastCacheDatabase(driver).forecastCacheQueries.readRecord("record").executeAsOne(),
-                )
+                assertContentEquals(byteArrayOf(1), ForecastCacheDatabase(driver).forecastCacheQueries.readRecord("record").executeAsOne())
             }
         }
     }
@@ -193,7 +168,7 @@ class SqliteForecastStoreTest {
             val clock = FixtureClock(1_000)
             val atWrite = CountDownLatch(1)
             val release = CountDownLatch(1)
-            val gatedOption = MeridianStorageInternals.persistent { now ->
+            val gated = MeridianStorageInternals.persistent { now ->
                 val real = SqliteForecastStore(now, { openDesktopCache(file) })
                 object : MeridianStorageInternals.Backend by real {
                     override suspend fun write(
@@ -205,11 +180,10 @@ class SqliteForecastStoreTest {
                     }
                 }
             }
-            val plain = sqliteStorage { openDesktopCache(file) }
-            val engineB = MeridianFixtures.engine(FixtureScenario.ALL_AVAILABLE, clock, gatedOption)
-            val engineA = MeridianFixtures.engine(FixtureScenario.ALL_AVAILABLE, clock, plain)
+            val engineB = MeridianFixtures.engine(FixtureScenario.ALL_AVAILABLE, clock, gated)
+            val engineA = MeridianFixtures.engine(FixtureScenario.ALL_AVAILABLE, clock, sqliteStorage { openDesktopCache(file) })
             try {
-                val fetching = launch { engineB.fetch(request) }
+                val fetching = launch { engineB.forecast(here) }
                 try {
                     withContext(Dispatchers.IO) { assertTrue(atWrite.await(10, TimeUnit.SECONDS)) }
                     engineA.clearStoredData()
@@ -222,7 +196,7 @@ class SqliteForecastStoreTest {
                 engineB.close()
             }
             openDesktopCache(file).use { driver ->
-                assertNull(ForecastCacheDatabase(driver).forecastCacheQueries.readRecord("CURRENT_CONDITIONS:19.43:-99.13:").executeAsOneOrNull())
+                assertNull(ForecastCacheDatabase(driver).forecastCacheQueries.readRecord(key).executeAsOneOrNull())
             }
         }
     }
@@ -239,24 +213,6 @@ class SqliteForecastStoreTest {
             assertNull(store.read("record"))
             store.write("record", byteArrayOf(1), 100, store.clearGeneration())
             assertContentEquals(byteArrayOf(1), store.read("record"))
-        }
-    }
-
-    @Test
-    fun migratesAVersionOneDatabaseKeepingRecordsAtGenerationZero() = withDatabase { file ->
-        runBlocking {
-            rawDriver(file).use { driver ->
-                driver.execute(null, "CREATE TABLE forecast_record (cache_key TEXT NOT NULL PRIMARY KEY, retained_until_millis INTEGER NOT NULL, payload BLOB NOT NULL)", 0)
-                driver.execute(null, "CREATE INDEX forecast_record_retention ON forecast_record(retained_until_millis)", 0)
-                driver.execute(null, "INSERT INTO forecast_record VALUES ('record', 100, x'01')", 0)
-                driver.execute(null, "PRAGMA user_version = 1", 0)
-            }
-            openDesktopCache(file).use { driver ->
-                assertEquals(2L, schemaVersion(driver))
-                val queries = ForecastCacheDatabase(driver).forecastCacheQueries
-                assertContentEquals(byteArrayOf(1), queries.readRecord("record").executeAsOne())
-                assertEquals(0L, queries.clearGeneration().executeAsOne())
-            }
         }
     }
 

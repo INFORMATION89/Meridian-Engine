@@ -1,13 +1,12 @@
-@file:OptIn(ExperimentalWeatherContractSpike::class, InternalMeridianApi::class)
+@file:OptIn(InternalMeridianApi::class)
 
 package io.meridian.storage.sqlite
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
-import io.meridian.contractspike.ExperimentalWeatherContractSpike
-import io.meridian.contractspike.InternalMeridianApi
-import io.meridian.contractspike.MeridianStorageInternals
-import io.meridian.contractspike.StorageOption
+import io.meridian.InternalMeridianApi
+import io.meridian.MeridianStorageInternals
+import io.meridian.Storage
 import io.meridian.storage.sqlite.db.ForecastCacheDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -16,7 +15,7 @@ import kotlinx.coroutines.withContext
 
 internal const val DATABASE_NAME = "meridian-forecast-cache.db"
 
-internal fun sqliteStorage(driver: () -> SqlDriver): StorageOption =
+internal fun sqliteStorage(driver: () -> SqlDriver): Storage =
     MeridianStorageInternals.persistent { now -> SqliteForecastStore(now, driver) }
 
 /** Connections are bounded to a single operation, so closing the engine never waits for SQLite. */
