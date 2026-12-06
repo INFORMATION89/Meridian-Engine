@@ -8,10 +8,12 @@ import datetime
 
 
 cancel_started = Event()
+drop_requests = 0  # how many /drop requests arrived (a client that retries shows more than one)
 
 
 class FixtureHandler(BaseHTTPRequestHandler):
     def do_GET(self):
+        global drop_requests
         if self.path == "/probe.json":
             self.send_payload(200, b'{"status":"ok","source":"local-fixture"}')
         elif self.path == "/status/503":
@@ -22,7 +24,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
             self.send_payload(200, b'')
         elif self.path == "/partial.json":
             self.send_payload(200, b'{"status":"ok"}')
+        elif self.path == "/drop/count":
+            self.send_payload(200, str(drop_requests).encode())
         elif self.path == "/drop":
+            drop_requests += 1
             # A deterministic transport failure: accept the request, then close the connection
             # without sending any response. Unlike a refused port, it does not depend on how the
             # operating system reports or retries the refusal.

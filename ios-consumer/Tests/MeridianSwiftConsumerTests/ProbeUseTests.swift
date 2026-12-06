@@ -233,10 +233,14 @@ final class ProbeUseTests: XCTestCase {
         // The server accepts the request and closes the connection without a response. This
         // replaces a refused port (127.0.0.1:8766), whose refusal NSURLSession sometimes delivered
         // later than the 5 s probe timeout (CI runs 46181727364 and 46203234843).
-        let transport = try await IosKtorProbe.shared.verifyTransportFailure(
-            url: "http://127.0.0.1:8765/drop"
+        // describeFixtureFailure names the code that really came back, the elapsed time and how
+        // many times the server saw /drop, so a failure shows whether NSURLSession retried it
+        // (CI runs 47627750454 and 47629328237 failed here with 8.5 s and 20.9 s).
+        let transport = try await IosKtorProbe.shared.describeFixtureFailure(
+            url: "http://127.0.0.1:8765/drop", timeoutMillis: 5_000
         )
-        XCTAssertTrue(transport.boolValue)
+        print("DROP-DIAGNOSTIC \(transport)")
+        XCTAssertTrue(transport.hasPrefix("code=TRANSPORT"), transport)
     }
 
     func testDarwinEngineMapsEmptyAndPartialResponses() async throws {
