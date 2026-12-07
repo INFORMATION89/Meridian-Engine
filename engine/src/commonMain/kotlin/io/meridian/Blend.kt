@@ -1,5 +1,4 @@
 @file:UseSerializers(InstantMillisSerializer::class)
-@file:Suppress("MagicNumber", "CyclomaticComplexMethod") // The design's fixed thresholds (mm/h, % cloud, degrees) read best inline.
 
 package io.meridian
 
@@ -33,28 +32,39 @@ public data class HourSpread(
 )
 
 private const val RAIN_MM = 0.1
+private const val MODERATE_RAIN_MM = 2.5
+private const val HEAVY_RAIN_MM = 7.6
+private const val OVERCAST_PERCENT = 88.0
+private const val PARTLY_CLOUDY_PERCENT = 50.0
+private const val HALF_TURN = 180
+private const val FULL_TURN = 360
+private const val DIRECTION_SCALE = 1e6 // direction is rounded to 6 decimals
+private const val PERCENT = 100.0
+private const val MIN_MODELS = 2
+private const val HOURS_PER_DAY = 24
 private fun List<Double?>.mean(): Double? = filterNotNull().takeIf { it.isNotEmpty() }?.average()
-private fun List<Double?>.atLeastTwo(): List<Double>? = filterNotNull().takeIf { it.size >= 2 }
+private fun List<Double?>.atLeastTwo(): List<Double>? = filterNotNull().takeIf { it.size >= MIN_MODELS }
 
 /** Rain or snow (light, moderate, heavy from 0.1, 2.5 and 7.6 mm/h) from blended values, else cloud; never a vote. */
+@Suppress("CyclomaticComplexMethod") // One flat branch per condition threshold.
 private fun blendedCondition(precipitationMm: Double?, temperatureC: Double?, cloudPercent: Double?): WeatherCondition? = when {
     precipitationMm != null && precipitationMm >= RAIN_MM -> {
         val first = if (temperatureC != null && temperatureC <= 0.0) WeatherCondition.SNOW_LIGHT else WeatherCondition.RAIN_LIGHT
-        WeatherCondition.entries[first.ordinal + listOf(2.5, 7.6).count { precipitationMm >= it }]
+        WeatherCondition.entries[first.ordinal + listOf(MODERATE_RAIN_MM, HEAVY_RAIN_MM).count { precipitationMm >= it }]
     }
     cloudPercent == null -> null
-    cloudPercent >= 88.0 -> WeatherCondition.OVERCAST
-    cloudPercent >= 50.0 -> WeatherCondition.PARTLY_CLOUDY
+    cloudPercent >= OVERCAST_PERCENT -> WeatherCondition.OVERCAST
+    cloudPercent >= PARTLY_CLOUDY_PERCENT -> WeatherCondition.PARTLY_CLOUDY
     else -> WeatherCondition.CLEAR
 }
 
 /** Mean of the wind vectors as (km/h, degrees): 350 and 10 degrees give 0, not 180. */
 private fun windOf(hours: List<Hour>): Pair<Double, Double>? {
-    val winds = hours.mapNotNull { h -> h.windKmh?.let { speed -> h.windDirectionDegrees?.let { speed to it * PI / 180 } } }
+    val winds = hours.mapNotNull { h -> h.windKmh?.let { speed -> h.windDirectionDegrees?.let { speed to it * PI / HALF_TURN } } }
     if (winds.isEmpty()) return null
     val u = winds.map { (speed, angle) -> -speed * sin(angle) }.average()
     val v = winds.map { (speed, angle) -> -speed * cos(angle) }.average()
-    return hypot(u, v) to round((atan2(-u, -v) * 180 / PI + 360) % 360 * 1e6) / 1e6 % 360
+    return hypot(u, v) to round((atan2(-u, -v) * HALF_TURN / PI + FULL_TURN) % FULL_TURN * DIRECTION_SCALE) / DIRECTION_SCALE % FULL_TURN
 }
 
 private fun blendHour(time: Instant, hours: List<Hour>): Pair<Hour, HourSpread> {
@@ -70,7 +80,7 @@ private fun blendHour(time: Instant, hours: List<Hour>): Pair<Hour, HourSpread> 
     val temps = temperature.atLeastTwo()
     val rain = precipitation.atLeastTwo()
     val deviation = temps?.let { values -> sqrt(values.sumOf { (it - values.average()).let { d -> d * d } } / values.size) }
-    val agreement = rain?.let { values -> values.count { it >= RAIN_MM } * 100.0 / values.size }
+    val agreement = rain?.let { values -> values.count { it >= RAIN_MM } * PERCENT / values.size }
     return hour to HourSpread(time, temps?.min(), temps?.max(), deviation, rain?.min(), rain?.max(), agreement)
 }
 
@@ -78,7 +88,7 @@ private fun blendHour(time: Instant, hours: List<Hour>): Pair<Hour, HourSpread> 
 private fun blendDays(zone: TimeZone, hours: List<Hour>, template: List<Day>): List<Day> {
     val byDate = hours.groupBy { it.time.toLocalDateTime(zone).date }
     return template.map { day ->
-        val of = byDate[day.date].orEmpty().takeIf { it.size >= 24 }.orEmpty()
+        val of = byDate[day.date].orEmpty().takeIf { it.size >= HOURS_PER_DAY }.orEmpty()
         fun values(pick: (Hour) -> Double?) = of.mapNotNull(pick)
         Day(
             day.date, values { it.temperatureC }.maxOrNull(), values { it.temperatureC }.minOrNull(),
@@ -92,7 +102,7 @@ private fun blendDays(zone: TimeZone, hours: List<Hour>, template: List<Day>): L
 /** Null when fewer than two models have an hourly temperature: a blend never degrades to one model. */
 internal fun blendOf(models: List<Pair<ForecastModel, Forecast>>, now: Instant): Blend? {
     val carrying = models.filter { (_, forecast) -> forecast.hourly.any { it.temperatureC != null } }
-    if (carrying.size < 2) return null
+    if (carrying.size < MIN_MODELS) return null
     val forecasts = carrying.map { it.second }
     val first = forecasts.first()
     val blended = first.hourly.indices.map { i -> blendHour(first.hourly[i].time, forecasts.mapNotNull { it.hourly.getOrNull(i) }) }

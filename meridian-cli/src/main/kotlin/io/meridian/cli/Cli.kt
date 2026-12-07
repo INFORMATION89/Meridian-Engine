@@ -1,6 +1,7 @@
 package io.meridian.cli
 
 import io.meridian.Alerts
+import io.meridian.Blend
 import io.meridian.Forecast
 import io.meridian.FixtureClock
 import io.meridian.FixtureScenario
@@ -91,21 +92,26 @@ internal object Cli {
             is Resolution.Stop -> return resolution.exitCode
             is Resolution.Found -> resolution.target
         }
-        return when (val outcome = within(c.timeoutSeconds) { engine.forecast(LatLon(target.latitude, target.longitude)) }) {
+        val where = LatLon(target.latitude, target.longitude)
+        val request: suspend () -> Outcome<Any> = { if (c.blend) engine.blend(where) else engine.forecast(where, model = c.model) }
+        return when (val outcome = within(c.timeoutSeconds, request)) {
             is Outcome.Failed -> {
                 console.err.println(outcome.problem.sentence())
-                if (c.json) console.out.print(JsonRenderer.error(outcome.problem.name.lowercase(), emptyMap(), target.credit))
+                if (c.json) console.out.print(JsonRenderer.error(outcome.problem.name.lowercase(), emptyMap(), target.credit, schema(c)))
                 exitFor(outcome.problem)
             }
             is Outcome.Ok -> show(c, target, outcome, console)
         }
     }
 
-    private fun show(c: Command.Forecast, target: Target, outcome: Outcome.Ok<Forecast>, console: Console): Int {
+    private fun schema(c: Command.Forecast) = if (c.blend) JsonRenderer.BLEND_SCHEMA else JsonRenderer.SCHEMA
+
+    private fun show(c: Command.Forecast, target: Target, outcome: Outcome.Ok<Any>, console: Console): Int {
+        val blend = outcome.value as? Blend
         val fetchedAt = Instant.ofEpochMilli(outcome.fetchedAt.toEpochMilliseconds())
         val report = Report(
             target.label, target.latitude, target.longitude, target.place, outcome.attributions.single(), target.credit,
-            c.fixtures, c.units, fetchedAt, outcome.value, c.views, c.hours, c.days,
+            c.fixtures, c.units, fetchedAt, blend?.forecast ?: outcome.value as Forecast, c.views, c.hours, c.days, c.model, blend,
         )
         console.out.print(if (c.json) JsonRenderer.render(report) else TextRenderer.render(report))
         val complete = report.shown() == c.views.size && !outcome.stale
@@ -127,7 +133,7 @@ internal object Cli {
                 val place = found.place
                 Resolution.Found(Target(place.label(), place.location.latitude, place.location.longitude, place, credit))
             }
-            is GeoLookup.Refused -> Resolution.Stop(refuse(found, query, credit, c.json, console))
+            is GeoLookup.Refused -> Resolution.Stop(refuse(found, query, credit, c, console))
         }
     }
 
@@ -139,12 +145,12 @@ internal object Cli {
     }
 
     /** Says why no single place was found and returns the exit code. */
-    private fun refuse(lookup: GeoLookup.Refused, query: String, credit: String, json: Boolean, console: Console): Int {
+    private fun refuse(lookup: GeoLookup.Refused, query: String, credit: String, c: Command.Forecast, console: Console): Int {
         val candidates = (lookup as? GeoLookup.Ambiguous)?.candidates.orEmpty()
         console.err.println(explanation(lookup, query))
         for (p in candidates) console.err.println("  ${p.label()}: ${Fmt.two(p.location.latitude)} ${Fmt.two(p.location.longitude)}")
         if (candidates.isNotEmpty()) console.err.println(credit)
-        lookup.jsonCode?.takeIf { json }?.let { console.out.print(JsonRenderer.error(it, JsonRenderer.candidates(query, candidates), credit)) }
+        lookup.jsonCode?.takeIf { c.json }?.let { console.out.print(JsonRenderer.error(it, JsonRenderer.candidates(query, candidates), credit, schema(c))) }
         return lookup.exitCode
     }
 }

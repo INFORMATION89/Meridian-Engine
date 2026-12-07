@@ -208,10 +208,11 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 - **Done when:** the full CI matrix is green and the LOC budget holds or is raised only by the new code, stated in the PR.
 - **Status:** implemented by Sonnet on the Opus design. Desktop tests, detekt, CLI tests and desktop-consumer pass. The live smoke check was blocked from the container (HTTP 429); Opus confirmed live that both ids answer for Mexico City and keys are `<variable>_<model id>`. See the implementation notes in `docs/designs/BLEND_V0_1.md`.
 
-### 37. CLI blend view
+### 37. CLI blend view — done, pending review (PR to be linked)
 - **Needs:** task 36.
 - **Do:** `meridian blend <place>` (blended hours, min–max range, model agreement), `--json` schema `meridian-cli/3`, `meridian forecast --model gfs|ifs|best`, and the docs and examples.
 - **Done when:** CLI tests and the packaging matrix pass.
+- **Status:** implemented by Sonnet. CLI tests, detekt, engine desktopTest and the examples pass locally. Live per-model coverage check added to `ci/cli_live_smoke.py`; Opus dispatches the live workflow. Also removed the file-wide suppress in `Blend.kt` (Z3) and fixed the single-model fixture answer.
 
 ### 38. Compare the blend fairly — paused
 - **Archive gap:** the existing Mexico baseline uses 2025 observations. Open-Meteo Single Runs lists GFS coverage from April 2026. As recorded in the [model decision](docs/decisions/V0_1_SECOND_FORECAST_SOURCE.md), review a bounded 2025 NOAA GFS archive extract or propose a new matched evaluation window.

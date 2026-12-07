@@ -1,0 +1,13 @@
+Mexico City, Mexico (19.43, -99.13)
+Time zone America/Mexico_City, fetched 2023-11-14 16:13
+Note: built-in sample data, not a real forecast.
+
+Hourly: equal-weight blend of NOAA GFS and ECMWF IFS
+  Time   Conditions  Temp °C  Range °C   Rain mm  Model agreement %  Wind km/h
+  16:00  Light rain  19.0     18.0–20.0  0.2      100                9.0
+  17:00  Light rain  19.0     18.0–20.0  0.2      100                9.0
+  18:00  Light rain  19.0     18.0–20.0  0.2      100                9.0
+Range is the lowest and highest model temperature. Model agreement is the share of models that expect rain (0.1 mm or more); it is not a probability or chance of rain.
+
+Location data based on GeoNames (https://www.geonames.org)
+Weather data by Open-Meteo.com (https://open-meteo.com/), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Units converted by Meridian.

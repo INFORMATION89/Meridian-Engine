@@ -24,7 +24,7 @@ The shared core uses Kotlin Multiplatform and Ktor for HTTP. The approved storag
 
 ## Desktop CLI
 
-Experimental. `meridian forecast <lat> <lon>` (or `"<place name>"`) prints current, hourly and daily forecasts. `meridian alerts --lat <lat> --lon <lon> [--lang <tag>]` prints official SMN alerts for a place in Mexico (event, severity, urgency, area, effective and expiry times, headline) and the SMN credit; outside Mexico it reports "not covered". Run `meridian --help` for options and exit codes. Both commands show their data credits.
+Experimental. `meridian forecast <lat> <lon>` (or `"<place name>"`) prints current, hourly and daily forecasts. `meridian alerts --lat <lat> --lon <lon> [--lang <tag>]` prints official SMN alerts for a place in Mexico (event, severity, urgency, area, effective and expiry times, headline) and the SMN credit; outside Mexico it reports "not covered". `meridian forecast --model gfs|ifs|best` picks NOAA GFS, ECMWF IFS or Open-Meteo's best match (default). `meridian blend <place>` shows hourly values as an equal-weight blend of NOAA GFS and ECMWF IFS, with each hour's min–max temperature range and model agreement (the share of models that expect rain, not a probability or chance of rain). Run `meridian --help` for options and exit codes. Both commands show their data credits.
 
 ## Use Meridian from Kotlin
 

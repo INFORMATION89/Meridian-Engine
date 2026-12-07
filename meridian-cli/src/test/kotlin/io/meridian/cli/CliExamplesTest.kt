@@ -30,7 +30,7 @@ class CliExamplesTest {
 
     @Test
     fun everyRecordedExampleMatches() {
-        assertTrue(cases.size >= 8)
+        assertTrue(cases.size >= 11)
         for (case in cases) {
             val expected = resource("/examples/${case[0]}")
             val run = runCli(*case.drop(2).toTypedArray())
@@ -57,7 +57,7 @@ class CliExamplesTest {
     fun jsonOutputCarriesSchemaAndCredit() {
         for (case in cases.filter { it[0].endsWith(".json") }) {
             val root = Json.parseToJsonElement(runCli(*case.drop(2).toTypedArray()).out).jsonObject
-            assertEquals("meridian-cli/2", root.getValue("schema").jsonPrimitive.content)
+            assertEquals(if (case[0].startsWith("blend")) "meridian-cli/3" else "meridian-cli/2", root.getValue("schema").jsonPrimitive.content)
             val attribution = root.getValue("attribution").jsonObject
             assertEquals("https://open-meteo.com/", attribution.getValue("url").jsonPrimitive.content)
             assertEquals("CC BY 4.0", attribution.getValue("licence").jsonPrimitive.content)

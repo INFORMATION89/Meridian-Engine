@@ -1,5 +1,6 @@
 """Run the packaged Mexico City smoke check and report only allowlisted output."""
 
+import json
 import os
 from pathlib import Path
 import re
@@ -46,6 +47,27 @@ def run(launcher, *args):
     return result.stdout.decode("utf-8", errors="replace").splitlines()
 
 
+FIELDS = ("temperature", "precipitation", "windSpeed", "cloudCover")
+
+
+def coverage(launcher, label, *args):
+    """Print one line per model: the outcome kind and each field's share of non-null hours. Nothing else is logged."""
+    try:
+        result = subprocess.run([launcher, *args, "--json", "--hours", "48"], capture_output=True, timeout=120)
+        root = json.loads(result.stdout.decode("utf-8"))
+    except (subprocess.TimeoutExpired, OSError, ValueError):
+        print(f"{label}: outcome failed (no usable answer)", flush=True)
+        return False
+    hours = root.get("hourly") or []
+    if "error" in root or not hours:
+        kind = root.get("error", {}).get("code", "no_hours")
+        print(f"{label}: outcome failed ({re.sub('[^a-z_]', '', str(kind))})", flush=True)
+        return False
+    shares = ", ".join(f"{f} {100 * sum(h.get(f) is not None for h in hours) // len(hours)}%" for f in FIELDS)
+    print(f"{label}: outcome ok, {len(hours)} hours, non-null share: {shares}", flush=True)
+    return True
+
+
 def main():
     fixture = EXAMPLE.read_text(encoding="utf-8").splitlines()
     launcher = os.path.abspath(sys.argv[1])
@@ -76,6 +98,12 @@ def main():
         raise SystemExit("Live forecast structure differs from the recorded Mexico City example")
     if fixture_notice:
         raise SystemExit("Forecast used built-in fixture data")
+
+    # Per-model field coverage (task 37). A single model failing is only logged; the blend must work.
+    for label, model in (("GFS", "gfs"), ("IFS", "ifs")):
+        coverage(launcher, label, "forecast", "Mexico City", "--hourly", "--model", model)
+    if not coverage(launcher, "Blend", "blend", "Mexico City"):
+        raise SystemExit("Blend failed for Mexico City")
 
 
 if __name__ == "__main__":

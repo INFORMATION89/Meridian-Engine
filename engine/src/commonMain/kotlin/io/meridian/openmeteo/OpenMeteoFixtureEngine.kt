@@ -33,7 +33,7 @@ internal class OpenMeteoFixtureEngine(private val body: (models: Int) -> String)
             (if (data.url.host == GEOCODING_HOST) {
                 fixtureGeocodingBody(data.url.parameters["name"].orEmpty())
             } else {
-                body(data.url.parameters["models"]?.split(',')?.size ?: 0)
+                body(data.url.parameters["models"]?.split(',')?.size?.takeIf { it > 1 } ?: 0) // one model answers like Best Match
             }).encodeToByteArray(),
         ),
         callContext(),

@@ -1,5 +1,7 @@
 package io.meridian.cli
 
+import io.meridian.ForecastModel
+
 internal enum class View { CURRENT, HOURLY, DAILY }
 
 internal enum class Units { METRIC, IMPERIAL }
@@ -22,6 +24,10 @@ internal sealed interface Command {
         val timeoutSeconds: Int,
         /** Built-in sample data, no network. For tests and CI. */
         val fixtures: Boolean,
+        /** Which model `forecast` asks for; ignored by `blend`. */
+        val model: ForecastModel = ForecastModel.BEST_MATCH,
+        /** `meridian blend`: the equal-weight blend of the two models, hourly only. */
+        val blend: Boolean = false,
     ) : Command
 
     data class Alerts(
@@ -43,13 +49,14 @@ internal object Args {
     const val MAX_DAYS = 10
     const val MAX_HOURS = 48
 
-    @Suppress("ReturnCount") // One return per command word reads clearest.
+    @Suppress("ReturnCount", "CyclomaticComplexMethod") // One return per command word reads clearest.
     fun parse(args: List<String>): Command {
         if (args.isEmpty()) throw UsageException("Tell Meridian what to do, for example: meridian forecast 19.43 -99.13")
         when (args[0]) {
             "--help", "-h", "help" -> return Command.Help
             "--version" -> return Command.Version
             "forecast" -> return forecast(args.drop(1))
+            "blend" -> return forecast(args.drop(1), blend = true)
             "alerts" -> return alerts(args.drop(1))
             else -> throw UsageException("Unknown command \"${args[0]}\". Try: meridian --help")
         }
@@ -61,7 +68,7 @@ internal object Args {
             (token[0].isDigit() || ((token[0] == '-' || token[0] == '+' || token[0] == '.') && token.length > 1 && (token[1].isDigit() || token[1] == '.')))
 
     @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth", "ThrowsCount", "MagicNumber") // Option loop.
-    private fun forecast(args: List<String>): Command {
+    private fun forecast(args: List<String>, blend: Boolean = false): Command {
         val positional = mutableListOf<String>()
         val views = linkedSetOf<View>()
         var hours = 24
@@ -70,6 +77,7 @@ internal object Args {
         var json = false
         var timeout = 15
         var fixtures = false
+        var model = ForecastModel.BEST_MATCH
 
         var i = 0
         fun valueOf(name: String, inline: String?): String {
@@ -105,6 +113,12 @@ internal object Args {
                         "imperial" -> Units.IMPERIAL
                         else -> throw UsageException("--units must be metric or imperial.")
                     }
+                    "--model" -> model = when (valueOf(name, inline).lowercase()) {
+                        "best" -> ForecastModel.BEST_MATCH
+                        "gfs" -> ForecastModel.GFS_GLOBAL
+                        "ifs" -> ForecastModel.ECMWF_IFS
+                        else -> throw UsageException("--model must be gfs, ifs or best.")
+                    }
                     "--help" -> return Command.Help
                     else -> throw UsageException("Unknown option \"$name\". Try: meridian --help")
                 }
@@ -116,6 +130,10 @@ internal object Args {
             i++
         }
 
+        val onlyForForecast = views.any { it != View.HOURLY } || model != ForecastModel.BEST_MATCH
+        if (blend && onlyForForecast) {
+            throw UsageException("blend shows the hourly view of both models; it takes no --current, --daily or --model.")
+        }
         val place = when {
             positional.isEmpty() -> throw UsageException("Give a latitude and longitude, or a place name in quotes.")
             positional.size == 1 && looksLikeNumber(positional[0]) ->
@@ -133,13 +151,15 @@ internal object Args {
         }
         return Command.Forecast(
             place = place,
-            views = if (views.isEmpty()) View.entries.toSet() else views,
+            views = if (blend) setOf(View.HOURLY) else if (views.isEmpty()) View.entries.toSet() else views,
             hours = hours,
             days = days,
             units = units,
             json = json,
             timeoutSeconds = timeout,
             fixtures = fixtures,
+            model = model,
+            blend = blend,
         )
     }
 
@@ -199,6 +219,7 @@ internal object Args {
         |Usage:
         |  meridian forecast <latitude> <longitude> [options]
         |  meridian forecast "<place name>" [options]
+        |  meridian blend <latitude> <longitude> | "<place name>" [--hours <1-48>] [--units ...] [--json]
         |  meridian alerts --lat <latitude> --lon <longitude> [--lang <tag>] [--timeout <1-60>] [--summary]
         |  meridian --version | --help
         |
@@ -209,9 +230,13 @@ internal object Args {
         |  --hours <1-48>                 Hours in the hourly view (default 24)
         |  --days <1-10>                  Days in the daily view (default 10)
         |  --units metric|imperial        Display units (default metric)
-        |  --json                         JSON output (schema meridian-cli/2)
+        |  --model gfs|ifs|best           Forecast model: NOAA GFS, ECMWF IFS or Open-Meteo's best match (default best)
+        |  --json                         JSON output (schema meridian-cli/2; blend uses meridian-cli/3)
         |  --timeout <1-60>               Request timeout in seconds (default 15)
         |  --fixtures                     Use built-in sample data, no network (for tests)
+        |
+        |blend: hourly values as an equal-weight blend of NOAA GFS and ECMWF IFS, with the min-max
+        |temperature range and model agreement (the share of models that expect rain; not a probability).
         |
         |alerts: official Mexico alerts (SMN). Outside Mexico it reports "not covered" and
         |asks the network for nothing. --summary prints only coverage, alert count and problem
