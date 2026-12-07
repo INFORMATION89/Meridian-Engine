@@ -10,6 +10,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.meridian.FixtureClock
+import io.meridian.ForecastModel
 import io.meridian.LatLon
 import io.meridian.Place
 import io.meridian.Problem
@@ -35,11 +36,11 @@ class OpenMeteoSourceTest {
         OpenMeteoSource(client(handler), clock, budget, pause = { pauses += it })
 
     private fun problemOf(source: OpenMeteoSource): Problem =
-        assertFailsWith<SourceException> { runBlocking { source.forecast(mexicoCity) } }.problem
+        assertFailsWith<SourceException> { runBlocking { source.forecast(mexicoCity, ForecastModel.BEST_MATCH) } }.problem
 
     @Test
     fun oneRequestCarriesAllPartsRoundedCoordinatesAndTheUserAgent() = runBlocking {
-        source { respond(ok) }.forecast(mexicoCity)
+        source { respond(ok) }.forecast(mexicoCity, ForecastModel.BEST_MATCH)
         val request = requests.single()
         val url = request.url.toString()
         assertTrue("latitude=19.43&" in url && "longitude=-99.13&" in url, url)
@@ -62,7 +63,7 @@ class OpenMeteoSourceTest {
     fun rateLimitHonoursShortRetryAfterThenSucceeds() = runBlocking {
         var calls = 0
         source { if (calls++ == 0) respond(RecordedFixtures.HTTP_429_LIMIT, HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "2")) else respond(ok) }
-            .forecast(mexicoCity)
+            .forecast(mexicoCity, ForecastModel.BEST_MATCH)
         assertEquals(listOf(2_000L), pauses)
     }
 
@@ -86,7 +87,7 @@ class OpenMeteoSourceTest {
     fun sameHostRedirectIsFollowedOtherHostIsRefused() = runBlocking {
         var calls = 0
         source { if (calls++ == 0) respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://api.open-meteo.com/v1/forecast?x=1")) else respond(ok) }
-            .forecast(mexicoCity)
+            .forecast(mexicoCity, ForecastModel.BEST_MATCH)
         assertEquals(2, requests.size)
         assertEquals(Problem.SOURCE_ERROR, problemOf(source { respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://evil.example/")) }))
     }
@@ -106,7 +107,7 @@ class OpenMeteoSourceTest {
         val c = client { if (it.url.host == GEOCODING_HOST) respond(RecordedFixtures.GEOCODING_EMPTY) else respond(ok) }
         val forecasts = OpenMeteoSource(c, clock, budget)
         val geocoder = OpenMeteoGeocoder(c, clock, budget)
-        forecasts.forecast(mexicoCity)
+        forecasts.forecast(mexicoCity, ForecastModel.BEST_MATCH)
         assertEquals(Problem.RATE_LIMITED, assertFailsWith<SourceException> { geocoder.search("Mexico City", null, 5) }.problem)
         assertEquals(1, requests.size)
     }

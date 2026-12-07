@@ -7,10 +7,15 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+internal object NoForecastSource : ForecastSource {
+    override suspend fun forecast(location: LatLon, model: ForecastModel): Forecast = error("no forecast source")
+    override suspend fun blend(location: LatLon): Blend = error("no forecast source")
+}
+
 internal fun testEngine(
     clock: Clock = FixtureClock(1_000),
     storage: Storage = Storage.None,
-    forecast: ForecastSource = ForecastSource { error("no forecast source") },
+    forecast: ForecastSource = NoForecastSource,
     alerts: AlertSource = AlertSource { _, _ -> error("no alert source") },
     geocoder: Geocoder = Geocoder { _, _, _ -> error("no geocoder") },
     store: MeridianStorageInternals.Backend? = storage.open(clock),

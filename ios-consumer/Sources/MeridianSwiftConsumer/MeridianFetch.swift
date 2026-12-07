@@ -39,12 +39,48 @@ private final class HandleBox: @unchecked Sendable {
 public func fetchForecast(
     engine: Meridian,
     location: LatLon,
-    cache: Cache
+    cache: Cache,
+    model: ForecastModel = .bestMatch
 ) async throws -> any Outcome {
     let box = HandleBox()
     return try await withTaskCancellationHandler {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<any Outcome, Error>) in
             let handle = MeridianSwift.shared.forecast(
+                engine: engine,
+                location: location,
+                cache: cache,
+                model: model,
+                onResult: { outcome in
+                    continuation.resume(returning: outcome)
+                },
+                onError: { throwable in
+                    if throwable is EngineClosedException {
+                        continuation.resume(throwing: MeridianFetchError.engineClosed)
+                    } else {
+                        continuation.resume(throwing: MeridianFetchError.failed)
+                    }
+                },
+                onCancelled: {
+                    continuation.resume(throwing: CancellationError())
+                }
+            )
+            box.store(handle)
+        }
+    } onCancel: {
+        box.cancel()
+    }
+}
+
+/// `async throws` blend of GFS Global and ECMWF IFS for Swift; cancellation works as in `fetchForecast`.
+public func fetchBlend(
+    engine: Meridian,
+    location: LatLon,
+    cache: Cache
+) async throws -> any Outcome {
+    let box = HandleBox()
+    return try await withTaskCancellationHandler {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<any Outcome, Error>) in
+            let handle = MeridianSwift.shared.blend(
                 engine: engine,
                 location: location,
                 cache: cache,

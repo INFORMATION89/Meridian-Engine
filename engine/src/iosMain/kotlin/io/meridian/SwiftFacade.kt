@@ -36,10 +36,21 @@ public object MeridianSwift {
         engine: Meridian,
         location: LatLon,
         cache: Cache,
+        model: ForecastModel,
         onResult: (Outcome<Forecast>) -> Unit,
         onError: (Throwable) -> Unit,
         onCancelled: () -> Unit,
-    ): CallHandle = start(onResult, onError, onCancelled) { engine.forecast(location, cache) }
+    ): CallHandle = start(onResult, onError, onCancelled) { engine.forecast(location, cache, model) }
+
+    @Suppress("LongParameterList")
+    public fun blend(
+        engine: Meridian,
+        location: LatLon,
+        cache: Cache,
+        onResult: (Outcome<Blend>) -> Unit,
+        onError: (Throwable) -> Unit,
+        onCancelled: () -> Unit,
+    ): CallHandle = start(onResult, onError, onCancelled) { engine.blend(location, cache) }
 
     @Suppress("LongParameterList")
     public fun alerts(

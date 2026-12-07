@@ -94,8 +94,9 @@ public class Storage internal constructor(internal val open: (Clock) -> Meridian
 
 public class EngineClosedException : IllegalStateException("The Meridian engine is closed.")
 
-internal fun interface ForecastSource {
-    suspend fun forecast(location: LatLon): Forecast
+internal interface ForecastSource {
+    suspend fun forecast(location: LatLon, model: ForecastModel): Forecast
+    suspend fun blend(location: LatLon): Blend
 }
 
 internal fun interface AlertSource {
@@ -168,12 +169,17 @@ public class Meridian internal constructor(
     }
 
     @Throws(EngineClosedException::class, CancellationException::class)
-    public suspend fun forecast(location: LatLon, cache: Cache = Cache.NetworkOnly): Outcome<Forecast> =
-        running {
-            load("forecast:${rounded(location)}", cache, Forecast.serializer(), listOf(OPEN_METEO_ATTRIBUTION)) {
-                source.forecast(location)
-            }
-        }
+    public suspend fun forecast(location: LatLon, cache: Cache = Cache.NetworkOnly, model: ForecastModel = ForecastModel.BEST_MATCH):
+        Outcome<Forecast> = running {
+        val key = "forecast:" + (if (model == ForecastModel.BEST_MATCH) "" else "${model.name}:") + rounded(location)
+        load(key, cache, Forecast.serializer(), listOf(OPEN_METEO_ATTRIBUTION)) { source.forecast(location, model) }
+    }
+
+    /** An equal-weight blend of NOAA GFS Global and ECMWF IFS HRES 9 km (one request) and their spread; never degrades to one model. */
+    @Throws(EngineClosedException::class, CancellationException::class)
+    public suspend fun blend(location: LatLon, cache: Cache = Cache.NetworkOnly): Outcome<Blend> = running {
+        load("blend:${rounded(location)}", cache, Blend.serializer(), listOf(OPEN_METEO_ATTRIBUTION)) { source.blend(location) }
+    }
 
     @Throws(EngineClosedException::class, CancellationException::class)
     public suspend fun searchPlaces(query: String, language: String? = null, limit: Int = 5): Outcome<List<Place>> {

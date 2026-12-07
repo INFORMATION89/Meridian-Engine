@@ -34,6 +34,26 @@ final class PublicApiTests: XCTestCase {
         XCTAssertEqual(ok.attributions.first?.url, "https://open-meteo.com/")
     }
 
+    func testSwiftReadsABlendOfTwoModelsWithTheirSpread() async throws {
+        let engine = fixtureEngine(
+            .allAvailable,
+            clock: FixtureClock(startEpochMillis: 1_700_000_000_000),
+            storage: Storage.companion.None
+        )
+        let outcome = try await fetchBlend(engine: engine, location: mexicoCity, cache: CacheNetworkOnly.shared)
+        engine.close()
+        guard let ok = outcome as? OutcomeOk<Blend> else {
+            XCTFail("Expected an Ok outcome, got \(outcome)")
+            return
+        }
+        XCTAssertEqual(ok.value.models, [ForecastModel.gfsGlobal, ForecastModel.ecmwfIfs])
+        XCTAssertEqual(ok.value.forecast.hourly.count, 3)
+        XCTAssertEqual(ok.value.forecast.hourly.first?.temperatureC?.doubleValue, 19.0)
+        XCTAssertEqual(ok.value.spread.first?.temperatureMinC?.doubleValue, 18.0)
+        XCTAssertEqual(ok.value.spread.first?.temperatureMaxC?.doubleValue, 20.0)
+        XCTAssertEqual(ok.attributions.first?.url, "https://open-meteo.com/")
+    }
+
     func testSwiftServesSavedDataOfflineAsStale() async throws {
         let clock = FixtureClock(startEpochMillis: 1_700_000_000_000)
         let engine = fixtureEngine(.availableThenFails, clock: clock, storage: Storage.companion.InMemory)
@@ -104,7 +124,7 @@ final class PublicApiTests: XCTestCase {
 
         // The generated bridge must also hand Swift an error (@Throws), not terminate the process.
         do {
-            _ = try await engine.forecast(location: mexicoCity, cache: CacheNetworkOnly.shared)
+            _ = try await engine.forecast(location: mexicoCity, cache: CacheNetworkOnly.shared, model: ForecastModel.bestMatch)
             XCTFail("Expected an error from a closed engine")
         } catch {
             XCTAssertTrue("\(error)".contains("EngineClosedException"), "Unexpected error: \(error)")
