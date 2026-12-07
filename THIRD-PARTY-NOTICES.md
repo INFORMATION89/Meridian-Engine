@@ -94,6 +94,29 @@ The following third-party runtime JARs were present in both inspected desktop ap
 
 The app-image bundles a Java runtime. Its runtime/legal directory contained 225 legal/attribution files in each inspected artifact. These include the applicable OpenJDK license and component notices; do not strip this directory from a redistributed app image.
 
+## Runtime modules in the Android and iOS packages (L1)
+
+Versions come from the resolved Gradle lockfiles (`engine/gradle.lockfile`, `meridian-storage-sqlite/gradle.lockfile`) at the commit that added this section. Licences are those the projects declare (Apache-2.0 for every module below); the POM licence fields were not re-read from the downloaded artifacts, so check them against the exact packages before a public release.
+
+**Android (`androidRuntimeClasspath`; the AARs do not bundle these, the app resolves them):**
+
+- Kotlin standard library 2.4.21; JetBrains annotations 23.0.0 — Apache-2.0.
+- kotlinx-coroutines core 1.11.0 — Apache-2.0.
+- kotlinx-serialization core and JSON 1.11.0 — Apache-2.0.
+- kotlinx-datetime 0.7.1 — Apache-2.0.
+- kotlinx-io core and bytestring 0.9.1 — Apache-2.0.
+- Ktor 3.6.1: client core, client Android engine, events, http, http-cio, io, network, serialization, sse, utils, websockets, websocket-serialization — Apache-2.0.
+- SQLDelight 2.4.1 runtime and Android driver (storage AAR only) — Apache-2.0.
+- AndroidX annotation 1.9.1 and AndroidX SQLite (sqlite, sqlite-framework, sqlite-android) 2.7.1 (storage AAR only) — Apache-2.0.
+
+**iOS (`iosArm64` / `iosSimulatorArm64`; statically linked into `MeridianShared.xcframework`):**
+
+- Kotlin/Native runtime and standard library 2.4.21 — Apache-2.0.
+- kotlinx-coroutines core 1.11.0, kotlinx-serialization core and JSON 1.11.0, kotlinx-datetime 0.7.1, kotlinx-io core and bytestring 0.9.1 — Apache-2.0.
+- atomicfu 0.33.0 — Apache-2.0.
+- Ktor 3.6.1: client core, Darwin engine, events, http, http-cio, io, network, network-tls, serialization, sse, utils, websockets, websocket-serialization — Apache-2.0.
+- No SQLDelight or SQLite on iOS (the storage module has no iOS target).
+
 ## Data and bundled map outline (Mexico alerts)
 
 - **Alert data:** Servicio Meteorológico Nacional (SMN, CONAGUA), CAP feed `https://smn.conagua.gob.mx/tools/PHP/feedsmn/cap.php`, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit shown with every alert result: "Avisos: Servicio Meteorológico Nacional (SMN), CC BY 4.0". Meridian is not an official SMN channel; it filters alerts to a place and orders them without altering their text.
