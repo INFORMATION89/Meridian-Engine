@@ -61,13 +61,8 @@ private data class Response(
 private fun bad(): Nothing = throw SourceException(Problem.BAD_RESPONSE)
 
 /** One response section as columns of numbers. A variable that is absent reads as all missing. */
-private class Section(
-    data: JsonObject,
-    private val units: Map<String, String>?,
-    private val flat: Boolean,
-    /** A multi-model response names each variable `<variable>_<model id>`; `time` is shared. */
-    private val suffix: String = "",
-) {
+/** [suffix]: a multi-model response names each variable `<variable>_<model id>`; `time` is shared. */
+private class Section(data: JsonObject, private val units: Map<String, String>?, private val flat: Boolean, private val suffix: String = "") {
     private val columns: Map<String, JsonArray> = data.mapValues { (_, value) ->
         if (flat) JsonArray(listOf(value)) else value as? JsonArray ?: bad()
     }
@@ -105,15 +100,11 @@ private fun decode(body: String): Response = try {
     bad()
 }
 
-internal fun parseForecast(body: String): Forecast = forecastOf(decode(body), "", withCurrent = true)
+internal fun parseForecast(body: String): Forecast = forecastOf(decode(body), "")
 
-/** The hourly and daily data of each model of a multi-model response, in the order of [ids]; no current block. */
-internal fun parseModels(body: String, ids: List<String>): List<Forecast> {
-    val response = decode(body)
-    return ids.map { forecastOf(response, "_$it", withCurrent = false) }
-}
+internal fun parseModels(body: String, ids: List<String>): List<Forecast> = decode(body).let { r -> ids.map { forecastOf(r, "_$it") } }
 
-private fun forecastOf(response: Response, suffix: String, withCurrent: Boolean): Forecast {
+private fun forecastOf(response: Response, suffix: String): Forecast {
     val zone = if (response.timezone == "GMT") "UTC" else response.timezone
     val timeZone = try {
         TimeZone.of(zone)
@@ -121,7 +112,7 @@ private fun forecastOf(response: Response, suffix: String, withCurrent: Boolean)
         bad()
     }
     if (abs(response.utcOffsetSeconds) > MAX_OFFSET_SECONDS) bad()
-    val current = response.current?.takeIf { withCurrent }?.let { current(Section(it, response.currentUnits, flat = true)) }
+    val current = response.current?.takeIf { suffix.isEmpty() }?.let { current(Section(it, response.currentUnits, flat = true)) }
     val hourly = hours(Section(response.hourly, response.hourlyUnits, flat = false, suffix))
     val daily = days(Section(response.daily, response.dailyUnits, flat = false, suffix), response.utcOffsetSeconds)
     return Forecast(timeZone.id, current, hourly, daily)

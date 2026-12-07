@@ -206,7 +206,7 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 - **Needs:** task 35.
 - **Do:** `ForecastModel`, `forecast(model = …)`, `blend()`, `Blend`/`HourSpread`, Swift facade, the design's tests, and one live smoke check that both model ids answer for Mexico City.
 - **Done when:** the full CI matrix is green and the LOC budget holds or is raised only by the new code, stated in the PR.
-- **Status:** implemented by Sonnet on the Opus design. Desktop tests, detekt, CLI tests and desktop-consumer pass. The live smoke check was blocked (HTTP 429 daily limit from the container), so the `<variable>_<model id>` response keys and both ids are still **unverified live**. See the implementation notes in `docs/designs/BLEND_V0_1.md`.
+- **Status:** implemented by Sonnet on the Opus design. Desktop tests, detekt, CLI tests and desktop-consumer pass. The live smoke check was blocked from the container (HTTP 429); Opus confirmed live that both ids answer for Mexico City and keys are `<variable>_<model id>`. See the implementation notes in `docs/designs/BLEND_V0_1.md`.
 
 ### 37. CLI blend view
 - **Needs:** task 36.

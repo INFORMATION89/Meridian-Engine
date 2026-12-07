@@ -71,8 +71,8 @@ public data class HourSpread(val time: Instant,
 ## Implementation notes (task 36, Sonnet)
 
 - **Model ids.** `models=ncep_gfs_global` (GFS Global) and `ecmwf_ifs` (IFS HRES 9 km). Both were accepted by Open-Meteo (HTTP 200) in the 2026-12-02 recordings (`docs/fixtures/open-meteo/README.md`). The docs pages list display names only, so the ids are not confirmed there. Best Match sends no `models`.
-- **Unverified: response keys.** The open-meteo.com docs do not describe a multi-model response. The parser reads each variable as `<variable>_<model id>` (and its unit under the same key, else the plain key); `time` is shared. The two-model fixtures are **hand-built, not recorded**. The live check was blocked: every request from the container returned HTTP 429 "Daily API request limit exceeded". **Opus must run the live workflow and confirm the key format, both ids, and that the `_units` keys match.** If the keys differ, only `Section.suffix` in `OpenMeteoParser.kt` and the fixtures change.
-- **Request.** `hourly` + `daily` only (no `current`: the blend takes its current from the blended hours). Call weight = hourly+daily variables and 10 days, times 2 models (the pricing page states no model multiplier, so this assumes one).
+- **Response keys (confirmed live by Opus, 2026-12-07).** One request with `models=ncep_gfs_global,ecmwf_ifs` answered for Mexico City. Variables are `<variable>_<model id>` in both `hourly` and `hourly_units` (e.g. `temperature_2m_ncep_gfs_global`). The parser reads that suffix (units under the suffixed key, else the plain key). The two-model fixtures are hand-built, not recorded. Per-field coverage (which fields each model has in Mexico) moves to task 37's live CLI check.
+- **Request.** `hourly` + `daily` only (no `current`: the blend takes its current from the blended hours). Call weight = the forecast weight times 2 models (the pricing page states no model multiplier, so this assumes one; it is cautious because the request has no current block).
 - **Cache keys.** `forecast:<lat>:<lon>` (Best Match, unchanged), `forecast:<MODEL>:<lat>:<lon>` for GFS/IFS, `blend:<lat>:<lon>`.
 - **Spread.** Population standard deviation. With fewer than two values at an hour every spread field is null.
 - **Wind.** Mean of u and v (`u = -speed*sin(dir)`, `v = -speed*cos(dir)`); a model with speed but no direction is left out of the wind mean. Direction is rounded to 6 decimals.
@@ -82,4 +82,4 @@ public data class HourSpread(val time: Instant,
 - **Failure.** A model counts when it has at least one hourly temperature. Fewer than two gives `BAD_RESPONSE`.
 - **Fixtures.** `OpenMeteoFixtureBody.forNow(now, models = 2)` answers the blend request (model 2 is 2 °C warmer); `MeridianFixtures` ALL_AVAILABLE / AVAILABLE_THEN_FAILS / SOURCE_FAILS / SOURCE_WAITS apply to `blend` as to `forecast`.
 - **Swift.** `MeridianSwift.forecast(..., model, ...)` and `MeridianSwift.blend(...)`; the package has `fetchForecast(model:)` (default `.bestMatch`) and `fetchBlend`. The Swift test could not run here (iOS CI covers it).
-- **LOC.** `ci/loc_budget.txt` 3514 to 3585 (+71, all new non-test Kotlin).
+- **LOC.** `ci/loc_budget.txt` 3514 to 3664 (+150, all new non-test Kotlin, counted on a clean checkout with every file tracked).

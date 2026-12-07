@@ -54,17 +54,13 @@ internal class OpenMeteoSource(
 ) : ForecastSource {
     private val http = SourceHttp(client, pause) { budget.tryAcquire(clock.now().toEpochMilliseconds(), it) }
 
-    override suspend fun forecast(location: LatLon, model: ForecastModel): Forecast {
-        val models = MODEL_IDS[model]?.let { "&models=$it" }.orEmpty()
-        return parseForecast(http.get(url(location, current = true) + models, MAX_BODY_BYTES, "application/json", WEIGHT))
-    }
+    override suspend fun forecast(location: LatLon, model: ForecastModel): Forecast =
+        parseForecast(http.get(url(location, true) + MODEL_IDS[model]?.let { "&models=$it" }.orEmpty(), MAX_BODY_BYTES, "application/json", WEIGHT))
 
-    /** One request for both models; no current block (the blend takes its own from the blended hours). */
     override suspend fun blend(location: LatLon): Blend {
-        val models = BLEND_MODELS.joinToString(",") { MODEL_IDS.getValue(it) }
-        val body = http.get(url(location, current = false) + "&models=$models", MAX_BODY_BYTES, "application/json", BLEND_WEIGHT)
-        val forecasts = parseModels(body, BLEND_MODELS.map { MODEL_IDS.getValue(it) })
-        return blendOf(BLEND_MODELS.zip(forecasts), clock.now()) ?: throw SourceException(Problem.BAD_RESPONSE)
+        val ids = MODEL_IDS.values.toList()
+        val body = http.get(url(location, false) + "&models=${ids.joinToString(",")}", MAX_BODY_BYTES, "application/json", BLEND_WEIGHT)
+        return blendOf(MODEL_IDS.keys.zip(parseModels(body, ids)), clock.now()) ?: throw SourceException(Problem.BAD_RESPONSE)
     }
 
     private fun url(location: LatLon, current: Boolean): String =
@@ -74,14 +70,12 @@ internal class OpenMeteoSource(
             "&hourly=${HOURLY_VARIABLES.joinToString(",")}&daily=${DAILY_VARIABLES.joinToString(",")}"
 
     private companion object {
-        /** Open-Meteo `models=` ids: NOAA GFS Global and ECMWF IFS HRES 9 km. Best Match sends none. */
+        /** Open-Meteo `models=` ids of NOAA GFS Global and ECMWF IFS HRES 9 km (Best Match sends none), in blend order. */
         val MODEL_IDS = mapOf(ForecastModel.GFS_GLOBAL to "ncep_gfs_global", ForecastModel.ECMWF_IFS to "ecmwf_ifs")
-        val BLEND_MODELS = listOf(ForecastModel.GFS_GLOBAL, ForecastModel.ECMWF_IFS)
 
-        /** Without current, counted per model: the pricing page states no model multiplier, so assume one. */
-        val BLEND_WEIGHT = max(1.0, (HOURLY_VARIABLES.size + DAILY_VARIABLES.size) / VARIABLES_PER_WEIGHT_UNIT) *
-            max(1.0, FORECAST_DAYS / DAYS_PER_WEIGHT_UNIT) * BLEND_MODELS.size
         val WEIGHT = max(1.0, (CURRENT_VARIABLES.size + HOURLY_VARIABLES.size + DAILY_VARIABLES.size) / VARIABLES_PER_WEIGHT_UNIT) *
             max(1.0, FORECAST_DAYS / DAYS_PER_WEIGHT_UNIT)
+        /** The pricing page states no model multiplier; this assumes one (and keeps the current block's weight, to be cautious). */
+        val BLEND_WEIGHT = WEIGHT * MODEL_IDS.size
     }
 }

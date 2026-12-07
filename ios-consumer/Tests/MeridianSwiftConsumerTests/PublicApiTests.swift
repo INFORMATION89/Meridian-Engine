@@ -124,7 +124,7 @@ final class PublicApiTests: XCTestCase {
 
         // The generated bridge must also hand Swift an error (@Throws), not terminate the process.
         do {
-            _ = try await engine.forecast(location: mexicoCity, cache: CacheNetworkOnly.shared)
+            _ = try await engine.forecast(location: mexicoCity, cache: CacheNetworkOnly.shared, model: ForecastModel.bestMatch)
             XCTFail("Expected an error from a closed engine")
         } catch {
             XCTAssertTrue("\(error)".contains("EngineClosedException"), "Unexpected error: \(error)")
