@@ -1,4 +1,4 @@
-# Meridian CLI JSON output, schema `meridian-cli/2`
+# Meridian CLI JSON output, schemas `meridian-cli/2` and `meridian-cli/3`
 
 Frozen with the recorded examples in `meridian-cli/src/test/resources/examples`. A change to
 any key or meaning needs a new schema string and new examples. `meridian-cli/2` replaces
@@ -6,9 +6,12 @@ any key or meaning needs a new schema string and new examples. `meridian-cli/2` 
 rows have no `humidity` but add `uvIndex`, current adds `cloudCover`, and `problems` is gone (one
 call has one result, so a failure is an `error` object).
 
+`meridian-cli/3` is used only by `meridian blend` (task 37). It has every key below and adds `blend`.
+`meridian forecast` (any `--model`) keeps `meridian-cli/2` and its output is unchanged.
+
 Keys, in order (compact JSON, one line):
 
-- `schema`: `"meridian-cli/2"`.
+- `schema`: `"meridian-cli/2"`, or `"meridian-cli/3"` for `meridian blend` (failures too).
 - `fixtures`: `true`, only with `--fixtures` (built-in sample data).
 - `units`: `{system, temperature, speed, precipitation, humidity, probability, cloudCover, direction}`; `system` is `"metric"` or `"imperial"`, the rest are unit labels.
 - `place`: `{name, latitude, longitude, timezone, country?, admin?}`.
@@ -17,6 +20,11 @@ Keys, in order (compact JSON, one line):
   - `current`: `time, condition, isDay, temperature, apparentTemperature, humidity, windSpeed, windDirection, windGusts, precipitation, cloudCover`.
   - `hourly[]`: `time, condition, isDay, temperature, apparentTemperature, precipitation, precipitationProbability, windSpeed, windDirection, windGusts, cloudCover, uvIndex`.
   - `daily[]`: `date, condition, temperatureMax, temperatureMin, precipitationSum, precipitationProbabilityMax, windSpeedMax, windGustsMax, uvIndexMax`.
+- `blend`: only `meridian blend`, after `hourly`: `{models, weighting, spread}`.
+  - `models`: `["gfs","ifs"]` (NOAA GFS, ECMWF IFS). `weighting`: `"equal"`.
+  - `spread[]`: one entry per shown hour: `time, temperatureMin, temperatureMax, rainModelAgreement`. Min and max are the lowest and highest model temperature; `null` with fewer than two models at that hour.
+  - `rainModelAgreement` is the percent of models with 0.1 mm or more rain in that hour. It is model agreement, not a probability or chance of rain. `hourly[].precipitationProbability` is `null` in a blend.
+  - `meridian blend` shows `hourly` only.
 - `attribution`: weather data credit (Open-Meteo, CC BY 4.0).
 - `locationAttribution`: only for named places (GeoNames, CC BY 4.0).
 

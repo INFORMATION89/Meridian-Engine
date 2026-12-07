@@ -1,6 +1,7 @@
 package io.meridian.cli
 
 import io.meridian.FixtureClock
+import io.meridian.ForecastModel
 import io.meridian.FixtureScenario
 import io.meridian.MeridianFixtures
 import io.meridian.Outcome
@@ -8,6 +9,9 @@ import io.meridian.Place as FoundPlace
 import io.meridian.Problem
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -35,6 +39,7 @@ class CliBehaviourTest {
             arrayOf("forecast", "1", "2", "--hours", "49"), arrayOf("forecast", "1", "2", "--hours", "0"),
             arrayOf("forecast", "1", "2", "--days", "11"), arrayOf("forecast", "1", "2", "--timeout", "61"),
             arrayOf("forecast", "1", "2", "--units", "kelvin"), arrayOf("forecast", "1", "2", "--bogus"),
+            arrayOf("forecast", "1", "2", "--model", "x"), arrayOf("blend", "1", "2", "--model", "gfs"), arrayOf("blend", "1", "2", "--daily"),
             arrayOf("forecast", "1", "2", "3"), arrayOf("forecast", "A"), arrayOf("forecast", "A".repeat(101)),
         )
         for (args in bad) {
@@ -58,6 +63,23 @@ class CliBehaviourTest {
         assertEquals(10, c.days)
         assertEquals(15, c.timeoutSeconds)
         usage("forecast", "1")
+    }
+
+    @Test
+    fun modelOptionDefaultsToBestMatch() {
+        assertEquals(ForecastModel.BEST_MATCH, (Args.parse(listOf("forecast", "1", "2")) as Command.Forecast).model)
+        assertEquals(ForecastModel.ECMWF_IFS, (Args.parse(listOf("forecast", "1", "2", "--model=IFS")) as Command.Forecast).model)
+    }
+
+    @Test
+    fun blendShowsRangeAgreementAndCredit() {
+        val text = runCli("blend", "19.43", "-99.13", "--fixtures").out
+        assertTrue("equal-weight blend of NOAA GFS and ECMWF IFS" in text && "Model agreement %" in text && "Range °C" in text)
+        assertTrue("not a probability or chance of rain" in text && "chance" !in text.replace("or chance of rain", ""))
+        assertTrue(text.trimEnd().lines().last().startsWith("Weather data by Open-Meteo.com"))
+        val json = Json.parseToJsonElement(runCli("blend", "19.43", "-99.13", "--json", "--fixtures").out).jsonObject
+        assertEquals(listOf("gfs", "ifs"), json.getValue("blend").jsonObject.getValue("models").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(json.getValue("hourly").jsonArray.size, json.getValue("blend").jsonObject.getValue("spread").jsonArray.size)
     }
 
     @Test

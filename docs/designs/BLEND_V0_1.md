@@ -83,3 +83,13 @@ public data class HourSpread(val time: Instant,
 - **Fixtures.** `OpenMeteoFixtureBody.forNow(now, models = 2)` answers the blend request (model 2 is 2 °C warmer); `MeridianFixtures` ALL_AVAILABLE / AVAILABLE_THEN_FAILS / SOURCE_FAILS / SOURCE_WAITS apply to `blend` as to `forecast`.
 - **Swift.** `MeridianSwift.forecast(..., model, ...)` and `MeridianSwift.blend(...)`; the package has `fetchForecast(model:)` (default `.bestMatch`) and `fetchBlend`. The Swift test could not run here (iOS CI covers it).
 - **LOC.** `ci/loc_budget.txt` 3514 to 3664 (+150, all new non-test Kotlin, counted on a clean checkout with every file tracked).
+
+## Implementation notes (task 37, Sonnet)
+
+- `meridian blend` is hourly only. It rejects `--current`, `--daily` and `--model`. Output says the values are an equal-weight blend of NOAA GFS and ECMWF IFS, shows the min–max range, and labels the rain figure "model agreement", never a probability or chance.
+- Schema: `meridian-cli/3` for `blend` only (success and failure); `meridian forecast`, with or without `--model`, stays `meridian-cli/2` and byte-identical by default. Text with `--model gfs|ifs` adds one line, `Model: … only.`
+- JSON `blend` object: `models`, `weighting`, `spread[]` (`time, temperatureMin, temperatureMax, rainModelAgreement`). Temperature standard deviation and precipitation min/max are not in the CLI output.
+- Live check: `ci/cli_live_smoke.py` logs outcome and non-null share of temperature, precipitation, wind and cloud per model (GFS, IFS, blend) over 48 hours. It fails only if the blend fails.
+- Fixture fix: a request with one `models=` id now gets the plain keys and a `current` block, as Best Match does. The fixture previously gave it suffixed keys, so `forecast(model = GFS)` returned empty values offline. The real single-model key shape is assumed, not confirmed live.
+- LOC: 3664 to 3764 (+100: CLI +90, `Blend.kt` constants +10).
+- Live fix (Opus, 2026-12-07): the first live run failed with `bad_response` for IFS and the blend. Open-Meteo gives ECMWF IFS `uv_index` and `uv_index_max` the unit `"undefined"` with only nulls (single-model and multi-model alike). The parser now reads a column with unit `"undefined"` as missing. GFS single-model keys are plain, as assumed.

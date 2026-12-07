@@ -3,10 +3,13 @@
 package io.meridian.cli
 
 import io.meridian.Attribution as SourceAttribution
+import io.meridian.Blend
 import io.meridian.Current
 import io.meridian.Day
 import io.meridian.Forecast
+import io.meridian.ForecastModel
 import io.meridian.Hour
+import io.meridian.HourSpread
 import io.meridian.Place
 import io.meridian.WeatherCondition
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -80,6 +83,8 @@ internal data class Report(
     val views: Set<View>,
     val hours: Int,
     val days: Int,
+    val model: ForecastModel = ForecastModel.BEST_MATCH,
+    val blend: Blend? = null,
 ) {
     val zone: ZoneId = ZoneId.of(forecast.timeZone)
 
@@ -123,18 +128,20 @@ internal object TextRenderer {
         return listOf(line(header)) + rows.map { line(it) }
     }
 
+    @Suppress("CyclomaticComplexMethod", "NestedBlockDepth") // One flat branch per view and note.
     fun render(r: Report): String {
         val u = r.units
         val lines = mutableListOf(
             "${r.label} (${Fmt.two(r.latitude)}, ${Fmt.two(r.longitude)})",
             "Time zone ${r.zone.id}, fetched ${Fmt.dateTime(r.fetchedAt, r.zone)}",
         )
+        if (r.model != ForecastModel.BEST_MATCH) lines += "Model: ${r.model.label()} only."
         if (r.fixtures) lines += "Note: built-in sample data, not a real forecast."
         for (view in View.entries.filter { it in r.views }) {
             lines += ""
             lines += when (view) {
                 View.CURRENT -> now(r)
-                View.HOURLY -> hourly(r)
+                View.HOURLY -> if (r.blend != null) blended(r, r.blend) else hourly(r)
                 View.DAILY -> daily(r)
             }
         }
@@ -173,6 +180,30 @@ internal object TextRenderer {
         return listOf("Hourly") + table(header, rows)
     }
 
+    private fun blended(r: Report, blend: Blend): List<String> {
+        if (r.hourly.isEmpty()) return listOf("Hourly: not available")
+        val u = r.units
+        val spread = blend.spread.associateBy { it.time }
+        val unit = Conversions.unitName(Kind.TEMPERATURE, u)
+        val header = listOf(
+            "Time", "Conditions", "Temp $unit", "Range $unit", "Rain ${Conversions.unitName(Kind.LENGTH, u)}",
+            "Model agreement %", "Wind ${Conversions.unitName(Kind.SPEED, u)}",
+        )
+        val rows = r.hourly.map { hour ->
+            val c = row(Fields.hourly, hour, u)
+            val s = spread[hour.time]
+            fun temp(v: Double?) = Fmt.cell(Cell(v?.let { Conversions.convert(Kind.TEMPERATURE, it, u) }, Kind.TEMPERATURE), u, false)
+            val range = if (s?.temperatureMinC == null) "–" else "${temp(s.temperatureMinC)}–${temp(s.temperatureMaxC)}"
+            listOf(Fmt.time(hour.time, r.zone), ConditionText.of(hour.condition)) +
+                listOf(Fmt.cell(c.getValue("temperature"), u, false), range, Fmt.cell(c.getValue("precipitation"), u, false)) +
+                listOf(Fmt.cell(Cell(s?.rainAgreementPercent, Kind.PERCENT), u, false), Fmt.cell(c.getValue("windSpeed"), u, false))
+        }
+        return listOf("Hourly: ${blend.describe()}") + table(header, rows) + listOf(
+            "Range is the lowest and highest model temperature. Model agreement is the share of models that expect rain " +
+                "(0.1 mm or more); it is not a probability or chance of rain.",
+        )
+    }
+
     private fun daily(r: Report): List<String> {
         if (r.daily.isEmpty()) return listOf("Daily: not available")
         val u = r.units
@@ -190,8 +221,17 @@ internal object TextRenderer {
     }
 }
 
+internal fun ForecastModel.label() = when (this) {
+    ForecastModel.BEST_MATCH -> "Open-Meteo best match"
+    ForecastModel.GFS_GLOBAL -> "NOAA GFS"
+    ForecastModel.ECMWF_IFS -> "ECMWF IFS"
+}
+
+private fun Blend.describe() = "equal-weight blend of ${models.joinToString(" and ") { it.label() }}"
+
 internal object JsonRenderer {
     const val SCHEMA = "meridian-cli/2"
+    const val BLEND_SCHEMA = "meridian-cli/3"
 
     private fun num(c: Cell, units: Units): JsonElement =
         c.value?.let { JsonUnquotedLiteral(Conversions.format(it, Conversions.decimals(c.kind, units))) } ?: JsonNull
@@ -223,7 +263,7 @@ internal object JsonRenderer {
     fun render(r: Report): String {
         val u = r.units
         val root = buildJsonObject {
-            put("schema", SCHEMA)
+            put("schema", if (r.blend != null) BLEND_SCHEMA else SCHEMA)
             if (r.fixtures) put("fixtures", true)
             put("units", units(u))
             put("place", buildJsonObject {
@@ -236,6 +276,7 @@ internal object JsonRenderer {
             })
             put("fetchedAt", Fmt.iso(kotlin.time.Instant.fromEpochMilliseconds(r.fetchedAt.toEpochMilli()), r.zone))
             for (view in View.entries.filter { it in r.views }) put(view.name.lowercase(), body(r, view))
+            r.blend?.let { put("blend", blend(r, it)) }
             put("attribution", attribution(r.weather))
             r.locationCredit?.let { put("locationAttribution", it) }
         }
@@ -260,11 +301,29 @@ internal object JsonRenderer {
         JsonArray(days.map { JsonObject(head(it) + fields(it, Fields.daily, r.units)) })
     } ?: JsonNull
 
+    /** The models, how they are combined and, for each shown hour, their temperature range and rain model agreement (never a probability). */
+    private fun blend(r: Report, blend: Blend): JsonObject {
+        val shown = r.hourly.map { it.time }.toSet()
+        fun cell(value: Double?, kind: Kind) = num(Cell(value?.let { Conversions.convert(kind, it, r.units) }, kind), r.units)
+        return buildJsonObject {
+            put("models", JsonArray(blend.models.map { JsonPrimitive(if (it == ForecastModel.GFS_GLOBAL) "gfs" else "ifs") }))
+            put("weighting", "equal")
+            put("spread", JsonArray(blend.spread.filter { it.time in shown }.map {
+                buildJsonObject {
+                    put("time", Fmt.iso(it.time, r.zone))
+                    put("temperatureMin", cell(it.temperatureMinC, Kind.TEMPERATURE))
+                    put("temperatureMax", cell(it.temperatureMaxC, Kind.TEMPERATURE))
+                    put("rainModelAgreement", cell(it.rainAgreementPercent, Kind.PERCENT))
+                }
+            }))
+        }
+    }
+
     private fun isDay(value: Boolean?): JsonElement = value?.let { JsonPrimitive(it) } ?: JsonNull
 
     /** A failure or an ambiguous place, as JSON. */
-    fun error(code: String, extra: Map<String, JsonElement>, locationCredit: String?): String = buildJsonObject {
-        put("schema", SCHEMA)
+    fun error(code: String, extra: Map<String, JsonElement>, locationCredit: String?, schema: String = SCHEMA): String = buildJsonObject {
+        put("schema", schema)
         put("error", JsonObject(mapOf("code" to JsonPrimitive(code)) + extra))
         put("attribution", attribution(null))
         put("locationAttribution", locationCredit)

@@ -86,6 +86,15 @@ class OpenMeteoParserTest {
         assertNull(parseForecast(RecordedFixtures.MEXICO_CITY).daily.first().sunrise)
     }
 
+    /** Live ECMWF IFS answers (2026-12-07) give uv_index and uv_index_max the unit "undefined" and only nulls; made by changing the sample. */
+    @Test
+    fun aVariableWithUndefinedUnitIsMissingNotABadResponse() {
+        val undefined = listOf("uv_index", "uv_index_max").fold(sample) { body, key -> body.replace("\"$key\":\"\"", "\"$key\":\"undefined\"") }
+        val forecast = parseForecast(undefined)
+        assertTrue(forecast.hourly.all { it.uvIndex == null } && forecast.daily.all { it.uvIndexMax == null })
+        assertEquals(18.0, forecast.hourly.first().temperatureC)
+    }
+
     @Test
     fun everyWeatherCodeInTheTableMapsAndOthersAreUnknown() {
         val valid = listOf(0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 97, 99)

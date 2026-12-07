@@ -80,9 +80,9 @@ private class Section(data: JsonObject, private val units: Map<String, String>?,
         return (primitive.doubleOrNull ?: bad()).takeIf { it.isFinite() }
     }
 
-    /** Values times [scale]; a value outside [range] is missing. */
+    /** Values times [scale]; a value outside [range] is missing, as is a variable with unit "undefined" (ECMWF IFS has no UV index). */
     fun column(key: String, range: ClosedFloatingPointRange<Double> = ANY, scale: Double = 1.0): List<Double?> {
-        val array = columns[key + suffix] ?: return List(size) { null }
+        val array = columns[key + suffix]?.takeIf { units?.get(key + suffix) != "undefined" } ?: return List(size) { null }
         if (array.size != size || (units?.get(key + suffix) ?: units?.get(key)) !in UNITS.getValue(key)) bad()
         return array.map { number(it)?.times(scale)?.takeIf { value -> value in range } }
     }
