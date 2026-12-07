@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-06
 
-**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. S2, S3, S4, S5 (desktop and CLI), S6 and S7 are done. S8 is done and the owner approved Solstice-ready (S10, 2026-12-06). Current work: S5b (saving alerts, another session) and the simplification below (owner request, 2026-12-06), which comes before iOS packaging and the blend. The blend (tasks 35-38, PR #62) is paused until Solstice-ready is approved.
+**Milestone now:** Solstice-ready (owner, 2026-12-03): Meridian on Android with forecasts, city search, offline last forecast and Mexico alerts. S2, S3, S4, S5 (desktop and CLI), S6 and S7 are done. S8 is done and the owner approved Solstice-ready (S10, 2026-12-06). The simplification (Z, absorbing S5b) and blend tasks 35-37 are done; task 38 is paused. Current work: I1 (iOS package).
 This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## Models
@@ -44,7 +44,7 @@ Branch `claude/meridian-engine-coordination-t6ge0i` (no PR yet). Next session: S
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- **Next work:** task 36 (model selection and blend, `docs/designs/BLEND_V0_1.md`), then task 37 and iOS packaging. The Opus cross-check below can run independently.
+- **Next work:** I1 (iOS package, below). Tasks 36 and 37 are done; task 38 stays paused. The Opus cross-check below can run independently.
 - Still unverified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
 
 ### Opus task audit (2026-12-04)
@@ -171,6 +171,11 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
   - **Status:** `samples/android-app` is a one-screen Kotlin app. It uses only `:engine`, `:meridian-storage-sqlite` and AndroidX test libraries already in the catalog. It shows the forecast by coordinates, place search then forecast, the last saved forecast offline, and `getAlerts` for Mexico. Its instrumented tests read `MeridianFixtures` (including `alertsEngine`) and run offline. `.github/workflows/android-sample.yml` builds it and runs them on one API 35 x86_64 emulator. A `workflow_dispatch` input `live=true` also reads live Open-Meteo and SMN for Mexico City and logs only coverage, alert count and problem codes. **Live evidence:** `android-sample.yml` dispatch with `live=true` on main at 1c41d85, [run 47635489765](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47635489765) (attempt 2; attempt 1 failed resolving the Kotlin Gradle plugin, a Maven Central download failure, before any code ran). On the API 35 x86_64 emulator: `forecast outcomes=CURRENT_CONDITIONS=Available,DAILY_FORECAST=Available,HOURLY_FORECAST=Available problems=none` and `alerts coverage=COVERED count=0 problems=none` for Mexico City. Android emulator only; ARM64 and physical devices remain unverified.
 - **S9. [Opus] Solstice-ready review. Done (2026-12-06).** Report: `docs/reports/S9_SOLSTICE_READY_REVIEW.md`. No blocker for S10: S8 is merged and its live Android read is recorded. Before a public release: list the Android/iOS runtime modules in `THIRD-PARTY-NOTICES.md` (L1).
 - **S10. Owner: approve Solstice-ready. Approved by the owner (2026-12-06).** Then iOS packaging, then the blend resumes at task 35.
+- **I1. iOS package (Sonnet).** Mirror S7 for iOS.
+  - **Do:** `.github/workflows/ios-package.yml` builds the release `MeridianShared.xcframework` (iosArm64, iosSimulatorArm64) and zips it with `LICENSE`, `THIRD-PARTY-NOTICES.md` and `CREDITS.md`. It logs the zip size and the SwiftPM checksum (`swift package compute-checksum`). On pull requests that touch it, the engine or `ios-consumer`, it unzips the package and runs the `ios-consumer` tests on the simulator against the release framework from the zip. On `v*` tags it attaches the zip to a draft release only, as S7 does.
+  - **Also (L1):** list the Android and iOS runtime modules in `THIRD-PARTY-NOTICES.md` (the Ktor Darwin and Android engines, coroutines, serialization, datetime, SQLDelight drivers, AndroidX), each with its version and licence, checked against the resolved dependencies, not from memory.
+  - **Not in scope:** a public `Package.swift` with a URL `binaryTarget` (needs the owner's first `v*` tag), on-device saving for iOS (`meridian-storage-sqlite` has no iOS target; a separate task if Solstice's iOS app needs offline forecasts), physical devices.
+  - **Done when:** the PR CI builds the zip, the consumer tests pass on the simulator from the zip, and the PR reports the zip contents, size, checksum and the notices diff. Nothing is published.
 
 ### Second source and blending (parts of M2 and M5)
 
@@ -202,17 +207,17 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 - **Design:** `docs/designs/BLEND_V0_1.md` is binding. The source catalog, fallback order and per-sample provenance of the old task 35 (PR #62) and `docs/specs/M2_PROVENANCE.md` are deferred until a second provider exists. The two approved models come from one provider in one request. The owner's 2026-12-02 source-ordering decision applies then. PR #62 is superseded; the owner can close it.
 - **CLI default:** the blend is shown on request (`meridian blend`). `meridian forecast` stays Best Match by default.
 
-### 36. Model selection and blend in the engine — done, pending review (PR to be linked)
+### 36. Model selection and blend in the engine — done ([PR #93](https://github.com/INFORMATION89/Meridian-Engine/pull/93), merge `e1b5782`)
 - **Needs:** task 35.
 - **Do:** `ForecastModel`, `forecast(model = …)`, `blend()`, `Blend`/`HourSpread`, Swift facade, the design's tests, and one live smoke check that both model ids answer for Mexico City.
 - **Done when:** the full CI matrix is green and the LOC budget holds or is raised only by the new code, stated in the PR.
 - **Status:** implemented by Sonnet on the Opus design. Desktop tests, detekt, CLI tests and desktop-consumer pass. The live smoke check was blocked from the container (HTTP 429); Opus confirmed live that both ids answer for Mexico City and keys are `<variable>_<model id>`. See the implementation notes in `docs/designs/BLEND_V0_1.md`.
 
-### 37. CLI blend view — done, pending review (PR to be linked)
+### 37. CLI blend view — done ([PR #94](https://github.com/INFORMATION89/Meridian-Engine/pull/94), merge `f3aa6e1`)
 - **Needs:** task 36.
 - **Do:** `meridian blend <place>` (blended hours, min–max range, model agreement), `--json` schema `meridian-cli/3`, `meridian forecast --model gfs|ifs|best`, and the docs and examples.
 - **Done when:** CLI tests and the packaging matrix pass.
-- **Status:** implemented by Sonnet. CLI tests, detekt, engine desktopTest and the examples pass locally. Live per-model coverage check added to `ci/cli_live_smoke.py`; Opus dispatches the live workflow. Also removed the file-wide suppress in `Blend.kt` (Z3) and fixed the single-model fixture answer.
+- **Status:** implemented by Sonnet. CLI tests, detekt, engine desktopTest and the examples pass locally. Live per-model coverage check added to `ci/cli_live_smoke.py`; Opus dispatches the live workflow. Also removed the file-wide suppress in `Blend.kt` (Z3) and fixed the single-model fixture answer. **Live:** the first run failed because Open-Meteo gives ECMWF IFS UV the unit `"undefined"`; Opus fixed the parser (`ffc2039`). [Live run 47724550156](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47724550156) on Windows and macOS: GFS, IFS and blend each 48 hours for Mexico City, 100 % non-null temperature, precipitation, wind and cloud.
 
 ### 38. Compare the blend fairly — paused
 - **Archive gap:** the existing Mexico baseline uses 2025 observations. Open-Meteo Single Runs lists GFS coverage from April 2026. As recorded in the [model decision](docs/decisions/V0_1_SECOND_FORECAST_SOURCE.md), review a bounded 2025 NOAA GFS archive extract or propose a new matched evaluation window.
