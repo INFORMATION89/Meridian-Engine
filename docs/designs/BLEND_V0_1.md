@@ -92,3 +92,4 @@ public data class HourSpread(val time: Instant,
 - Live check: `ci/cli_live_smoke.py` logs outcome and non-null share of temperature, precipitation, wind and cloud per model (GFS, IFS, blend) over 48 hours. It fails only if the blend fails.
 - Fixture fix: a request with one `models=` id now gets the plain keys and a `current` block, as Best Match does. The fixture previously gave it suffixed keys, so `forecast(model = GFS)` returned empty values offline. The real single-model key shape is assumed, not confirmed live.
 - LOC: 3664 to 3764 (+100: CLI +90, `Blend.kt` constants +10).
+- Live fix (Opus, 2026-12-07): the first live run failed with `bad_response` for IFS and the blend. Open-Meteo gives ECMWF IFS `uv_index` and `uv_index_max` the unit `"undefined"` with only nulls (single-model and multi-model alike). The parser now reads a column with unit `"undefined"` as missing. GFS single-model keys are plain, as assumed.
