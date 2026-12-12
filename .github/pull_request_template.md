@@ -4,7 +4,7 @@
 <!-- Task number from continue.md, the milestone, and the objective. -->
 
 ## Model
-<!-- Sonnet or Opus. If continue.md marks the task Opus but Sonnet did it (or the reverse), say why. -->
+<!-- Give the actual assigned model identifier, or say explicitly if it is unavailable. Explain any owner-approved routing exception. -->
 
 ## Summary
 <!-- What changed and why. -->
