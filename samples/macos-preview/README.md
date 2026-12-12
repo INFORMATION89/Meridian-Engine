@@ -10,6 +10,14 @@ An internal SwiftUI menu bar app for trying Meridian on macOS. It runs the bundl
 
 The panel shows current conditions, apparent temperature, six hourly entries, five days, forecast fetch time in the selected place's time zone, and source credits. A dash indicates a missing value. The last successful forecast stays visible and is labelled after a refresh fails. The preview defaults to Best Match and displays only provider-supplied rain probabilities.
 
+## Opening the preview can look like nothing happened
+
+The owner reported being unable to open the first preview build. On macOS ARM64, a subsequent launch with `open` started the signed app and left its process running. The preview has no Dock icon or startup window. Its first visible control is a cloud with a dash in the macOS menu bar before a city is selected.
+
+To check the issue, open the app from Finder or run `open '/path/to/Meridian Desktop Preview.app'`. Look for the cloud in the macOS menu bar and click it. The expected result is a panel with a city field and a **Find** button. If the cloud is missing or the panel fails to open, note which step failed. Launch and process checks have passed. Menu item visibility and panel interaction on the owner's desktop remain unverified, so the cause of the original report is still open.
+
+Model: GPT-6.2 Sol (model label shown in the desktop UI).
+
 ## Build
 
 On a Mac with Swift 6 and the macOS 13 or later SDK, download a matching-architecture `meridian-cli-macos` Actions artifact. Extract the outer ZIP and then its inner `meridian-cli-macos.tar.gz`. Use the CLI version for that build. The tested input was [artifact 16635816075](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/49017998298/artifacts/16635816075), CLI 0.1.0.
