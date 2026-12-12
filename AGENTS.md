@@ -22,6 +22,10 @@ The task list is `continue.md`. Work only on the task you were given. Two models
 - **Sonnet** does all coding and routine work. This is the default.
 - **Opus** is used only for tasks marked **[Opus]** in `continue.md`, or when a Sonnet task changes a public type, cancellation or concurrency semantics, or storage atomicity, or fails after two evidence-based diagnoses. In those cases, stop and tell the owner that the task needs Opus. Follow that section's repository guardrails: few commits, no CI-skip markers on code, no hand-edited generated files. Open every PR with `.github/pull_request_template.md`; `.github/workflows/pr-hygiene.yml` checks it.
 
+## Model attribution
+
+Identify the actual model that authored each commit, PR description, review comment, technical report, decision record and handoff. Use a `Model:` commit trailer and the PR template's `## Model` section. If the exact assigned identifier is unavailable, say so explicitly. Preserve earlier contributors' attribution and include tool-specific session trailers only when they apply.
+
 ## Product independence
 
 Meridian is an independent library. Solstice is only its first reference consumer, not a required project, dependency, test fixture, architecture authority, or source of public contracts. Never make a task depend on checking out Solstice. When proving consumer compatibility, use a minimal standalone sample that imports only Meridian's public API.
@@ -30,7 +34,7 @@ Meridian is an independent library. Solstice is only its first reference consume
 
 The owner has approved the production technology baseline: Kotlin Multiplatform shared core, Ktor networking, optional SQLDelight/SQLite behind a storage contract, JVM-first desktop for Windows/macOS/Linux, and a Swift-friendly iOS framework facade. Rust/UniFFI and native desktop ABIs are deferred. See `PLAN.md` section 5 and `docs/decisions/ADR-0003-approved-production-technology-baseline.md`.
 
-Read `continue.md` for the current assignment, approved decisions, and pending verification. Its task list covers M1 live verification and the M2 source-selection work. Use the approved specification and decision for each task.
+Read `continue.md` for the current assignment, approved decisions, and pending verification. Use the approved specification and decision for each task.
 
 The M0.1 platform proof is complete for its CI-only acceptance. Keep Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and final mobile release-package notice inclusion explicitly unverified. Mobile notice inclusion and verification remain required before public distribution.
 

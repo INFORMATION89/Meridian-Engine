@@ -8,7 +8,7 @@ Meridian is an independent weather-data and forecasting library that application
 
 MER-0.1 met its CI acceptance criteria. M0.2 (public API and storage contracts) and M0.3 (forecast verification foundation) are approved.
 
-M1 provides an experimental API and desktop CLI for current, hourly and daily forecasts from Open-Meteo. The packaged CLI passed fixture tests on Windows, macOS and Linux. A live Mexico City lookup and forecast passed on Linux. A public release package is pending. See [continue.md](continue.md) for current verification and next tasks.
+The experimental v1 API and desktop CLI offer current, hourly and daily forecasts, place search and official rain alerts for Mexico. CI runs the packaged CLI on Windows, macOS and Linux. Public release packages are pending. See [continue.md](continue.md) for current verification and next tasks.
 
 All five MER-0.1 platform jobs passed. See the [CI results](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/45874428103) and the [platform validation report](docs/evidence/MER-0.1-platform-validation.md).
 

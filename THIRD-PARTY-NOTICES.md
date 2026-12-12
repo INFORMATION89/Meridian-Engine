@@ -96,7 +96,7 @@ The app-image bundles a Java runtime. Its runtime/legal directory contained 225 
 
 ## Runtime modules in the Android and iOS packages (L1)
 
-Versions come from the resolved Gradle lockfiles (`engine/gradle.lockfile`, `meridian-storage-sqlite/gradle.lockfile`) at the commit that added this section. Licences are those the projects declare (Apache-2.0 for every module below); the POM licence fields were not re-read from the downloaded artifacts, so check them against the exact packages before a public release.
+Versions come from the resolved Gradle lockfiles (`engine/gradle.lockfile`, `meridian-storage-sqlite/gradle.lockfile`). The platform proof workflow's dependency-license audit generates a CycloneDX report of the declared licences. Verify notice inclusion in the exact distribution before a public release.
 
 **Android (`androidRuntimeClasspath`; the AARs do not bundle these, the app resolves them):**
 
@@ -106,6 +106,7 @@ Versions come from the resolved Gradle lockfiles (`engine/gradle.lockfile`, `mer
 - kotlinx-datetime 0.7.1 — Apache-2.0.
 - kotlinx-io core and bytestring 0.9.1 — Apache-2.0.
 - Ktor 3.6.1: client core, client Android engine, events, http, http-cio, io, network, serialization, sse, utils, websockets, websocket-serialization — Apache-2.0.
+- SLF4J API 2.0.19 — MIT. The licence text appears above.
 - SQLDelight 2.4.1 runtime and Android driver (storage AAR only) — Apache-2.0.
 - AndroidX annotation 1.9.1 and AndroidX SQLite (sqlite, sqlite-framework, sqlite-android) 2.7.1 (storage AAR only) — Apache-2.0.
 
