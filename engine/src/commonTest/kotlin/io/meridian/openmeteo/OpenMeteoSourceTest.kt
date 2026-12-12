@@ -9,18 +9,28 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.meridian.Cache
 import io.meridian.FixtureClock
+import io.meridian.Forecast
 import io.meridian.ForecastModel
 import io.meridian.LatLon
+import io.meridian.Meridian
+import io.meridian.Outcome
 import io.meridian.Place
 import io.meridian.Problem
 import io.meridian.SourceException
+import io.meridian.Storage
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 
 class OpenMeteoSourceTest {
     private val pauses = mutableListOf<Long>()
@@ -97,6 +107,25 @@ class OpenMeteoSourceTest {
         val big = respondHeaders(HttpHeaders.ContentLength to (MAX_BODY_BYTES + 1).toString())
         assertEquals(Problem.BAD_RESPONSE, problemOf(source { respond(ok, HttpStatusCode.OK, big) }))
         assertEquals(Problem.BAD_RESPONSE, problemOf(source { respond("not json") }))
+    }
+
+    @Test
+    fun anEmptyForecastSectionCannotReplaceTheLastValidForecast() = runBlocking {
+        val forecast = Json.parseToJsonElement(ok).jsonObject
+        val emptySection = Json.parseToJsonElement("""{"time":[]}""")
+        for (section in listOf("hourly", "daily")) {
+            var response = ok
+            Meridian.create(Storage.InMemory, client { respond(response) }, clock).use { engine ->
+                val valid = assertIs<Outcome.Ok<Forecast>>(engine.forecast(mexicoCity))
+                clock.advanceBy(60_000)
+                response = JsonObject(forecast + (section to emptySection)).toString()
+
+                val failure = assertIs<Outcome.Failed>(engine.forecast(mexicoCity), section)
+                assertEquals(Problem.BAD_RESPONSE, failure.problem)
+                assertEquals(valid.attributions, failure.attributions)
+                assertEquals(valid.copy(stale = true), engine.forecast(mexicoCity, Cache.AllowStale(1.hours)))
+            }
+        }
     }
 
     private fun respondHeaders(vararg pairs: Pair<String, String>) = headersOf(*pairs.map { it.first to listOf(it.second) }.toTypedArray())
