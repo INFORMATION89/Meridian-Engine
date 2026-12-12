@@ -1,77 +1,105 @@
 # Meridian
 
-Meridian is an independent weather-data and forecasting library that applications can embed.
+**An open-source weather engine for apps and tools.**
 
-## Project status
+Meridian gives developers a shared way to access forecasts, search for places, retrieve official weather alerts and handle unavailable weather data. It runs on the device and connects directly to approved weather providers, without requiring a Meridian account or hosted backend.
 
-**Experimental. Intended for development and testing.**
+The long-term goal is to make existing weather models more useful through transparent comparison, regional evaluation and evidence-based improvements.
 
-MER-0.1 met its CI acceptance criteria. M0.2 (public API and storage contracts) and M0.3 (forecast verification foundation) are approved.
+[Try the CLI](#try-meridian) · [Build an app](#build-with-meridian) · [Roadmap](wiki/Roadmap.md) · [Project overview](PROJECT_OVERVIEW.md)
 
-The experimental v1 API and desktop CLI offer current, hourly and daily forecasts, place search and official rain alerts for Mexico. CI runs the packaged CLI on Windows, macOS and Linux. Public release packages are pending. See [continue.md](continue.md) for current verification and next tasks.
+> **Development preview:** Meridian is experimental. Development artifacts are available through GitHub Actions, but no public stable release is available yet. API compatibility and forecast accuracy improvements are not guaranteed.
 
-All five MER-0.1 platform jobs passed. See the [CI results](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/45874428103) and the [platform validation report](docs/evidence/MER-0.1-platform-validation.md).
+## What you can do today
 
-## Approved initial platform strategy
+| Capability | Availability |
+| --- | --- |
+| Weather forecasts | Current conditions, apparent temperature, hourly and daily forecasts (up to 10 days where available) |
+| Place search | Search cities and resolve locations with GeoNames through Open-Meteo |
+| Official alerts | SMN rain alerts in Mexico; coverage limitations are explicit |
+| Compare forecasts | Open-Meteo Best Match, NOAA GFS and ECMWF IFS; an experimental equal-weight blend of GFS and IFS |
+| Offline forecasts | Optional local storage on Android and JVM desktop; saved data retains its original fetch time |
+| Understand the result | Units, timestamps, source credits, freshness and typed failure states |
 
-- **Android** uses the Kotlin Multiplatform Android target. CI exercised it on an x86_64 emulator.
-- **iOS** uses a Kotlin/Native framework with a Swift facade. CI exercised it on an ARM64 simulator.
-- **Windows, macOS and Linux** use one Desktop JVM artifact, tested on each operating system.
+The blend exposes model disagreement, including a temperature range. Rain model agreement is not a calibrated precipitation probability. Whether blending improves accuracy remains under evaluation.
 
-Desktop applications can bundle a compatible Java runtime. Android ARM64 runtime, physical Android and iOS devices, native desktop ABIs, and notice inclusion in final mobile packages remain **NOT TESTED**. Verify the notices before public mobile distribution. [ADR-0001: JVM-first desktop distribution](docs/decisions/ADR-0001-jvm-first-desktop.md)
+## Try Meridian
 
-The shared core uses Kotlin Multiplatform and Ktor for HTTP. The approved storage option is SQLDelight/SQLite. Rust/UniFFI and native desktop ABIs are deferred unless a consumer needs them. See [PLAN.md](PLAN.md), [ADR-0003](docs/decisions/ADR-0003-approved-production-technology-baseline.md), [PR #19](https://github.com/INFORMATION89/Meridian-Engine/pull/19), and the approved [M0.2 contract specification](docs/specs/M0_2_PUBLIC_API_STORAGE.md).
+The command-line interface is the simplest way to use the engine today. Download a development build from a successful [Meridian CLI workflow](https://github.com/INFORMATION89/Meridian-Engine/actions/workflows/meridian-cli.yml), or build it from source with JDK 21 and the checked-in Gradle wrapper.
 
-## Desktop CLI
-
-Experimental. `meridian forecast <lat> <lon>` (or `"<place name>"`) prints current, hourly and daily forecasts. `meridian alerts --lat <lat> --lon <lon> [--lang <tag>]` prints official SMN alerts for a place in Mexico (event, severity, urgency, area, effective and expiry times, headline) and the SMN credit; outside Mexico it reports "not covered". `meridian forecast --model gfs|ifs|best` picks NOAA GFS, ECMWF IFS or Open-Meteo's best match (default). `meridian blend <place>` shows hourly values as an equal-weight blend of NOAA GFS and ECMWF IFS, with each hour's min–max temperature range and model agreement (the share of models that expect rain, not a probability or chance of rain). Run `meridian --help` for options and exit codes. Both commands show their data credits.
-
-## Use Meridian from Kotlin
-
-Experimental. One engine gives a forecast, place search and official alerts. Every call returns an `Outcome`: `Ok` (with the value, when it was fetched, whether it is saved data, and the credits to show) or `Failed` (with a `Problem`). Saved data is opt-in.
-
-```kotlin
-val meridian = Meridian.create(Storage.sqlite(context))          // Storage.None is the default
-val here = LatLon(19.4326, -99.1332)
-
-when (val outcome = meridian.forecast(here, Cache.AllowStale(7.days))) {
-    is Outcome.Ok -> show(outcome.value.current, outcome.value.hourly, outcome.value.daily, outcome.stale, outcome.attributions)
-    is Outcome.Failed -> showProblem(outcome.problem)               // OFFLINE, TIMEOUT, RATE_LIMITED, ...
-}
-val places = meridian.searchPlaces("Mexico City")                    // Outcome<List<Place>>
-val alerts = meridian.alerts(here, language = "es")                  // Outcome<Alerts>; NOT_COVERED outside Mexico
-meridian.close()
+```sh
+./gradlew :meridian-cli:installDist
 ```
 
-Details: [API v1 sketch](docs/designs/API_V1_SKETCH.md).
+On macOS and Linux the launcher is at `meridian-cli/build/install/meridian/bin/meridian` (use the corresponding `.bat` launcher on Windows).
 
-## Use Meridian in an Android app
+```sh
+meridian forecast "Mexico City"
+meridian forecast "Mexico City" --json
+meridian forecast "Mexico City" --model gfs
+meridian blend "Mexico City"
+meridian alerts --lat 19.4326 --lon -99.1332 --lang es
+```
 
-Experimental. Each tagged version gets a **draft** GitHub release with `meridian-android-<version>.zip`; the owner makes it public. It holds the engine AAR, the optional `meridian-storage-sqlite` AAR (saves the last forecast on the device), `LICENSE`, `THIRD-PARTY-NOTICES.md` and `CREDITS.md`.
+These examples assume the launcher is on your PATH. Use `--fixtures` for recorded or synthetic test data instead of live requests. Run `meridian --help` for options and exit codes. Development artifacts may expire; macOS downloads contain an inner tar archive that preserves the app-image structure.
 
-1. Download the zip from the release page and keep it in your repository.
-2. Add the two AARs with `implementation(files(...))`, plus the libraries they need (Ktor client, kotlinx-coroutines, kotlinx-datetime, kotlinx-serialization-json, SQLDelight runtime and Android driver) from Maven Central or Google.
-3. Ship `LICENSE` and `THIRD-PARTY-NOTICES.md` with your app, and show the Open-Meteo, GeoNames and SMN (Mexico alerts) credits (also returned by Meridian with every result).
+## Build with Meridian
 
-**Not verified:** physical Android devices and the ARM64 runtime (CI used an x86_64 emulator), and the notices inside a final app package. Maven Central is planned at v0.1. Source: [S6 recommendation](docs/recommendations/S6_ANDROID_DISTRIBUTION.md).
+Meridian is a Kotlin Multiplatform library with an experimental public API. A consumer owns its interface, refresh policy and user settings. Meridian supplies the weather data.
 
-## Product and architecture boundaries
+```kotlin
+val meridian = Meridian.create() // no persistence by default
+try {
+    val places = meridian.searchPlaces("Mexico City")
+    val forecast = meridian.forecast(LatLon(19.4326, -99.1332))
+    val alerts = meridian.alerts(LatLon(19.4326, -99.1332), language = "es")
+    // Handle Outcome.Ok or Outcome.Failed for each result.
+} finally {
+    meridian.close()
+}
+```
 
-- Meridian returns meteorological facts and derived weather events with evidence, provenance, quality and uncertainty. Applications handle the user interface and decide what advice and notifications to show. [ADR-0002](docs/decisions/ADR-0002-application-owned-recommendations.md)
-- Meridian must build and pass its tests independently of any application that uses it.
-- The engine core must not depend on UI frameworks, a consumer application's lifecycle, or any Meridian-hosted service.
-- Weather values must eventually retain units, timestamps, freshness, quality information, and source provenance.
-- Provider-specific data belongs inside provider adapters.
-- Ordinary engine use must not require an AI provider, model, credential, or token spend.
-- Applications can opt into persistent storage through Meridian's built-in options in v1. [ADR-0004](docs/decisions/ADR-0004-internal-storage-spi-v1.md)
-- Network access, telemetry, analytics, and external data sharing must be explicit, documented, and separately consented to.
+Results carry source credits and freshness information. Applications may explicitly enable supported storage and request a saved forecast using `Cache.AllowStale`.
 
-## Development and verification
+| Platform | Integration path | Current verification |
+| --- | --- | --- |
+| Android | Kotlin library (AAR), optional SQLite storage AAR | x86_64 emulator; exact distributed-package qualification pending |
+| iOS | Swift-friendly XCFramework | ARM64 simulator tested against extracted package; device slice builds |
+| macOS, Windows, Linux | JVM library and packaged CLI | macOS ARM64, Windows x64 and Linux x64 runtime tested |
 
-Before making changes, read [AGENTS.md](AGENTS.md), [RULES.md](RULES.md), [PLAN.md](PLAN.md), and the active milestone specification. Implement approved specifications.
+Physical Android/iOS devices, Android ARM64 runtime, native desktop libraries and final mobile consumer notice inclusion remain unverified. The macOS preview will initially use the existing CLI, not a native Meridian framework.
 
-Keep ordinary tests deterministic and offline. Keep private credentials out of code, fixtures, logs and binaries.
+- [Public API design](docs/designs/API_V1_SKETCH.md)
+- [Android distribution](docs/recommendations/S6_ANDROID_DISTRIBUTION.md): experimental ZIP with engine AAR, optional storage AAR, notices and credits. Local AARs require their resolved runtime dependencies; Maven Central is planned for v0.1.
+- [iOS consumer](ios-consumer): example Swift integration. Development frameworks are available through the [iOS package workflow](https://github.com/INFORMATION89/Meridian-Engine/actions/workflows/ios-package.yml).
+- [Verification and current limitations](continue.md)
 
-## License
+## Built around privacy and evidence
 
-Meridian uses the [Apache License, Version 2.0](LICENSE). The project is cataloging third-party dependencies separately. Review upstream notices and the dependencies in the distribution before deciding whether Meridian needs a root `NOTICE` file.
+- **Local-first:** no required Meridian server, account, analytics or AI service. Live weather queries go to approved providers; persistence is opt-in.
+- **Transparent:** consuming apps receive source information and freshness. Missing values are not invented and saved weather is not presented as fresh.
+- **Independent:** the engine can be used without Solstice or any other application.
+- **Evidence-led:** changes to forecasting methods require reproducible comparison with observations before claims of improved accuracy.
+
+## Where we're going
+
+The [macOS menu bar preview](samples/macos-preview/README.md) is available for internal testing with a locally built app. Android package qualification is also a priority, so [Solstice](https://github.com/INFORMATION89/solstice-rebuild) can adopt the engine when its live-data milestone is ready.
+
+Scientific work continues separately as suitable datasets become available: model evaluation, regional corrections, observations and later precipitation nowcasting. A usable preview is not proof of better forecasts or a stable release.
+
+## Project documentation
+
+| Looking for | Start here |
+| --- | --- |
+| Product direction and delivery status | [Project overview](PROJECT_OVERVIEW.md) · [Roadmap](wiki/Roadmap.md) |
+| Next engineering tasks and test evidence | [Continuation notes](continue.md) |
+| Architecture and acceptance gates | [Master plan](PLAN.md) · [Specifications](docs/specs) |
+| Contributing | [Project rules](RULES.md) · [Clean-room policy](CLEAN_ROOM.md) · [Agent instructions](AGENTS.md) |
+
+## License and data sources
+
+Meridian is released under the [Apache License 2.0](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md) for dependency licenses and data attribution.
+
+Forecasts are currently supplied through [Open-Meteo](https://open-meteo.com/), with location data based on [GeoNames](https://www.geonames.org/) and official Mexico rain alerts from [SMN](https://smn.conagua.gob.mx/). Provider terms apply independently of the engine's open-source license. The approved hosted Open-Meteo access is non-commercial; commercial use requires separate review.
+
+Meridian is not an official weather warning authority.

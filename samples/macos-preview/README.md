@@ -40,6 +40,6 @@ The query, selection, forecast, and automatic refresh setting live in memory unt
 
 `test.sh` decodes the existing CLI fixtures and exercises missing data, ambiguous places, incompatible schemas, stale fallback, automatic recovery, output limits, deadlines and child reaping after cancellation. It runs offline. Hosted CI provides a separate macOS Swift check.
 
-On the Apple silicon development Mac (macOS 27.2.1, Swift 6.4.2), the app launched and the signed bundle passed verification after ZIP extraction. The ZIP was 62.2 MB, including the bundled runtime. One idle resident-memory reading was 36 MiB and an offline bundled forecast took about 0.36 seconds. The local live CLI attempt returned `offline` after 11.8 seconds. Menu interaction and both appearances still need an owner check on the Mac.
+On the Apple silicon development Mac (macOS 27.2.1, Swift 6.4.2), the app launched and the signed bundle passed verification after ZIP extraction. The ZIP was 62.2 MB, including the bundled runtime. One idle resident-memory reading was 36 MiB and an offline bundled forecast took about 0.36 seconds. The first local live CLI attempt returned `offline` after 11.8 seconds. A retry returned 12 hourly and five daily entries in 1.05 seconds. Menu interaction and both appearances still need an owner check on the Mac.
 
 Model: GPT-6 family (exact assigned model identifier unavailable).

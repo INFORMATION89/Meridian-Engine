@@ -253,7 +253,7 @@ Start with a reproducible neutral/equal baseline when defensible. Do not assume 
 
 Test at least one consumer shape independent of Solstice. A consumer must need only the documented public artifact and API. No build step may check out, compile, or import Solstice to test Meridian.
 
-The [delivery sequence in PLAN.md](PLAN.md#delivery-sequence) governs active work. The internal macOS preview exercises the packaged CLI's versioned JSON. Android qualification exercises the distributed AARs in a standalone consumer. Test each changed boundary with focused CI and preserve the separate scientific and stable-release acceptance gates.
+The [delivery order in PLAN.md](PLAN.md#delivery-order-and-feedback-owner-approved-2026-12-12) governs active work. The internal macOS preview exercises the packaged CLI's versioned JSON. Android qualification exercises the distributed AARs in a standalone consumer. Test each changed boundary with focused CI and preserve the separate scientific and stable-release acceptance gates.
 
 ## 9. M7–M10 — Advanced meteorological intelligence
 
