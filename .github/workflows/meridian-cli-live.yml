@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       package_run_id:
-        description: Successful Meridian CLI workflow run containing the packages
+        description: Successful Meridian CLI run containing the macOS tar archive or Windows package
         required: true
         type: string
       platform:
@@ -47,10 +47,14 @@ jobs:
         shell: bash
         run: |
           if [[ "$RUNNER_OS" == macOS ]]; then
+            archive=live-package/meridian-cli-macos.tar.gz
+            if [[ ! -f "$archive" ]]; then
+              echo 'Use a Meridian CLI run that includes the macOS tar archive.' >&2
+              exit 1
+            fi
+            tar -xzf "$archive" -C live-package
+            codesign --verify --deep --strict live-package/meridian.app
             launcher=live-package/meridian.app/Contents/MacOS/meridian
-            # The uploaded ZIP does not preserve execute permissions.
-            chmod +x "$launcher"
-            find live-package/meridian.app/Contents/runtime -name jspawnhelper -type f -exec chmod +x {} +
           else
             launcher=live-package/meridian/meridian.exe
           fi

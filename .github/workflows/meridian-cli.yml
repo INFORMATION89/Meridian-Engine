@@ -33,7 +33,7 @@ jobs:
             flags: "--win-console"
           - os: macos-26
             label: macos
-            exe: meridian-cli/build/jpackage/meridian.app/Contents/MacOS/meridian
+            exe: meridian-cli/build/package-check/meridian.app/Contents/MacOS/meridian
             flags: ""
     runs-on: ${{ matrix.os }}
     steps:
@@ -69,6 +69,16 @@ jobs:
           for launcher in "$scripts/meridian" "$scripts/meridian.bat" "$config"; do
             grep -Fq -- '-Djava.net.useSystemProxies=true' "$launcher"
           done
+      - name: Archive and verify the macOS bundle
+        if: matrix.label == 'macos'
+        shell: bash
+        run: |
+          # Keep the signed bundle's symlinks, hidden files and executable modes intact.
+          archive=meridian-cli/build/meridian-cli-macos.tar.gz
+          tar -czf "$archive" -C meridian-cli/build/jpackage meridian.app
+          mkdir -p meridian-cli/build/package-check
+          tar -xzf "$archive" -C meridian-cli/build/package-check
+          codesign --verify --deep --strict meridian-cli/build/package-check/meridian.app
       - name: Run the packaged CLI against the recorded examples
         shell: bash
         run: python3 ci/cli_examples.py "${{ matrix.exe }}"
@@ -76,8 +86,15 @@ jobs:
         shell: bash
         run: du -sh meridian-cli/build/jpackage/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
+        if: always() && matrix.label != 'macos'
         with:
           name: meridian-cli-${{ matrix.label }}
           retention-days: 7
           path: meridian-cli/build/jpackage/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: matrix.label == 'macos'
+        with:
+          name: meridian-cli-macos
+          retention-days: 7
+          path: meridian-cli/build/meridian-cli-macos.tar.gz
+          if-no-files-found: error
