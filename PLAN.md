@@ -593,6 +593,8 @@ The macOS preview is an isolated consumer, not a new engine UI layer or a requir
 
 Use [DORA's small-batch guidance](https://dora.dev/capabilities/working-in-small-batches/) and [continuous delivery guidance](https://dora.dev/capabilities/continuous-delivery/) to guide delivery: review a coherent change, verify relevant risks, produce an artifact and use feedback before expanding scope. Do not reduce required test coverage or scientific evaluation to accelerate delivery.
 
+For each approved slice, record the consumer-visible outcome and check the public contract at the boundary the consumer actually uses. Keep branch and feedback cycles short with focused CI on the changed risk. Use private, reproducible builds for everyday testing while preserving the stable-release gate. [DORA continuous integration](https://dora.dev/capabilities/continuous-integration/) · [Fowler on continuous integration](https://martinfowler.com/articles/continuousIntegration.html) · [Chromium release channels](https://www.chromium.org/getting-involved/chrome-release-channels/)
+
 ### Prohibited until the corresponding gate is approved
 
 - Do not begin production weather providers, blending, local learning, alerts, radar, or application UI as part of M0.2.

@@ -1,0 +1,23 @@
+name: macOS preview
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'samples/macos-preview/**'
+      - 'meridian-cli/src/test/resources/examples/**'
+      - '.github/workflows/macos-preview.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Run offline preview checks
+        run: bash samples/macos-preview/test.sh

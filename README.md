@@ -83,7 +83,7 @@ Physical Android/iOS devices, Android ARM64 runtime, native desktop libraries an
 
 ## Where we're going
 
-The next step is to use Meridian in everyday conditions. A small native macOS menu bar preview is planned for internal testing. Android package qualification is also a priority, so [Solstice](https://github.com/INFORMATION89/solstice-rebuild) can adopt the engine when its live-data milestone is ready.
+The [macOS menu bar preview](samples/macos-preview/README.md) is available for internal testing with a locally built app. Android package qualification is also a priority, so [Solstice](https://github.com/INFORMATION89/solstice-rebuild) can adopt the engine when its live-data milestone is ready.
 
 Scientific work continues separately as suitable datasets become available: model evaluation, regional corrections, observations and later precipitation nowcasting. A usable preview is not proof of better forecasts or a stable release.
 

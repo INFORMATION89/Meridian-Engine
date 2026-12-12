@@ -2,15 +2,16 @@
 
 **Updated:** 2026-12-12
 
-**Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. Production consumer qualification and scientific blend evaluation are still open. Next user-facing slice: P1, macOS menu bar preview; Android package qualification remains an independent priority.
+**Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. P1 is ready for owner feedback. Distributed Android qualification and scientific blend evaluation remain open.
 This file is the task list. Follow the active delivery priorities and task prerequisites; independent tasks may proceed separately. Live GitHub state wins over this file; update this file when a task finishes.
 
-## P1. macOS menu bar preview — approved, not started
+## P1. macOS menu bar preview — built for owner feedback
 
 - **Goal:** a runnable private SwiftUI menu bar app for everyday engine testing. Keep it isolated from the core; use the packaged CLI's versioned JSON (forecast schema `meridian-cli/2`) through safe asynchronous subprocess calls. Prefer [MenuBarExtra](https://developer.apple.com/documentation/swiftui/menubarextra); no native engine ABI or new weather networking.
 - **First slice:** condition and temperature in the menu bar; location, apparent temperature, high/low, hourly/daily forecast; manual location and refresh, bounded automatic refresh, last successful result with original timestamp and stale indicator, errors, credits, engine version and quit. Best Match default. Keep any persistence opt-in; no location tracking, alerts notifications, maps, radar, model dashboard or auto-updater.
 - **Done when:** a runnable .app is available privately; deterministic JSON/error tests pass, one limited live smoke and physical Mac owner feedback are recorded separately, process cancellation/cleanup and freshness are verified, app size/idle memory/refresh latency and license contents are reported. Do not treat this as Android SDK or native engine qualification.
 - **Order:** finish an already active Android qualification batch if applicable; otherwise P1 can come first. Keep Android qualification and task 38's scientific gate unchanged. No public release.
+- **Evidence:** the [sample and build instructions](samples/macos-preview/README.md) record the local launch, offline tests, bundled CLI live result and measurements. The first slice stops for owner feedback. [PR #100](https://github.com/INFORMATION89/Meridian-Engine/pull/100)
 
 ## Models
 

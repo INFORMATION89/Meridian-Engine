@@ -9,14 +9,14 @@ Meridian is an independent weather engine for applications. Our immediate goal i
 | Deliverable | Status |
 | --- | --- |
 | Working engine and CLI | Implemented; experimental |
-| macOS menu bar preview | Next internal reference consumer |
+| macOS menu bar preview | First internal build ready for owner feedback |
 | Android SDK qualification | Pending; independent of the preview |
 | Private development builds and reliability | Ongoing, guided by real usage |
 | Solstice live integration | Pending Android qualification and Solstice's own live-data milestone |
 | Scientific blend evaluation | Paused pending a matched dataset and evaluation window |
 | Stable public release | Pending all applicable acceptance gates |
 
-The macOS preview will provide a convenient way to use Meridian without waiting for Solstice. It does not replace Android package qualification, scientific evaluation or physical-device testing.
+The [macOS preview](https://github.com/INFORMATION89/Meridian-Engine/tree/main/samples/macos-preview) provides a way to use Meridian before Solstice's live-data milestone. Android package qualification, scientific evaluation and physical-device testing remain separate.
 
 ## Capability milestones
 
@@ -30,7 +30,7 @@ The macOS preview will provide a convenient way to use Meridian without waiting 
 | M3 — Official alerts | SMN rain alerts implemented for Mexico; broader coverage not claimed |
 | M4 — Observations | Future work |
 | M5 — Multi-model forecasts | Initial blend implemented; accuracy comparison pending |
-| M6 — Independent consumer compatibility | CLI and platform consumers exercised; Android package qualification and macOS preview pending |
+| M6 — Independent consumer compatibility | CLI and platform consumers exercised. macOS preview built for feedback. Android package qualification pending. |
 | M7 — Regional intelligence | Future, evidence-gated |
 | M8 — Weather events | Future |
 | M9 — Historical and climatological context | Future |
