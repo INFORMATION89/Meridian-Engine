@@ -1,0 +1,11 @@
+Meridian iOS framework (experimental, for development and testing)
+
+Files
+- MeridianShared.xcframework  release build, static, iosArm64 + iosSimulatorArm64 (Kotlin dependencies are linked in)
+- LICENSE, THIRD-PARTY-NOTICES.md, CREDITS.md  keep these with any app that ships Meridian
+
+Use
+1. Unzip, then add MeridianShared.xcframework to your Xcode target (Frameworks, Libraries) or as a SwiftPM binaryTarget with a local path.
+2. Show the credits in CREDITS.md wherever you show the data.
+
+Not verified yet: physical iOS devices. CI ran the tests on the iOS simulator only. There is no on-device saving on iOS.
