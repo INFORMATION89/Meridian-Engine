@@ -66,7 +66,7 @@ private class Section(data: JsonObject, private val units: Map<String, String>?,
     private val columns: Map<String, JsonArray> = data.mapValues { (_, value) ->
         if (flat) JsonArray(listOf(value)) else value as? JsonArray ?: bad()
     }
-    val size: Int = (columns["time"] ?: bad()).size
+    val size: Int = columns["time"]?.size?.takeIf { it > 0 } ?: bad()
     val times: List<Instant> = seconds("time").map { Instant.fromEpochSeconds(it ?: bad()) }
 
     private fun seconds(key: String): List<Long?> = columns.getValue(key).map { element ->
