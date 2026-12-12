@@ -576,7 +576,7 @@ M0.2 did not implement, and M0.3 must not implement, live weather providers, pro
 ### Current delivery status
 
 1. M0.3 (reproducible forecast/observation verification) is done; the owner approved it on 2026-11-29.
-2. M1's approved Open-Meteo adapter, fixtures, experimental engine factory and desktop CLI are merged. [continue.md](continue.md) tracks the remaining live desktop checks and the Solstice-ready milestone (approved scope 2026-12-03); source selection is done and the blend is paused.
+2. The owner approved M1 and the S1 public API design on 2026-12-03. The experimental Open-Meteo desktop CLI passed live checks on Linux, Windows, and macOS. [continue.md](continue.md) tracks S2 place search and the rest of the Solstice-ready milestone. The blend remains paused.
 3. Add later capabilities through their own milestones and evidence gates.
 
 ### Prohibited until the corresponding gate is approved

@@ -1,9 +1,21 @@
 package io.meridian.cli
 
+import io.meridian.FixtureClock
+import io.meridian.ForecastModel
+import io.meridian.FixtureScenario
+import io.meridian.MeridianFixtures
+import io.meridian.Outcome
+import io.meridian.Place as FoundPlace
+import io.meridian.Problem
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class CliBehaviourTest {
@@ -27,7 +39,8 @@ class CliBehaviourTest {
             arrayOf("forecast", "1", "2", "--hours", "49"), arrayOf("forecast", "1", "2", "--hours", "0"),
             arrayOf("forecast", "1", "2", "--days", "11"), arrayOf("forecast", "1", "2", "--timeout", "61"),
             arrayOf("forecast", "1", "2", "--units", "kelvin"), arrayOf("forecast", "1", "2", "--bogus"),
-            arrayOf("forecast", "1", "2", "3"),
+            arrayOf("forecast", "1", "2", "--model", "x"), arrayOf("blend", "1", "2", "--model", "gfs"), arrayOf("blend", "1", "2", "--daily"),
+            arrayOf("forecast", "1", "2", "3"), arrayOf("forecast", "A"), arrayOf("forecast", "A".repeat(101)),
         )
         for (args in bad) {
             val run = runCli(*args)
@@ -53,6 +66,23 @@ class CliBehaviourTest {
     }
 
     @Test
+    fun modelOptionDefaultsToBestMatch() {
+        assertEquals(ForecastModel.BEST_MATCH, (Args.parse(listOf("forecast", "1", "2")) as Command.Forecast).model)
+        assertEquals(ForecastModel.ECMWF_IFS, (Args.parse(listOf("forecast", "1", "2", "--model=IFS")) as Command.Forecast).model)
+    }
+
+    @Test
+    fun blendShowsRangeAgreementAndCredit() {
+        val text = runCli("blend", "19.43", "-99.13", "--fixtures").out
+        assertTrue("equal-weight blend of NOAA GFS and ECMWF IFS" in text && "Model agreement %" in text && "Range °C" in text)
+        assertTrue("not a probability or chance of rain" in text && "chance" !in text.replace("or chance of rain", ""))
+        assertTrue(text.trimEnd().lines().last().startsWith("Weather data by Open-Meteo.com"))
+        val json = Json.parseToJsonElement(runCli("blend", "19.43", "-99.13", "--json", "--fixtures").out).jsonObject
+        assertEquals(listOf("gfs", "ifs"), json.getValue("blend").jsonObject.getValue("models").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(json.getValue("hourly").jsonArray.size, json.getValue("blend").jsonObject.getValue("spread").jsonArray.size)
+    }
+
+    @Test
     fun placeNotFoundExitsThree() {
         val run = runCli("forecast", "Nowhereville", "--fixtures")
         assertEquals(3, run.code)
@@ -68,36 +98,35 @@ class CliBehaviourTest {
     }
 
     @Test
-    fun geocodingFailuresMapToExitCodes() {
-        assertEquals(5, runCli("forecast", "Paris", "--fixtures", geocoder = Geocoder { _, _ -> GeoLookup.RateLimited }).code)
-        assertEquals(4, runCli("forecast", "Paris", "--fixtures", geocoder = Geocoder { _, _ -> GeoLookup.Unavailable }).code)
+    fun geocodingFailuresMapToLookupResults() {
+        assertIs<GeoLookup.RateLimited>(GeoLookup.of("Paris", Outcome.Failed(Problem.RATE_LIMITED, emptyList())))
+        assertIs<GeoLookup.Unavailable>(GeoLookup.of("Paris", Outcome.Failed(Problem.OFFLINE, emptyList())))
+    }
+
+    @Test
+    fun aBadLanguageTagIsAUsageErrorFromTheEngine() {
+        val run = runCli("alerts", "--lat", "1", "--lon", "2", "--lang", "not a tag")
+        assertEquals(2, run.code)
+        assertEquals("", run.out)
     }
 
     @Test
     fun conversions() {
         assertEquals(64.4, Conversions.convert(Kind.TEMPERATURE, 18.0, Units.IMPERIAL), 1e-9)
-        assertEquals(9.0, Conversions.convert(Kind.SPEED, 2.5, Units.METRIC), 1e-9)
-        assertEquals(40.0, Conversions.convert(Kind.PERCENT, 0.4, Units.METRIC), 1e-9)
+        assertEquals(5.59234073, Conversions.convert(Kind.SPEED, 9.0, Units.IMPERIAL), 1e-6)
+        assertEquals(9.0, Conversions.convert(Kind.SPEED, 9.0, Units.METRIC), 1e-9)
         assertEquals("0.0", Conversions.format(-0.04, 1))
         assertEquals("-0.5", Conversions.format(-0.5, 1))
     }
 
     @Test
-    fun geocodingResponseParsing() {
-        val body = """{"results":[{"name":"Paris","latitude":48.85,"longitude":2.35,"country":"France","admin1":"Ile-de-France","population":2138551},{"name":"Paris","latitude":33.66,"longitude":-95.55,"country":"United States","admin1":"Texas","population":24782}]}"""
-        val places = GeoParsing.parse(body)
-        assertEquals(2, places.size)
-        assertTrue(GeoParsing.choose("Paris", places) is GeoLookup.Found)
-        assertTrue(GeoParsing.choose("Paris", places.reversed()) is GeoLookup.Ambiguous)
-        assertEquals(0, GeoParsing.parse("""{"generationtime_ms":0.2}""").size)
-        assertTrue(GeoParsing.choose("x", emptyList()) is GeoLookup.NotFound)
-        assertNull(GeoParsing.parse(body)[0].timezone)
-    }
-
-    @Test
-    fun jsonRoundTrip() {
-        val text = Json.write(linkedMapOf("a" to listOf(Json.Raw("1.0"), "x\"y", null, true)))
-        assertEquals("""{"a":[1.0,"x\"y",null,true]}""", text)
-        assertEquals(mapOf("a" to listOf(1.0, "x\"y", null, true)), Json.parse(text))
+    fun placeSelectionStaysInTheCli() = runBlocking<Unit> {
+        MeridianFixtures.create(FixtureScenario.ALL_AVAILABLE, FixtureClock(1_000)).use { engine ->
+            val city = assertIs<Outcome.Ok<List<FoundPlace>>>(engine.searchPlaces("Mexico City")).value.single()
+            val springfields = assertIs<Outcome.Ok<List<FoundPlace>>>(engine.searchPlaces("Springfield")).value
+            assertIs<GeoLookup.Found>(GeoLookup.choose("Mexico City", listOf(city, springfields.first())))
+            assertIs<GeoLookup.Ambiguous>(GeoLookup.choose("Springfield", springfields))
+            assertIs<GeoLookup.NotFound>(GeoLookup.choose("Nowhere", emptyList()))
+        }
     }
 }

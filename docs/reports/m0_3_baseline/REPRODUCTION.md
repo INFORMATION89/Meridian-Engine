@@ -1,5 +1,7 @@
 # Baseline reproduction (task 22, 2026-11-29)
 
+> The tool was removed from `main` in Z2; check out commit `4671353` to rerun it (`./gradlew :tools:verification:baselineEvaluation`).
+
 Reproduced task 21's report in a fresh cloud container from its documented inputs, code and parameters only.
 
 ## Steps

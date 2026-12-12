@@ -1,0 +1,4 @@
+CREATE TABLE store_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    clear_generation INTEGER NOT NULL
+);

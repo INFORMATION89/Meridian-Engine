@@ -8,3 +8,6 @@ name-mexico-city.txt;0;forecast;Mexico City;--fixtures
 name-mexico-city.json;0;forecast;Mexico City;--json;--fixtures
 ambiguous.json;3;forecast;Springfield;--json;--fixtures
 ambiguous.stderr;3;forecast;Springfield;--fixtures
+blend-mexico-city.txt;0;blend;Mexico City;--fixtures
+blend-coords.json;0;blend;19.43;-99.13;--json;--fixtures
+forecast-model-gfs.txt;0;forecast;19.43;-99.13;--hourly;--hours;3;--model;gfs;--fixtures

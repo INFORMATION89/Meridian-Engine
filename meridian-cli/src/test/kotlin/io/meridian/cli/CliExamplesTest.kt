@@ -1,5 +1,10 @@
 package io.meridian.cli
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import kotlin.test.Test
@@ -8,10 +13,10 @@ import kotlin.test.assertTrue
 
 internal class Run(val code: Int, val out: String, val err: String)
 
-internal fun runCli(vararg args: String, geocoder: Geocoder? = null): Run {
+internal fun runCli(vararg args: String): Run {
     val o = ByteArrayOutputStream()
     val e = ByteArrayOutputStream()
-    val code = Cli.run(args.toList(), PrintStream(o, true, "UTF-8"), PrintStream(e, true, "UTF-8"), geocoder)
+    val code = Cli.run(args.toList(), PrintStream(o, true, "UTF-8"), PrintStream(e, true, "UTF-8"))
     return Run(code, o.toString("UTF-8"), e.toString("UTF-8"))
 }
 
@@ -25,7 +30,7 @@ class CliExamplesTest {
 
     @Test
     fun everyRecordedExampleMatches() {
-        assertTrue(cases.size >= 8)
+        assertTrue(cases.size >= 11)
         for (case in cases) {
             val expected = resource("/examples/${case[0]}")
             val run = runCli(*case.drop(2).toTypedArray())
@@ -51,27 +56,27 @@ class CliExamplesTest {
     @Test
     fun jsonOutputCarriesSchemaAndCredit() {
         for (case in cases.filter { it[0].endsWith(".json") }) {
-            val root = Json.parse(runCli(*case.drop(2).toTypedArray()).out) as Map<*, *>
-            assertEquals("meridian-cli/1", root["schema"])
-            val attribution = root["attribution"] as Map<*, *>
-            assertEquals("https://open-meteo.com/", attribution["url"])
-            assertEquals("CC BY 4.0", attribution["licence"])
+            val root = Json.parseToJsonElement(runCli(*case.drop(2).toTypedArray()).out).jsonObject
+            assertEquals(if (case[0].startsWith("blend")) "meridian-cli/3" else "meridian-cli/2", root.getValue("schema").jsonPrimitive.content)
+            val attribution = root.getValue("attribution").jsonObject
+            assertEquals("https://open-meteo.com/", attribution.getValue("url").jsonPrimitive.content)
+            assertEquals("CC BY 4.0", attribution.getValue("licence").jsonPrimitive.content)
             if (case[3].first().isLetter()) {
-                assertEquals("Location data based on GeoNames (https://www.geonames.org)", root["locationAttribution"])
+                assertEquals("Location data based on GeoNames (https://www.geonames.org)", root.getValue("locationAttribution").jsonPrimitive.content)
             }
         }
     }
 
     @Test
     fun onlyRequestedViewsAreShown() {
-        val root = Json.parse(runCli("forecast", "19.43", "-99.13", "--daily", "--json", "--fixtures").out) as Map<*, *>
+        val root = Json.parseToJsonElement(runCli("forecast", "19.43", "-99.13", "--daily", "--json", "--fixtures").out).jsonObject
         assertTrue("daily" in root && "current" !in root && "hourly" !in root)
     }
 
     @Test
     fun hoursAndDaysLimitRows() {
-        val root = Json.parse(runCli("forecast", "19.43", "-99.13", "--hours", "2", "--days", "1", "--json", "--fixtures").out) as Map<*, *>
-        assertEquals(2, (root["hourly"] as List<*>).size)
-        assertEquals(1, (root["daily"] as List<*>).size)
+        val root = Json.parseToJsonElement(runCli("forecast", "19.43", "-99.13", "--hours", "2", "--days", "1", "--json", "--fixtures").out).jsonObject
+        assertEquals(2, (root.getValue("hourly") as JsonArray).size)
+        assertEquals(1, (root.getValue("daily") as JsonArray).size)
     }
 }

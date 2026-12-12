@@ -9,6 +9,7 @@ kotlin {
 
 dependencies {
     implementation(project(":engine"))
+    implementation(libs.kotlinx.coroutines.core)
 }
 
 application {

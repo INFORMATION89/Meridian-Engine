@@ -5,15 +5,12 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
-    compilerOptions {
-        // The engine API is still experimental (M0.2); the CLI is Meridian's own consumer of it.
-        optIn.add("io.meridian.contractspike.ExperimentalWeatherContractSpike")
-    }
 }
 
 dependencies {
     implementation(project(":engine"))
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(kotlin("test"))
 }
 

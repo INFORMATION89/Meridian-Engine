@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+    <identifier>avisossmn-lluvias--507</identifier>
+    <sender>smn.conagua.gob.mx</sender>
+    <sent>2026-12-02T07:55:00-06:00</sent>
+    <status>Actual</status>
+    <msgType>Alert</msgType>
+    <scope>Public</scope>
+    <code>01</code>
+    <info>
+        <language>es-MX</language>
+        <category>Met</category>
+        <event>Aviso de Lluvias</event>
+        <responseType>Execute</responseType>
+        <urgency>Future</urgency>
+        <severity>Moderate</severity>
+        <certainty>Possible</certainty>
+        <effective>2026-12-02T07:55:00-06:00</effective>
+        <expires>2026-12-03T07:30:00-06:00</expires>
+        <senderName>Servicio Meteorológico Nacional</senderName>
+        <headline>Frente frío núm. 10 y vórtice de núcleo frío</headline>
+        <description>Este día se prevén lluvias puntuales muy fuertes (50 a 75 mm), con descargas eléctricas y rachas de viento de 70 a 90 km/h.</description>
+        <instruction>Extremar precauciones a la población en general en las zonas de los estados mencionados y atender las recomendaciones emitidas por las autoridades del Sistema Nacional de Protección Civil, en cada entidad.</instruction>
+        <web>https://smn.conagua.gob.mx/</web>
+        
+        
+        
+        
+        <area>
+            <areaDesc>SON</areaDesc>
+            <polygon>31.65338,-112.24182 30.67572,-111.95068 29.00093,-111.14044 28.98172,-110.56091 29.52238,-110.06104 30.05721,-110.13794 30.09524,-110.40436 30.26856,-110.54169 30.34207,-110.45929 30.41078,-110.47852 30.51731,-110.51971 30.64500,-110.51422 30.72295,-110.51148 30.79376,-110.56915 30.98232,-110.58563 31.14231,-110.46204 31.30672,-110.38788 31.30437,-110.88501 31.31141,-111.09924 31.65338,-112.24182</polygon>
+        </area>
+    </info>
+</alert>

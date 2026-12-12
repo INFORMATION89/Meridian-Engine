@@ -171,7 +171,7 @@ meridian --version | --help
   - metric: °C, km/h, mm, %
   - imperial: °F, mph, in, %
   - Converting from the engine's m/s happens only in the CLI.
-- **Text output:** a header with the place, the grid cell, the local zone and the fetch time, then the current conditions, an hourly table in local time, and a daily table with local dates. Missing values show as `–`. Stale or partial data gets a one-line plain-language note. The credit is always the **last line**:
+- **Text output:** a header with the place, the local zone and the fetch time, then the current conditions, an hourly table in local time, and a daily table with local dates. Missing values show as `–`. Stale or partial data gets a one-line plain-language note. The credit is always the **last line**:
   `Weather data by Open-Meteo.com (https://open-meteo.com/), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Units converted by Meridian.`
 - **JSON output:** `{"schema":"meridian-cli/1", "place":{…}, "current":{…}, "hourly":[…], "daily":[…], "problems":[{"feature","code"}], "attribution":{"text","url","licence","licenceUrl","changes"}}`. Values are in the chosen units, with the unit names given. Times are ISO 8601 with offset, and daily dates are `YYYY-MM-DD`. `attribution` is always present. The exact schema is frozen with the fixtures in task 28.
 - **Errors** are one plain sentence on stderr, with no stack trace. JSON mode also prints the JSON with `problems`.
@@ -198,7 +198,8 @@ A CLI run makes at most one place lookup and one forecast request.
   - If there is no result, or the answer has no `results` field, exit 3 with "No place called … was found".
   - If there are several results, use the first one only when it is clearly the best (population and an exact name match). Otherwise list up to 5 with their country and admin area and exit 3.
   - When a name was used, the place's elevation is passed to the forecast and the GeoNames credit line is added.
-  - **Known gap (v0.1 CLI, accepted by review 2026-11-29):** the public engine API has no elevation or forecast-days control, so the CLI passes no elevation, leaves the grid cell out of the header, and limits `--days` to 1-10. Task 31 decided (2026-12-03, `docs/reports/M1_REVIEW.md`): close it in Solstice-ready tasks S1 and S2, which add elevation to the public request and record the grid cell in provenance.
+  - Place names must contain 2 to 100 characters after trimming. Invalid names are usage errors (exit 2).
+  - S2 closed the elevation and grid-cell API gaps. The CLI sends the selected place's elevation, and the engine includes the grid cell in sample provenance. The CLI keeps its existing output layout and limits `--days` to 1-10.
 - **Privacy:** the place name goes to Open-Meteo, just as the coordinates do. Nothing is stored.
 
 ## 10. Fixtures (recorded 2026-11-29 by task 26)

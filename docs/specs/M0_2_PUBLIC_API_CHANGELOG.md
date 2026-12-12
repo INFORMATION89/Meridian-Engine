@@ -1,6 +1,6 @@
 # M0.2 public API changelog (pre-1.0)
 
-**Status:** record of changes to the experimental contract in PR #20, from the first prototype (CI #266, head `b32f5ab`) to the head `6c4a065`. The whole contract is under the `@ExperimentalWeatherContractSpike` opt-in marker and is not a stable API; these changes are breaking by design while the contract is pre-1.0. Behaviour is described in [`M0_2_PUBLIC_API_STORAGE.md`](M0_2_PUBLIC_API_STORAGE.md); the reasons are in the [O1](../design/M0_2_SAMPLE_PROVENANCE.md) and [O2](../design/M0_2_LIFECYCLE_CANCELLATION.md) designs. All items below were approved technical decisions (2026-11-28).
+**Status:** record of changes to the experimental contract in PR #20, from the first prototype (CI #266, head `b32f5ab`) to the head `6c4a065`. The whole contract is under the `@ExperimentalWeatherContractSpike` opt-in marker and is not a stable API; these changes are breaking by design while the contract is pre-1.0. Behaviour is described in [`M0_2_PUBLIC_API_STORAGE.md`](M0_2_PUBLIC_API_STORAGE.md); the reasons are in the [O1](../design/M0_2_SAMPLE_PROVENANCE.md) and [O2](../design/M0_2_LIFECYCLE_CANCELLATION.md) designs. The original M0.2 changes were approved on 2026-11-28. The S1 design was approved on 2026-12-03.
 
 ## Result model (task 8)
 
@@ -48,3 +48,31 @@
 
 - **CI:** a `changes` job skips the macOS Apple/iOS job only when the whole pull request touches nothing but Android, desktop or documentation files (`android-consumer`, `desktop-consumer`, `engine/src/androidMain`, `desktopMain`, `desktopTest`, `docs`, `*.md`). Common code, build files, CI scripts, the workflow itself and manual runs always run it. The Opus review checks this rule in task 11.
 - **Test client:** the Darwin probe sets `waitsForConnectivity = false` and an empty proxy dictionary (test evidence code only; the M1 HTTP client keeps system proxies).
+
+
+## Shared place search (S2)
+
+- `PlaceSearchRequest`, `PlaceSearchResult`, `Place`, `Attribution`, and `GridCell` use value equality and remain experimental. The engine exposes suspending `searchPlaces` and Java-friendly `searchPlacesAsync` on desktop and Android. Search uses the engine's existing cancellation and close behavior.
+- `WeatherRequest.elevationMeters` optionally supplies elevation to Open-Meteo. Cache keys distinguish elevations in 10-metre steps.
+- `WeatherResult.attributions` and `PlaceSearchResult.attributions` carry the applicable provider credits. `NativeResolution.gridCell` optionally identifies the model grid point. Cached grid coordinates use two decimal places.
+- Place search shares the forecast request budget and keeps queries and results transient. The CLI uses the same engine search path with live and fixture data.
+
+## Optional on-device forecast storage (S3)
+
+- Android apps can opt in with `SqliteStorage.persistent(context)` from `meridian-storage-sqlite`. JVM desktop apps opt in with `SqliteStorage.persistent(appId)`. Pass the returned `StorageOption` to `EngineConfig`.
+- `WeatherContractEngine.clearStoredData()` and the JVM/Android `clearStoredDataAsync()` delete saved forecasts. An in-flight request started before a successful clear cannot repopulate the same engine's store.
+- Request `CachePolicy.ALLOW_STALE` with the desired stale age when fetching a forecast to use offline. A saved record expires at the forecast's expiry plus that age, with a maximum retention of seven days from the original fetch. An expired record inside the database retention window can report `CACHE_EXPIRED` if a later request permits a shorter stale period. Once swept, it is a cache miss.
+- The optional store uses a versioned SQLite database. Each committed row holds one complete, checksummed feature record, the rounded cache identity, and the retention cutoff. Android stores it in the app's no-backup directory. Schema versions newer than this implementation are left in place. An unreadable record is treated as a storage failure; a corrupt payload is removed if it still matches the inspected record.
+
+## Clear generation shared across engines (A1)
+
+- No public type changed. `clearStoredData()` now also stops in-flight writes of other engines or processes that share the same SQLite file: the clear generation lives in the database (schema version 2, table `store_state`) and a write made under an older generation is dropped inside the same transaction.
+- Databases at version 1 migrate in place and keep their records. A missing generation row means generation 0.
+- Records past retention are deleted at the next use of the store; there is no background job.
+
+## Official alerts for Mexico (S5)
+
+- New experimental types: `AlertRequest`, `AlertResult`, `OfficialAlert`, `AlertId`, `AlertCoverage` (`COVERED`, `NOT_COVERED`, `UNKNOWN`), `AlertSeverity`, `AlertUrgency`, `AlertCertainty`, `AlertCategory`, `AlertMessageType`, `AreaPrecision`. Constructors of results are internal. They follow S1 section 7.
+- New engine methods: suspending `getAlerts` and Java-friendly `getAlertsAsync` (desktop and Android), with the same cancellation and close behaviour as `fetch`.
+- Source: SMN's CAP feed, credit in `AlertResult.attributions`. The place's coordinates are never sent; the area test runs on the device. The feed is read at most every 15 minutes per engine and each message is downloaded once, at most 20 per read.
+- Alerts are kept in memory only in this version. Nothing is written to the on-device store, so `ALLOW_STALE` helps only while the engine is alive.
