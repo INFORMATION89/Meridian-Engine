@@ -575,9 +575,23 @@ M0.2 did not implement, and M0.3 must not implement, live weather providers, pro
 
 ### Current delivery status
 
-1. M0.3 (reproducible forecast/observation verification) is done; the owner approved it on 2026-11-29.
-2. The owner approved M1 and the S1 public API design on 2026-12-03. The experimental Open-Meteo desktop CLI passed live checks on Linux, Windows, and macOS. [continue.md](continue.md) tracks S2 place search and the rest of the Solstice-ready milestone. The blend remains paused.
-3. Add later capabilities through their own milestones and evidence gates.
+M0.3 and M1 are approved. S10 (Android capability milestone) was approved on 2026-12-06; the simplified experimental API, official Mexico rain alerts, optional storage, on-demand blend, and mobile development packaging are implemented. Task 38 (scientific blend evaluation) remains paused pending a matched dataset and evaluation window. See [continue.md](continue.md) for actual verification and the active tasks.
+
+### Delivery order and feedback (owner approved 2026-12-12)
+
+Deliver small, working slices and keep main usable. Milestone numbers describe capability areas and evidence gates, not a mandatory waterfall. Independent work can proceed when its own prerequisites are met.
+
+1. Maintain the working engine and CLI.
+2. Deliver a minimal macOS menu bar preview for internal everyday use (M6 reference consumer).
+3. Qualify the exact distributed Android artifacts; this can proceed independently of the preview.
+4. Use private development builds and owner feedback to prioritize reliability fixes.
+5. Support Solstice's live integration when its own approved development stage and Android qualification permit it.
+6. Continue scientific evaluation and forecasting improvements when the relevant evidence and approvals are available.
+7. Prepare a stable release only after the existing scientific, compatibility, security, privacy and licensing gates are met.
+
+The macOS preview is an isolated consumer, not a new engine UI layer or a requirement for other consumers. Prefer the existing versioned CLI JSON contract and native SwiftUI menu bar APIs for the first slice. No native desktop ABI, new provider, paid service or public release is approved by this change. Keep the exact Android SDK and scientific release gates intact. The preview's bounded task and acceptance criteria are in [continue.md](continue.md).
+
+Use [DORA's small-batch guidance](https://dora.dev/capabilities/working-in-small-batches/) and [continuous delivery guidance](https://dora.dev/capabilities/continuous-delivery/) to guide delivery: review a coherent change, verify relevant risks, produce an artifact and use feedback before expanding scope. Do not reduce required test coverage or scientific evaluation to accelerate delivery.
 
 ### Prohibited until the corresponding gate is approved
 
