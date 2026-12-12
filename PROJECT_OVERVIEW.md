@@ -1,7 +1,7 @@
 # Meridian — Project Overview
 
 **Document type:** Human-readable project summary  
-**Status:** Derived from PLAN.md; reflects the project direction and recorded status as of 2026-11-26  
+**Status:** Derived from PLAN.md, updated 2026-12-12
 **Authority:** PLAN.md is the authoritative master plan. This overview summarizes it and does not replace its technical decisions or acceptance criteria.
 
 ## What is Meridian?
@@ -60,9 +60,9 @@ The roadmap is staged so that each capability is supported by evidence before it
 |---|---|
 | M0 — Foundation | Repository governance, licensing, documentation, and CI |
 | M0.1 — Platform proof (complete) | Confirmed the KMP/Ktor/SQLDelight candidate path across the CI-tested targets; production baseline approved |
-| M0.2 — Public API and storage (active) | Define how applications request weather data and how optional local cache/history are handled |
-| M0.3 — Verification foundation | Build reliable ways to compare forecasts with later observations |
-| M1 — First forecast | Deliver a narrow forecast path from one eligible provider |
+| M0.2 — Public API and storage (complete) | Establish application requests and optional storage |
+| M0.3 — Verification foundation (complete) | Compare forecasts with later observations reproducibly |
+| M1 — First forecast (approved) | Deliver the experimental engine and CLI forecast path |
 | M2 — Source resilience | Add source selection, provenance, cache, fallbacks, and clear failure reporting |
 | M3 — Official alerts | Normalize alerts while preserving the authority that issued them |
 | M4 — Observations | Assess station measurements and their local representativeness |
@@ -91,13 +91,11 @@ The approved baseline is Kotlin Multiplatform + Ktor + optional SQLDelight/SQLit
 
 Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and final mobile release-package notice inclusion remain explicitly unverified. Mobile notice inclusion must be staged and verified before public mobile distribution.
 
-There is not yet an authorized production weather-provider pipeline, final public API, or production storage schema. **M0.2 public API and storage contract design is now the active milestone.** The engine remains independent of Solstice and must prove its public contract with a standalone consumer.
+The experimental API and CLI provide forecasts, search, optional offline storage and official rain alerts for Mexico. Named models and the on-demand blend are available for testing. The scientific blend comparison, distributed Android qualification and stable release are still open.
 
 ## What happens next?
 
-The active priority is M0.2: define and verify Meridian's public API, lifecycle, cancellation, typed errors, partial results, freshness semantics, optional storage boundary, cache/history records, and versioning. A standalone consumer must prove the contracts without Solstice.
-
-After M0.2, M0.3 will establish reproducible forecast/observation verification and scientific safeguards. Production weather providers and forecast algorithms remain gated until both milestones are completed and approved.
+Keep the CLI and engine usable, collect feedback from the internal macOS preview, and qualify the Android AARs in a standalone consumer. Solstice live integration follows its approved development sequence. Scientific evaluation and stable release each retain their [own acceptance gates](PLAN.md#11-milestones-and-acceptance-criteria).
 
 ## Project documents
 

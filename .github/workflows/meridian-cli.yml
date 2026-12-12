@@ -6,6 +6,8 @@ on:
     paths-ignore:
       - '**.md'
       - 'docs/**'
+      - 'samples/macos-preview/**'
+      - '.github/workflows/macos-preview.yml'
   workflow_dispatch:
 
 permissions:

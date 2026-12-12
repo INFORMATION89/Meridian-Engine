@@ -395,7 +395,19 @@ Every milestone follows the same cycle: **research → written specification →
 
 **Solstice-ready (owner priority, 2026-12-03):** a cross-milestone slice delivered before the rest of M2 and M5. It takes the parts of M2 (opt-in on-device storage serving the last forecast offline), M3 (official alerts for Mexico) and M6 (an Android package and a standalone Android sample using only the public API) that a first Android weather app needs, plus public place search. Gate: the standalone sample runs on an Android emulator in CI with forecasts, place search, a caller-supplied location, offline last forecast and Mexico alerts, and the owner approves. iOS packaging follows. The blend (M5) is paused until then. Task list: [continue.md](continue.md).
 
-The milestone order may be adjusted only when dependency evidence justifies it and the plan is updated. Research for a later stage may happen earlier, but implementation remains gated. Solstice integration is a consumer milestone; it never changes the engine's independence.
+Milestone numbers identify scope and acceptance evidence. Schedule approved work by its dependencies. Solstice integration follows the consumer's approved sequence and preserves the engine's independence.
+
+### Delivery sequence
+
+1. Keep the engine and CLI usable. Fix regressions and ship small vertical slices with an observable consumer outcome and an offline regression test for the changed boundary.
+2. Use Meridian Desktop Preview as an internal macOS reference consumer. Build from the packaged CLI and its versioned JSON. Collect feedback on refresh, stale data, errors and resource use before expanding the preview.
+3. Qualify the distributed Android AARs with a standalone public-API consumer, including target runtimes, offline behaviour and notices.
+4. Turn real-use failures into targeted, repeatable tests. Integrate small changes into main and keep reproducible private artifacts available for testing.
+5. Support Solstice's live integration when its own sequence reaches that stage. The desktop preview and Android qualification can proceed independently when their prerequisites are ready.
+6. Continue scientific evaluation on approved datasets and keep experimental behaviour separate from validated claims.
+7. Prepare a stable release when the stable-release gate below is met.
+
+Short-lived branches and fast, risk-based CI help keep main usable. An internal artifact gives a real consumer a way to test a change before a public release. [DORA small batches](https://dora.dev/capabilities/working-in-small-batches/) · [DORA continuous delivery](https://dora.dev/capabilities/continuous-delivery/) · [DORA continuous integration](https://dora.dev/capabilities/continuous-integration/) · [Fowler on continuous integration](https://martinfowler.com/articles/continuousIntegration.html) · [Chromium release channels](https://www.chromium.org/getting-involved/chrome-release-channels/)
 
 ### Stable-release gate
 
@@ -576,8 +588,8 @@ M0.2 did not implement, and M0.3 must not implement, live weather providers, pro
 ### Current delivery status
 
 1. M0.3 (reproducible forecast/observation verification) is done; the owner approved it on 2026-11-29.
-2. The owner approved M1 and the S1 public API design on 2026-12-03. The experimental Open-Meteo desktop CLI passed live checks on Linux, Windows, and macOS. [continue.md](continue.md) tracks S2 place search and the rest of the Solstice-ready milestone. The blend remains paused.
-3. Add later capabilities through their own milestones and evidence gates.
+2. M1 and the Android capability slice are approved. The experimental CLI and simplified v1 API deliver forecasts, search and Mexico rain alerts. Named models and the on-demand blend are implemented. Task 38 remains paused until a matched evaluation window and dataset are approved.
+3. The owner approved the internal macOS preview on 2026-12-12. [continue.md](continue.md) tracks the preview, distributed Android qualification, and subsequent evidence gates.
 
 ### Prohibited until the corresponding gate is approved
 

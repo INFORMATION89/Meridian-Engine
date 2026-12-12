@@ -3,7 +3,7 @@
 **Updated:** 2026-12-12
 
 **Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. Production consumer qualification and scientific blend evaluation are still open.
-This file is the task list. Do the tasks in order unless a task says it can run in parallel. Live GitHub state wins over this file; update this file when a task finishes.
+This file is the task list. Follow the dependencies and evidence gates in [PLAN.md](PLAN.md#delivery-sequence). Update the status when a task finishes.
 
 ## Models
 
@@ -41,6 +41,7 @@ Follow the model attribution rule in [AGENTS.md](AGENTS.md#model-attribution). U
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
+- **Meridian Desktop Preview:** the owner approved an internal macOS menu bar consumer on 2026-12-12. The [sample](samples/macos-preview/README.md) uses the packaged CLI and its public JSON. The first slice stops for owner feedback.
 - **Next work for Android consumers:** qualify the exact Android package with a standalone public-API consumer. Verify the extracted AARs and notice files, then run fixture-backed forecasts, search, storage and alerts on API 29 and a current Android target. Existing sample CI builds from Gradle project dependencies on API 35 x86_64. Task 38 remains paused until a matched dataset and evaluation window are approved.
 - Still unverified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
 
