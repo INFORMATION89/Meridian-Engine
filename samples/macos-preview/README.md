@@ -14,7 +14,13 @@ The panel shows current conditions, apparent temperature, six hourly entries, fi
 
 The owner reported being unable to open the first preview build. On macOS ARM64, a subsequent launch with `open` started the signed app and left its process running. The preview has no Dock icon or startup window. Its first visible control is a cloud with a dash in the macOS menu bar before a city is selected.
 
-To check the issue, open the app from Finder or run `open '/path/to/Meridian Desktop Preview.app'`. Look for the cloud in the macOS menu bar and click it. The expected result is a panel with a city field and a **Find** button. If the cloud is missing or the panel fails to open, note which step failed. Launch and process checks have passed. Menu item visibility and panel interaction on the owner's desktop remain unverified, so the cause of the original report is still open.
+The owner later opened the menu bar item and retrieved a Mexico City forecast. The screenshot confirms launch, menu item visibility, and a forecast result on the owner's desktop. The cause of the original opening difficulty is unknown.
+
+## Forecast content is clipped after a search
+
+The owner's screenshot shows the panel after finding **Mexico City**. The location, search field, and footer are fully visible. The current weather row is cut off at the top, and the high and low row is barely visible at the bottom of the forecast area. Hourly and daily forecasts, update time, and source credits are outside the visible area. The menu bar shows the weather icon without a temperature beside it, even though the panel shows 23 °C.
+
+To reproduce, open the menu bar panel, enter `mexico city`, click **Find**, and inspect the panel when the result appears. The expected layout shows the full current weather row, including conditions, apparent temperature, and daily high and low, with more detail available through scrolling. The screenshot confirms clipping in the initial view. Whether scrolling exposes all forecast content and what causes the clipping remain open.
 
 Model: GPT-6.2 Sol (model label shown in the desktop UI).
 
