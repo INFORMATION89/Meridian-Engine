@@ -65,7 +65,7 @@ Full tables: [TASK38_BLEND_RESULTS.md](TASK38_BLEND_RESULTS.md) (generated). 14 
 
 ## What was excluded
 - **Run of 11 June:** Open-Meteo has no GFS values for it (and only 73 hours of IFS), at all 14 stations. The engine would not blend it.
-- **Physical screen:** 36 reports removed by altimeter (31 of them at MMMY) and 147 by temperature step. All 14 stations still pass the 80 % rule.
+- **Physical screen:** 36 reports removed by altimeter (31 of them at MMMY) and 143 by temperature step. All 14 stations still pass the 80 % rule.
 - **Missing observations:** counted per quantity at the end of the results file.
 
 ## Limitations
@@ -88,6 +88,7 @@ python3 datasets/task38_blend/fetch.py forecasts
 - `forecasts` makes 1,708 calls, at most one per second (about 35 minutes), and caches them. `--data DIR` on the script and `-Pdata=DIR` on Gradle choose another folder.
 - `datasets/task38_blend/manifest.json` and `forecasts.sha256` pin the inputs (accessed 2026-12-14). The evaluation stops if a forecast differs. NOAA rewrites the year files daily, so a later observation download warns and its numbers can differ slightly.
 - `python3 datasets/task38_blend/fetch.py select` reapplies the first station filter to all 95 candidate files (about 400 MB).
+- Checked on 2026-12-14 from a clean clone: the 14 downloaded files matched the manifest and the results file was byte-identical (forecasts read from the cache).
 
 ## Sources
 Open-Meteo [Single Runs API](https://open-meteo.com/en/docs/single-runs-api), CC BY 4.0, "Weather data by Open-Meteo.com". NOAA NCEI [GHCNh](https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly) and its [README v1.1.0](https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh_DOCUMENTATION.pdf), from the public `noaa-ghcnh-pds` bucket. Observation and forecast files are not committed.
