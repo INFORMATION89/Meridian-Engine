@@ -63,16 +63,38 @@ Results carry source credits and freshness information. Applications may explici
 
 | Platform | Integration path | Current verification |
 | --- | --- | --- |
-| Android | Kotlin library (AAR), optional SQLite storage AAR | x86_64 emulator; exact distributed-package qualification pending |
+| Android | Kotlin library (AAR), optional SQLite storage AAR | Distributed AARs run on API 29 and 36 emulators; physical devices pending |
 | iOS | Swift-friendly XCFramework | ARM64 simulator tested against extracted package; device slice builds |
 | macOS, Windows, Linux | JVM library and packaged CLI | macOS ARM64, Windows x64 and Linux x64 runtime tested |
 
-Physical Android/iOS devices, Android ARM64 runtime, native desktop libraries and final mobile consumer notice inclusion remain unverified. The macOS preview will initially use the existing CLI, not a native Meridian framework.
+Physical Android/iOS devices, Android ARM64 devices, native desktop libraries and final mobile consumer notice inclusion remain unverified. The macOS preview will initially use the existing CLI, not a native Meridian framework.
 
 - [Public API design](docs/designs/API_V1_SKETCH.md)
-- [Android distribution](docs/recommendations/S6_ANDROID_DISTRIBUTION.md): experimental ZIP with engine AAR, optional storage AAR, notices and credits. Local AARs require their resolved runtime dependencies; Maven Central is planned for v0.1.
+- [Android distribution](docs/recommendations/S6_ANDROID_DISTRIBUTION.md): experimental ZIP with engine AAR, optional storage AAR, notices and credits. Local AARs require their runtime dependencies to be declared (see below); Maven Central is planned for v0.1.
 - [iOS consumer](ios-consumer): example Swift integration. Development frameworks are available through the [iOS package workflow](https://github.com/INFORMATION89/Meridian-Engine/actions/workflows/ios-package.yml).
 - [Verification and current limitations](continue.md)
+
+### Use Meridian in an Android app
+
+Get `meridian-android-<version>.zip` from the [Android package workflow](https://github.com/INFORMATION89/Meridian-Engine/actions/workflows/android-package.yml) (no public release yet). It needs minSdk 26, compileSdk 36, and was checked with Android Gradle plugin 9.3.1, Kotlin 2.4.21 and JDK 21. Copy the AARs to `app/libs/`, then:
+
+```kotlin
+dependencies {
+    implementation(files("libs/meridian-engine-<version>.aar"))
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")
+    runtimeOnly("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    runtimeOnly("io.ktor:ktor-client-core:3.6.1")
+    runtimeOnly("io.ktor:ktor-client-android:3.6.1")
+
+    // Optional: save the last forecast on the device.
+    implementation(files("libs/meridian-storage-sqlite-<version>.aar"))
+    runtimeOnly("app.cash.sqldelight:runtime:2.4.1")
+    runtimeOnly("app.cash.sqldelight:android-driver:2.4.1")
+}
+```
+
+Add the `INTERNET` permission, show the credits from `CREDITS.md`, and keep the licence and notice files with your app. The zip's `README.txt` has a first call; [the sample app](samples/android-app) is a complete example.
 
 ## Built around privacy and evidence
 
