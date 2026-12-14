@@ -104,7 +104,7 @@ class BlendEvaluationTest {
     }
 
     @Test
-    fun scoresAndTheDayBlockInterval() {
+    fun scoresAndTheBlockInterval() {
         val samples = (1..20).map { sample(it, 0.0, gfs = 3.0, ifs = if (it % 2 == 0) 1.0 else -3.0, blend = 2.0) }
         val score = score(samples)!!
         assertEquals(20, score.days)
@@ -114,5 +114,9 @@ class BlendEvaluationTest {
         assertEquals("no detectable difference", verdict(score.interval[1]))
         assertEquals(score.interval[1].lower, score(samples)!!.interval[1].lower)
         assertNull(score(emptyList()))
+        // The difference alternates by date, so blocks of two dates always average it out; single dates do not.
+        val alternating = (1..20).map { sample(it, 0.0, gfs = 2.0, ifs = 2.0, blend = if (it % 2 == 0) 3.0 else 1.0) }
+        assertEquals(0.0, score(alternating, block = 2)!!.interval[0].upper)
+        assertTrue(score(alternating, block = 1)!!.interval[0].upper > 0.0)
     }
 }

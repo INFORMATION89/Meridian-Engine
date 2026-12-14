@@ -44,7 +44,8 @@ Pressure and temperature of this kind cannot come from one site, so neither the 
 
 ### Statistics
 - Error = forecast - observation. Mean absolute error (MAE) and bias.
-- Differences `MAE(blend) - MAE(model)` with 95 % percentile bootstrap intervals, resampling whole run dates (2000 resamples, fixed seed).
+- Differences `MAE(blend) - MAE(model)` with 95 % percentile intervals from a moving-block bootstrap over run dates: overlapping blocks of 7 consecutive dates in the sample, 2000 resamples, fixed seed. The results file also gives 1, 7 and 14 days for the two headline hourly rows.
+- **Changed after scoring:** the first run resampled single run dates (blocks of 1). Runs share valid times and weather persists, so methodology review asked for 7-day blocks. Samples, errors and means are unchanged.
 - A difference is claimed only when the interval excludes zero; otherwise "no detectable difference".
 
 ## Results
@@ -53,13 +54,15 @@ Full tables: [TASK38_BLEND_RESULTS.md](TASK38_BLEND_RESULTS.md) (generated). 14 
 
 | Quantity (MAE; °C or m/s) | GFS | IFS | Blend | blend against GFS | blend against IFS |
 |---|---|---|---|---|---|
-| Temperature, hourly days 1–3 | 1.614 | 1.486 | 1.361 | lower, −0.254 [−0.268, −0.240] | lower, −0.126 [−0.137, −0.115] |
-| Wind speed, hourly days 1–3 | 1.534 | 1.521 | 1.483 | lower, −0.052 [−0.060, −0.044] | lower, −0.038 [−0.046, −0.031] |
-| Daily maximum temperature, days 1–10 | | | | lower except days 7 and 9 (no detectable difference) | lower, all days |
+| Temperature, hourly days 1–3 | 1.614 | 1.486 | 1.361 | lower, −0.254 [−0.274, −0.232] | lower, −0.126 [−0.142, −0.113] |
+| Wind speed, hourly days 1–3 | 1.534 | 1.521 | 1.483 | lower, −0.052 [−0.063, −0.040] | lower, −0.038 [−0.049, −0.026] |
+| Daily maximum temperature, days 1–10 | | | | lower on days 1–6; no detectable difference on days 7–10 | lower, all days |
 | Daily minimum temperature, days 1–10 | | | | lower, all days | lower, all days |
 | **Daily maximum wind, days 1–10** | | | | **higher, all days (+0.41 to +0.77 m/s): the blend is worse** | **higher on days 1–3 (+0.08 to +0.09): worse**; lower on days 4–10 |
 
 - **Wind is the weak point.** All three underforecast the daily maximum wind, and the blend's bias there is −2.4 to −3.1 m/s. The blend also averages wind as vectors, so models that disagree on direction lower its speed. This evaluation does not separate that effect from the models' own low bias.
+- **Block length:** the two hourly rows exclude zero with blocks of 1, 7 and 14 days.
+- **Finding for the blend design:** the daily maximum wind result calls the blend's wind aggregation into question. The blend's daily maximum comes from vector-averaged hourly winds, which lower the speed when the models disagree on direction. Any change (for example averaging speeds as scalars) needs its own Opus design and owner approval; this evaluation did not test one.
 - **Stations differ.** On hourly temperature the blend is worse than IFS at MMMD and MMPR. On hourly wind it is worse than GFS at MMLO, MMMX, MMPR, MMSM and MMTO, and worse than IFS at MMMY, MMSP, MMTO and MMZC. With this many comparisons some differences appear by chance.
 - **Conclusion.** In this season at these airports the equal-weight blend had lower temperature errors than either model alone, a small gain on hourly wind speed, and worse daily maximum wind than GFS. This is not evidence that the blend is better in general. Engine behaviour, weights and defaults are unchanged.
 
@@ -73,7 +76,7 @@ Full tables: [TASK38_BLEND_RESULTS.md](TASK38_BLEND_RESULTS.md) (generated). 14 
 - **MMZC wind is nearly absent** (380 of about 8,700 hourly samples): most of its reports write wind as `E34010KT`, which GHCNh does not decode. The few decoded values may not be typical. The station stays because the rule is about temperature.
 - METAR temperatures are whole degrees. An airport point is compared with a model grid cell (elevation passed to the API).
 - The observed daily maximum wind is the largest of the hourly reports, matched to hourly forecasts; peaks between them are in neither.
-- Intervals resample run dates and ignore correlation between neighbouring days, so they may be too narrow. There is no correction for multiple comparisons.
+- Intervals allow for correlation within 7 consecutive run dates, not beyond, and not between stations on different dates. There is no correction for multiple comparisons.
 - The screen thresholds are proposals, not measured limits.
 
 ## Reproduce
