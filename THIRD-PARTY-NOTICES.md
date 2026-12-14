@@ -98,17 +98,40 @@ The app-image bundles a Java runtime. Its runtime/legal directory contained 225 
 
 Versions come from the resolved Gradle lockfiles (`engine/gradle.lockfile`, `meridian-storage-sqlite/gradle.lockfile`). The platform proof workflow's dependency-license audit generates a CycloneDX report of the declared licences. Verify notice inclusion in the exact distribution before a public release.
 
-**Android (`androidRuntimeClasspath`; the AARs do not bundle these, the app resolves them):**
+**Android (the AARs do not bundle these; an app that uses them gets them from Maven Central and Google).** Every module on the release runtime classpath of an app built from the distributed AARs (`samples/android-app/gradle-aar.lockfile`); `ci/android-package/inspect.py` fails if this list and that classpath differ.
 
-- Kotlin standard library 2.4.21; JetBrains annotations 23.0.0 — Apache-2.0.
-- kotlinx-coroutines core 1.11.0 — Apache-2.0.
-- kotlinx-serialization core and JSON 1.11.0 — Apache-2.0.
-- kotlinx-datetime 0.7.1 — Apache-2.0.
-- kotlinx-io core and bytestring 0.9.1 — Apache-2.0.
-- Ktor 3.6.1: client core, client Android engine, events, http, http-cio, io, network, serialization, sse, utils, websockets, websocket-serialization — Apache-2.0.
-- SLF4J API 2.0.19 — MIT. The licence text appears above.
-- SQLDelight 2.4.1 runtime and Android driver (storage AAR only) — Apache-2.0.
-- AndroidX annotation 1.9.1 and AndroidX SQLite (sqlite, sqlite-framework, sqlite-android) 2.7.1 (storage AAR only) — Apache-2.0.
+Apache-2.0:
+
+- `org.jetbrains.kotlin:kotlin-stdlib:2.4.21`
+- `org.jetbrains:annotations:23.0.0`
+- `org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0`
+- `org.jetbrains.kotlinx:kotlinx-coroutines-slf4j:1.11.0`
+- `org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0`
+- `org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0`
+- `org.jetbrains.kotlinx:kotlinx-datetime:0.7.1`
+- `org.jetbrains.kotlinx:kotlinx-io-core:0.9.1`
+- `org.jetbrains.kotlinx:kotlinx-io-bytestring:0.9.1`
+- `io.ktor:ktor-client-core:3.6.1`
+- `io.ktor:ktor-client-android:3.6.1`
+- `io.ktor:ktor-events:3.6.1`
+- `io.ktor:ktor-http:3.6.1`
+- `io.ktor:ktor-http-cio:3.6.1`
+- `io.ktor:ktor-io:3.6.1`
+- `io.ktor:ktor-network:3.6.1`
+- `io.ktor:ktor-serialization:3.6.1`
+- `io.ktor:ktor-sse:3.6.1`
+- `io.ktor:ktor-utils:3.6.1`
+- `io.ktor:ktor-websockets:3.6.1`
+- `io.ktor:ktor-websocket-serialization:3.6.1`
+- `app.cash.sqldelight:runtime:2.4.1` (storage AAR only)
+- `app.cash.sqldelight:android-driver:2.4.1` (storage AAR only)
+- `androidx.annotation:annotation:1.9.1` (storage AAR only)
+- `androidx.sqlite:sqlite:2.7.1` (storage AAR only)
+- `androidx.sqlite:sqlite-framework:2.7.1` (storage AAR only)
+
+MIT (the licence text appears above):
+
+- `org.slf4j:slf4j-api:2.0.19`
 
 **iOS (`iosArm64` / `iosSimulatorArm64`; statically linked into `MeridianShared.xcframework`):**
 

@@ -1,13 +1,48 @@
 Meridian Android library (experimental, for development and testing)
 
 Files
-- meridian-engine-<version>.aar         the engine (forecasts, city search)
+- meridian-engine-<version>.aar         the engine (forecasts, place search, Mexico alerts)
 - meridian-storage-sqlite-<version>.aar optional: saves the last forecast on the device
 - LICENSE, THIRD-PARTY-NOTICES.md, CREDITS.md  keep these with any app that ships Meridian
 
-Use
-1. Copy the AARs into your app (for example app/libs/) and add them with implementation(files(...)).
-2. Also add the libraries Meridian needs (Ktor client, kotlinx-coroutines, kotlinx-datetime, SQLDelight runtime and Android driver). These come from Maven Central/Google as usual; the AARs do not bundle them.
-3. Show the credits in CREDITS.md wherever you show the data.
+Requirements (the versions this package was checked with)
+- minSdk 26 or newer, compileSdk 36 or newer
+- Android Gradle plugin 9.3.1, Kotlin 2.4.21, JDK 21 (the classes are Java 21 bytecode; older tools are not tested)
+- Nothing to add to your manifest: the engine AAR declares the INTERNET permission.
 
-Not verified yet: physical Android devices and the ARM64 runtime. CI ran the library on an x86_64 emulator only.
+Install
+1. Copy the AARs into your app's libs folder, for example app/libs/.
+2. Add them and the libraries they need. The AARs have no POM, so Gradle cannot find these
+   libraries by itself; they come from Maven Central and Google as usual.
+
+      dependencies {
+          implementation(files("libs/meridian-engine-<version>.aar"))
+          implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+          implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")
+          runtimeOnly("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+          runtimeOnly("io.ktor:ktor-client-core:3.6.1")
+          runtimeOnly("io.ktor:ktor-client-android:3.6.1")
+
+          // Only if you use the storage AAR:
+          implementation(files("libs/meridian-storage-sqlite-<version>.aar"))
+          runtimeOnly("app.cash.sqldelight:runtime:2.4.1")
+          runtimeOnly("app.cash.sqldelight:android-driver:2.4.1")
+      }
+
+3. Create an engine. Nothing touches the network or disk until you call it.
+
+      Meridian.create(Storage.sqlite(context)).use { meridian ->       // or Meridian.create()
+          val forecast = meridian.forecast(LatLon(19.4326, -99.1332)) // a suspend call
+      }
+
+4. Read "Using Meridian in an app" in the repository's README for errors, caching and refresh.
+
+5. Show the credits in CREDITS.md wherever you show the data. Each result also carries them
+   in `attributions`.
+
+A working example is samples/android-app in the Meridian repository; build it against an
+unzipped copy of this package with -Pmeridian.aarDir=<folder with the two AARs>.
+
+Verification
+- CI runs the sample, built from these AARs, on x86_64 emulators at API 29 and API 36.
+- Not verified: physical Android devices, ARM64 devices, and builds with R8/minification.
