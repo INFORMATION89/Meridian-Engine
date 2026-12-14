@@ -47,7 +47,8 @@ class Sample(val quantity: String, val station: String, val run: LocalDate, val 
 /** The two models and the engine's blend of them, from one Single Runs response. */
 class Run(val models: List<Forecast>, val blend: Forecast, val zone: TimeZone)
 
-fun parseRun(body: String): Run {
+/** Null when the engine would not blend it: a model has no temperature in this run. */
+fun parseRun(body: String): Run? {
     val root = Json.parseToJsonElement(body).jsonObject
     val zone = TimeZone.of(root.getValue("timezone").jsonPrimitive.content)
     // Single Runs gives no daily section outside UTC, and the engine builds blended days from its dates alone.
@@ -57,9 +58,7 @@ fun parseRun(body: String): Run {
     // The parser reads a day's date as time + the response's offset in UTC.
     val daily = JsonObject(mapOf("time" to JsonArray(dates.map { JsonPrimitive(it.atStartOfDayIn(TimeZone.UTC).epochSeconds - offset) })))
     val models = parseModels(JsonObject(root + ("daily" to daily)).toString(), MODEL_IDS)
-    val blend = checkNotNull(blendOf(listOf(ForecastModel.GFS_GLOBAL, ForecastModel.ECMWF_IFS).zip(models), Instant.DISTANT_PAST)) {
-        "A model has no temperature."
-    }
+    val blend = blendOf(listOf(ForecastModel.GFS_GLOBAL, ForecastModel.ECMWF_IFS).zip(models), Instant.DISTANT_PAST) ?: return null
     return Run(models, blend.forecast, zone)
 }
 
