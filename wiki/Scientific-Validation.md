@@ -22,6 +22,8 @@ Adaptive weights, local learning, and statistical corrections require sufficient
 
 ## Current status
 
+The [task 38 comparison](https://github.com/INFORMATION89/Meridian-Engine/blob/main/docs/reports/TASK38_BLEND_EVALUATION.md) scores the blend against GFS and IFS at 14 Mexican airports, June to September 2026. It found lower temperature errors and a worse daily maximum wind than GFS; precipitation was not evaluated. One season in one country does not show general skill.
+
 M0.1 platform and dependency checks are engineering evidence, not scientific forecast validation. Meteorological evaluation belongs to the relevant later milestone and must follow its approved specification.
 
 See the scientific and testing requirements in [RULES.md](https://github.com/INFORMATION89/Meridian-Engine/blob/main/RULES.md) and the milestone gates in [PLAN.md](https://github.com/INFORMATION89/Meridian-Engine/blob/main/PLAN.md).
