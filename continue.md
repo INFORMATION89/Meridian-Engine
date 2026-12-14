@@ -49,7 +49,7 @@ Follow the model attribution rule in [AGENTS.md](AGENTS.md#model-attribution). U
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- **Next work for Android consumers:** qualify the exact Android package with a standalone public-API consumer. Verify the extracted AARs and notice files, then run fixture-backed forecasts, search, storage and alerts on API 29 and a current Android target. Existing sample CI builds from Gradle project dependencies on API 35 x86_64. Task 38 remains paused until a matched dataset and evaluation window are approved.
+- **Next work for Android consumers:** qualify the exact Android package with a standalone public-API consumer. Verify the extracted AARs and notice files, then run fixture-backed forecasts, search, storage and alerts on API 29 and a current Android target. Existing sample CI builds from Gradle project dependencies on API 35 x86_64. Task 38's comparison is done and awaits review (see task 38).
 - Still unverified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
 
 ### Opus task audit (2026-12-04)
@@ -222,7 +222,8 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 - **Done when:** CLI tests and the packaging matrix pass.
 - **Status:** implemented by Sonnet. CLI tests, detekt, engine desktopTest and the examples pass locally. Live per-model coverage check added to `ci/cli_live_smoke.py`; Opus dispatches the live workflow. Also removed the file-wide suppress in `Blend.kt` (Z3) and fixed the single-model fixture answer. **Live:** the first run failed because Open-Meteo gives ECMWF IFS UV the unit `"undefined"`; Opus fixed the parser (`ffc2039`). [Live run 47724550156](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47724550156) on Windows and macOS: GFS, IFS and blend each 48 hours for Mexico City, 100 % non-null temperature, precipitation, wind and cloud.
 
-### 38. Compare the blend fairly — dataset approved, ready
+### 38. Compare the blend fairly — evaluated, in review
+- **Result (2026-12-14):** [report](docs/reports/TASK38_BLEND_EVALUATION.md). On 14 airports the blend had lower temperature errors than GFS and IFS and slightly lower hourly wind errors; its daily maximum wind is worse than GFS. Precipitation not evaluated (GHCNh SYNOP rows mix sites). No engine change.
 - **Archive gap:** the existing Mexico baseline uses 2025 observations. Open-Meteo Single Runs lists GFS coverage from April 2026. As recorded in the [model decision](docs/decisions/V0_1_SECOND_FORECAST_SOURCE.md), review a bounded 2025 NOAA GFS archive extract or propose a new matched evaluation window.
 - **Harness:** deleted in Z2; it reproduces at `4671353`. Port only what this comparison needs into a non-shipped `tools/` module.
 - **[Opus] Dataset recommendation (2026-12-14), approved by the owner on 2026-12-14.** Use a new matched window instead of the 2025 archive: **1 June to 30 September 2026** (rainy season, 122 daily 00 UTC runs).
