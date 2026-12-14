@@ -46,3 +46,48 @@ Pressure and temperature of this kind cannot come from one site, so neither the 
 - Error = forecast - observation. Mean absolute error (MAE) and bias.
 - Differences `MAE(blend) - MAE(model)` with 95 % percentile bootstrap intervals, resampling whole run dates (2000 resamples, fixed seed).
 - A difference is claimed only when the interval excludes zero; otherwise "no detectable difference".
+
+## Results
+
+Full tables: [TASK38_BLEND_RESULTS.md](TASK38_BLEND_RESULTS.md) (generated). 14 airports, 121 of 122 runs, 229,377 hourly and 48,971 daily samples. All numbers below are for this sample only.
+
+| Quantity (MAE; °C or m/s) | GFS | IFS | Blend | blend against GFS | blend against IFS |
+|---|---|---|---|---|---|
+| Temperature, hourly days 1–3 | 1.614 | 1.486 | 1.361 | lower, −0.254 [−0.268, −0.240] | lower, −0.126 [−0.137, −0.115] |
+| Wind speed, hourly days 1–3 | 1.534 | 1.521 | 1.483 | lower, −0.052 [−0.060, −0.044] | lower, −0.038 [−0.046, −0.031] |
+| Daily maximum temperature, days 1–10 | | | | lower except days 7 and 9 (no detectable difference) | lower, all days |
+| Daily minimum temperature, days 1–10 | | | | lower, all days | lower, all days |
+| **Daily maximum wind, days 1–10** | | | | **higher, all days (+0.41 to +0.77 m/s): the blend is worse** | **higher on days 1–3 (+0.08 to +0.09): worse**; lower on days 4–10 |
+
+- **Wind is the weak point.** All three underforecast the daily maximum wind, and the blend's bias there is −2.4 to −3.1 m/s. The blend also averages wind as vectors, so models that disagree on direction lower its speed. This evaluation does not separate that effect from the models' own low bias.
+- **Stations differ.** On hourly temperature the blend is worse than IFS at MMMD and MMPR. On hourly wind it is worse than GFS at MMLO, MMMX, MMPR, MMSM and MMTO, and worse than IFS at MMMY, MMSP, MMTO and MMZC. With this many comparisons some differences appear by chance.
+- **Conclusion.** In this season at these airports the equal-weight blend had lower temperature errors than either model alone, a small gain on hourly wind speed, and worse daily maximum wind than GFS. This is not evidence that the blend is better in general. Engine behaviour, weights and defaults are unchanged.
+
+## What was excluded
+- **Run of 11 June:** Open-Meteo has no GFS values for it (and only 73 hours of IFS), at all 14 stations. The engine would not blend it.
+- **Physical screen:** 36 reports removed by altimeter (31 of them at MMMY) and 147 by temperature step. All 14 stations still pass the 80 % rule.
+- **Missing observations:** counted per quantity at the end of the results file.
+
+## Limitations
+- One rainy season, one country, 14 airports. Nothing about other seasons, places, or precipitation.
+- **MMZC wind is nearly absent** (380 of about 8,700 hourly samples): most of its reports write wind as `E34010KT`, which GHCNh does not decode. The few decoded values may not be typical. The station stays because the rule is about temperature.
+- METAR temperatures are whole degrees. An airport point is compared with a model grid cell (elevation passed to the API).
+- The observed daily maximum wind is the largest of the hourly reports, matched to hourly forecasts; peaks between them are in neither.
+- Intervals resample run dates and ignore correlation between neighbouring days, so they may be too narrow. There is no correction for multiple comparisons.
+- The screen thresholds are proposals, not measured limits.
+
+## Reproduce
+From a clean checkout, with JDK 21, an Android SDK (Gradle configures the whole project) and about 150 MB outside the repository:
+
+```bash
+python3 datasets/task38_blend/fetch.py observations
+python3 datasets/task38_blend/fetch.py forecasts
+./gradlew :tools:verification:blendEvaluation
+```
+
+- `forecasts` makes 1,708 calls, at most one per second (about 35 minutes), and caches them. `--data DIR` on the script and `-Pdata=DIR` on Gradle choose another folder.
+- `datasets/task38_blend/manifest.json` and `forecasts.sha256` pin the inputs (accessed 2026-12-14). The evaluation stops if a forecast differs. NOAA rewrites the year files daily, so a later observation download warns and its numbers can differ slightly.
+- `python3 datasets/task38_blend/fetch.py select` reapplies the first station filter to all 95 candidate files (about 400 MB).
+
+## Sources
+Open-Meteo [Single Runs API](https://open-meteo.com/en/docs/single-runs-api), CC BY 4.0, "Weather data by Open-Meteo.com". NOAA NCEI [GHCNh](https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly) and its [README v1.1.0](https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/doc/ghcnh_DOCUMENTATION.pdf), from the public `noaa-ghcnh-pds` bucket. Observation and forecast files are not committed.

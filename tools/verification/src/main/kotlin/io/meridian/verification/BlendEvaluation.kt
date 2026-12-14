@@ -71,7 +71,7 @@ fun results(hourly: List<Sample>, daily: List<Sample>, excluded: Map<String, Int
         val of = hourly.filter { it.quantity == variable.label }.groupBy { it.station }.toSortedMap()
         appendLine(table(variable.label, of.map { it.key to it.value }).replace("| lead |", "| station |"))
     }
-    appendLine("## Excluded station-run-lead samples\n")
+    appendLine("## Excluded samples (station-run-lead unless stated)\n")
     appendLine("| quantity and reason | count |\n|---|---|")
     excluded.toSortedMap().forEach { (reason, count) -> appendLine("| $reason | $count |") }
 }
@@ -107,6 +107,10 @@ fun main(args: Array<String>) {
             val forecast = data.resolve("single-runs/$id/$date.json")
             check(sha256(forecast) == hashes["$id/$date.json"]) { "Forecast $id/$date differs from forecasts.sha256." }
             val run = parseRun(forecast.readText())
+            if (run == null) {
+                excluded.merge("whole run $date: a model has no temperature (station-runs)", 1, Int::plus)
+                continue
+            }
             hourly += hourlySamples(id, date, run, observed, excluded)
             daily += dailySamples(id, date, run, observed, excluded)
         }

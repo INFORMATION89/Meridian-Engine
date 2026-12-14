@@ -70,7 +70,7 @@ class BlendEvaluationTest {
 
     @Test
     fun theEngineBlendsTheRunAndSamplesPairOnIdenticalHours() {
-        val run = parseRun(response(264))
+        val run = parseRun(response(264))!!
         assertEquals(22.0, run.blend.hourly.first().temperatureC)
         val hour = { h: Int -> Instant.fromEpochSeconds(RUN_EPOCH + h * 3600L) }
         val rows = (1..264).map { "${hour(it).toString().removeSuffix("Z")}|21.0|413||4.0|413||||" }
@@ -91,9 +91,14 @@ class BlendEvaluationTest {
     }
 
     @Test
+    fun aRunWithoutOneModelIsNotBlended() {
+        assertNull(parseRun(response(24).replace("\"temperature_2m_gfs_global\"", "\"unused\"")))
+    }
+
+    @Test
     fun aShortForecastGivesNoDailySample() {
         val excluded = mutableMapOf<String, Int>()
-        val none = dailySamples("S", RUN_DATE, parseRun(response(20)), parseObservations(sequenceOf(HEADER)), excluded)
+        val none = dailySamples("S", RUN_DATE, parseRun(response(20))!!, parseObservations(sequenceOf(HEADER)), excluded)
         assertTrue(none.isEmpty())
         assertEquals(DAILY_LEAD_DAYS, excluded["daily maximum temperature: forecast missing"])
     }
