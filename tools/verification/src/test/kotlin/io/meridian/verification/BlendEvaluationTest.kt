@@ -27,7 +27,7 @@ private fun response(hours: Int): String {
     return """{"timezone":"America/Mexico_City","utc_offset_seconds":$OFFSET,"hourly":{"time":$times,$columns},"hourly_units":{$units}}"""
 }
 
-private const val HEADER = "DATE|temperature|temperature_Source_Code|temperature_Quality_Code|wind_speed|wind_speed_Source_Code|wind_speed_Quality_Code"
+private const val HEADER = "DATE|temperature|temperature_Source_Code|temperature_Quality_Code|wind_speed|wind_speed_Source_Code|wind_speed_Quality_Code|altimeter|altimeter_Source_Code|altimeter_Quality_Code"
 
 class BlendEvaluationTest {
     @Test
@@ -35,11 +35,11 @@ class BlendEvaluationTest {
         val observed = parseObservations(
             sequenceOf(
                 HEADER,
-                "2026-06-01T00:40:00|10.0|413||1.0|413|",
-                "2026-06-01T01:10:00|11.0|413||2.0|413|3", // wind flagged erroneous
-                "2026-06-01T00:55:00|99.0|412||9.0|412|", // not METAR
-                "2026-06-01T02:45:00|12.0|413|1|3.0|413|",
-                "2026-06-01T03:15:00|13.0|413||4.0|413|",
+                "2026-06-01T00:40:00|10.0|413||1.0|413||||",
+                "2026-06-01T01:10:00|11.0|413||2.0|413|3|||", // wind flagged erroneous
+                "2026-06-01T00:55:00|99.0|412||9.0|412||||", // not METAR
+                "2026-06-01T02:45:00|12.0|413|1|3.0|413||||",
+                "2026-06-01T03:15:00|13.0|413||4.0|413||||",
             )
         )
         fun hour(h: Int) = Instant.fromEpochSeconds(RUN_EPOCH + h * 3600L)
@@ -50,11 +50,30 @@ class BlendEvaluationTest {
     }
 
     @Test
+    fun theScreenRemovesAltimeterOutliersAndTemperatureSteps() {
+        fun row(time: String, temperature: Double, altimeter: Double) = "2026-06-01T$time|$temperature|413||1.0|413||$altimeter|413|"
+        val observed = parseObservations(
+            sequenceOf(
+                HEADER,
+                row("00:00:00", 20.0, 1015.0),
+                row("01:00:00", 21.0, 1031.0), // altimeter 16 hPa off the median
+                row("02:00:00", 20.0, 1016.0),
+                row("03:00:00", 29.0, 1015.0), // a 9 degree step: both reports go
+                row("08:00:00", 15.0, 1014.0), // five hours later: not a step
+            )
+        )
+        fun temperature(h: Int) = observed[Variable.TEMPERATURE, Instant.fromEpochSeconds(RUN_EPOCH + h * 3600L)]
+        assertEquals(listOf(20.0, null, null, null, 15.0), listOf(0, 1, 2, 3, 8).map(::temperature))
+        assertEquals(1, observed.removedByAltimeter)
+        assertEquals(2, observed.removedByStep)
+    }
+
+    @Test
     fun theEngineBlendsTheRunAndSamplesPairOnIdenticalHours() {
         val run = parseRun(response(264))
         assertEquals(22.0, run.blend.hourly.first().temperatureC)
         val hour = { h: Int -> Instant.fromEpochSeconds(RUN_EPOCH + h * 3600L) }
-        val rows = (1..264).map { "${hour(it).toString().removeSuffix("Z")}|21.0|413||4.0|413|" }
+        val rows = (1..264).map { "${hour(it).toString().removeSuffix("Z")}|21.0|413||4.0|413||||" }
         val observed = parseObservations((listOf(HEADER) + rows.drop(1)).asSequence()) // hour 1 unobserved
         val excluded = mutableMapOf<String, Int>()
         val hourly = hourlySamples("S", RUN_DATE, run, observed, excluded)
