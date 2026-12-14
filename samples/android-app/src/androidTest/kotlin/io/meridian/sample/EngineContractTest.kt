@@ -1,5 +1,10 @@
 package io.meridian.sample
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.meridian.AlertCoverage
@@ -16,14 +21,13 @@ import io.meridian.Outcome
 import io.meridian.Problem
 import io.meridian.Storage
 import io.meridian.storage.sqlite.sqlite
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +35,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /**
  * What an app can rely on from Meridian's public API, on a device, against whichever build of
@@ -184,6 +192,37 @@ class EngineContractTest {
         repeat(25) { engine(storage = Storage.sqlite(context)).use { it.forecast(mexicoCity).ok() } }
         engine(FixtureScenario.SOURCE_FAILS, storage = Storage.sqlite(context)).use {
             assertTrue(it.forecast(mexicoCity, Cache.AllowStale(1.days)).ok().stale)
+        }
+    }
+
+    @Test
+    fun answersCallsMadeFromTheMainThread() = runBlocking<Unit> {
+        engine(storage = Storage.sqlite(context)).use { meridian ->
+            withContext(MainThread) {
+                assertTrue(Looper.getMainLooper().isCurrentThread)
+                assertEquals(18.0, meridian.forecast(mexicoCity).ok().value.current?.temperatureC)
+                assertEquals("MX", meridian.searchPlaces("Mexico City").ok().value.single().countryCode)
+                val startedAt = System.nanoTime()
+                val alerts = meridian.alerts(mexicoCity, "es").ok().value
+                Log.i("MeridianTiming", "first alerts() on the SMN fixture: ${(System.nanoTime() - startedAt) / 1_000_000} ms")
+                assertEquals(1, alerts.alerts.size)
+                assertTrue(Looper.getMainLooper().isCurrentThread)
+            }
+        }
+    }
+
+    @Test
+    fun theLibraryBringsTheInternetPermission() {
+        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+        assertTrue(info.requestedPermissions.orEmpty().contains(Manifest.permission.INTERNET))
+    }
+
+    /** The UI thread as a coroutine dispatcher, without adding kotlinx-coroutines-android. */
+    private object MainThread : CoroutineDispatcher() {
+        private val handler = Handler(Looper.getMainLooper())
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            handler.post(block)
         }
     }
 

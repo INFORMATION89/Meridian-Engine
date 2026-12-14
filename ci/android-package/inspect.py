@@ -61,7 +61,11 @@ def inspect_aar(name: str, data: bytes) -> None:
         check(not set(files) - ALLOWED_AAR_ENTRIES, f"{name}: unexpected entries {sorted(set(files) - ALLOWED_AAR_ENTRIES)}")
         check("classes.jar" in files and "AndroidManifest.xml" in files, f"{name}: missing classes.jar or manifest")
         manifest = aar.read("AndroidManifest.xml").decode()
-        for element in ("uses-permission", "<application", "<activity", "<service", "<receiver", "<provider"):
+        permissions = re.findall(r'<uses-permission[^>]*android:name="([^"]+)"', manifest)
+        # The engine makes the requests, so it alone asks for the network. Nothing else is allowed.
+        allowed = ["android.permission.INTERNET"] if name.startswith("meridian-engine") else []
+        check(permissions == allowed and manifest.count("<uses-permission") == len(allowed), f"{name}: permissions {permissions}, expected {allowed}")
+        for element in ("<application", "<activity", "<service", "<receiver", "<provider"):
             check(element not in manifest, f"{name}: manifest declares {element.strip('<')}")
         jar_bytes = aar.read("classes.jar")
     with zipfile.ZipFile(io.BytesIO(jar_bytes)) as jar:
