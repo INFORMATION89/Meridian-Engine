@@ -74,7 +74,21 @@ Physical Android/iOS devices, Android ARM64 devices, native desktop libraries an
 - [iOS consumer](ios-consumer): example Swift integration. Development frameworks are available through the [iOS package workflow](https://github.com/INFORMATION89/Meridian-Engine/actions/workflows/ios-package.yml).
 - [Verification and current limitations](continue.md)
 
-### Use Meridian in an Android app
+### Using Meridian in an app
+
+- **One engine per app.** Create it once (`Meridian.create()`, or `Meridian.create(Storage.sqlite(context))` on Android to save forecasts). Creating it does no network or disk work. Call `close()` at shutdown: it is safe to call twice, and calls still running then throw `EngineClosedException`.
+- **Calls are `suspend`.** Call them from any coroutine scope, including the UI's; reading the providers' responses happens off your thread. Cancelling your coroutine cancels the request and saves nothing.
+- **Check input first.** An out-of-range `LatLon`, a place query shorter than 2 or longer than 100 characters, a `limit` outside 1–10 or a bad language tag throws `IllegalArgumentException`.
+- **Failures are results.** A call returns `Outcome.Failed(problem)` with `OFFLINE`, `TIMEOUT` (15 s), `RATE_LIMITED`, `SOURCE_ERROR`, `BAD_RESPONSE` or `STORAGE_ERROR` instead of throwing. (`clearStoredData()` is the exception: it throws `IllegalStateException` if it cannot clear.)
+- **Say how old data is.** `fetchedAt` is when the data was originally fetched; `stale = true` means the network failed and you got the saved copy.
+- **Pick a cache policy.** `NetworkOnly` (default) always asks. `PreferFresh` reuses a saved forecast under 15 minutes old, else asks, and does not fall back if that fails. `AllowStale(maxAge)` asks first and falls back to a saved forecast up to `maxAge` old (kept 7 days at most). A typical app uses `AllowStale(7.days)` to refresh and `PreferFresh` when reopening. Saved data is keyed by coordinates rounded to two decimals, stays in Android's no-backup folder, and `clearStoredData()` wipes it for every engine sharing it.
+- **Expect gaps.** Every weather value can be `null`, and so can `Forecast.current`: show "—", never 0. Units are in the names (°C, km/h, mm, %). An hour's rain and gusts cover the hour before its `time`; `Day.date` is in the place's `timeZone`. Words and icons for `WeatherCondition` are yours.
+- **Alerts are Mexico's official rain alerts (SMN).** Elsewhere the result is `NOT_COVERED` and no request is made. `COVERED` with an empty list means no current alerts. Expired alerts are removed and the text is not altered. Do not present your app as an official SMN channel.
+- **Show the credits.** Display every entry of `attributions` wherever the data appears. Open-Meteo's free service is for non-commercial use.
+- **Refresh modestly.** Meridian has no scheduler; your app decides when to ask, for example no more than every 15 minutes per place. A built-in Open-Meteo budget (about three forecasts a minute) returns `RATE_LIMITED` when exceeded.
+- **Bring the location.** Meridian never reads GPS; pass the coordinates your app has.
+
+### Install on Android
 
 Get `meridian-android-<version>.zip` from the [Android package workflow](https://github.com/INFORMATION89/Meridian-Engine/actions/workflows/android-package.yml) (no public release yet). It needs minSdk 26, compileSdk 36, and was checked with Android Gradle plugin 9.3.1, Kotlin 2.4.21 and JDK 21. Copy the AARs to `app/libs/`, then:
 
@@ -94,7 +108,7 @@ dependencies {
 }
 ```
 
-Add the `INTERNET` permission, show the credits from `CREDITS.md`, and keep the licence and notice files with your app. The zip's `README.txt` has a first call; [the sample app](samples/android-app) is a complete example.
+The engine AAR adds the `INTERNET` permission to your app. Show the credits from `CREDITS.md`, and keep the licence and notice files with your app. The zip's `README.txt` has a first call; [the sample app](samples/android-app) is a complete example.
 
 ## Built around privacy and evidence
 

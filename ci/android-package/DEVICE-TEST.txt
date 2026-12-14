@@ -19,5 +19,8 @@ Then open "Meridian sample" and:
    earlier "Fetched" time. "Mexico alerts" should say it could not be checked (OFFLINE).
 5. Turn airplane mode off.
 
+If something says RATE_LIMITED, you tapped faster than the built-in request limit allows
+(about three forecasts a minute). Wait a minute and try again.
+
 Please report: phone model, Android version, and for each of forecast, search, alerts and
 offline whether it worked (a screenshot helps if it did not).

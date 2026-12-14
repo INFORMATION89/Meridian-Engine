@@ -8,8 +8,7 @@ Files
 Requirements (the versions this package was checked with)
 - minSdk 26 or newer, compileSdk 36 or newer
 - Android Gradle plugin 9.3.1, Kotlin 2.4.21, JDK 21 (the classes are Java 21 bytecode; older tools are not tested)
-- Internet permission in your app's manifest:
-      <uses-permission android:name="android.permission.INTERNET" />
+- Nothing to add to your manifest: the engine AAR declares the INTERNET permission.
 
 Install
 1. Copy the AARs into your app's libs folder, for example app/libs/.
@@ -36,7 +35,9 @@ Install
           val forecast = meridian.forecast(LatLon(19.4326, -99.1332)) // a suspend call
       }
 
-4. Show the credits in CREDITS.md wherever you show the data. Each result also carries them
+4. Read "Using Meridian in an app" in the repository's README for errors, caching and refresh.
+
+5. Show the credits in CREDITS.md wherever you show the data. Each result also carries them
    in `attributions`.
 
 A working example is samples/android-app in the Meridian repository; build it against an
