@@ -38,6 +38,8 @@ The [macOS preview](https://github.com/INFORMATION89/Meridian-Engine/tree/main/s
 
 Milestone numbers identify capabilities and acceptance gates. They do not require unrelated work to wait. Work in small verified slices, keep the engine independent, and use development artifacts to collect feedback.
 
+The [international research baseline](https://github.com/INFORMATION89/Meridian-Engine/blob/main/docs/reports/INTERNATIONAL.md) separately evaluates US and Dutch stations. Rain occurrence and peak wind results are specific to that sample. Mexico validation remains independent.
+
 ## Release gates
 
 Meridian is experimental. A stable release requires documented and reproducible scientific evaluation, reliable consumer integration, applicable platform verification, privacy and security review, provider rights, third-party notices and owner approval. Internal use does not establish forecast accuracy or production support.
