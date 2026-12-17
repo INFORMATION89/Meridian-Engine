@@ -1,0 +1,24 @@
+{
+  "start": "2026-06-01", "end": "2026-10-01", "holdout": "2026-09-01",
+  "stride_days": 4, "lead_hours": [13, 108], "minimum_coverage": 0.90,
+  "event_mm": 0.2, "intensity_mm": [2.5, 7.6],
+  "us": {
+    "04236": ["Pacific", "America/Los_Angeles"],
+    "04237": ["Pacific", "America/Los_Angeles"],
+    "23906": ["humid", "America/Chicago"],
+    "53131": ["dry", "America/Phoenix"],
+    "53151": ["dry", "America/Los_Angeles"],
+    "53877": ["upland", "America/New_York"],
+    "53926": ["plains", "America/Chicago"],
+    "54937": ["plains", "America/Chicago"],
+    "63856": ["humid", "America/New_York"],
+    "92827": ["humid", "America/New_York"],
+    "93245": ["Pacific", "America/Los_Angeles"],
+    "94075": ["upland", "America/Denver"],
+    "94995": ["plains", "America/Chicago"]
+  },
+  "nl": {
+    "210": "coast", "235": "coast", "240": "inland", "260": "inland",
+    "280": "inland", "290": "inland", "310": "coast", "380": "inland"
+  }
+}

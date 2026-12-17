@@ -229,6 +229,8 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 - **Do:** compare the blend with each model and Best Match on the Mexico sample. Report gains and losses honestly, with sample sizes. A small sample can't prove the blend is better, and the report must say so.
 - **Done when:** the report is merged and reproducible.
 
+**Independent international follow-up (2026-12-17).** The [US and Dutch baseline](docs/reports/INTERNATIONAL.md) covers 19 stations, including six with wind. Next, replicate the peak-wind comparison on another network and season. This leaves the Mexico gate and production blend unchanged.
+
 ### 39. [Opus] Final release review
 - **Needs:** tasks 31–38.
 - **Do:** review the whole release: licences and credits, privacy, the README, and known limits.
