@@ -12,17 +12,24 @@ The panel shows current conditions, apparent temperature, six hourly entries, fi
 
 ## Opening the preview can look like nothing happened
 
-The owner reported being unable to open the first preview build. On macOS ARM64, a subsequent launch with `open` started the signed app and left its process running. The preview has no Dock icon or startup window. Its first visible control is a cloud with a dash in the macOS menu bar before a city is selected.
+The owner reported being unable to open the first preview build. On macOS ARM64, a subsequent launch with `open` started the signed app and left its process running. The preview has no Dock icon or startup window by design (`LSUIElement`). Its first visible control is the weather symbol in the macOS menu bar.
 
 The owner later opened the menu bar item and retrieved a Mexico City forecast. The screenshot confirms launch, menu item visibility, and a forecast result on the owner's desktop. The cause of the original opening difficulty is unknown.
 
+Apple's menu bar guidance notes that the system can hide menu bar extras when the menu bar is crowded, so a missing symbol is not proof that the app failed to launch. The symbol now shows a plain weather icon before the first forecast instead of a dash, and shows the temperature beside it once a reading exists.
+
 ## Forecast content is clipped after a search
 
-The owner's screenshot shows the panel after finding **Mexico City**. The location, search field, and footer are fully visible. The current weather row is cut off at the top, and the high and low row is barely visible at the bottom of the forecast area. Hourly and daily forecasts, update time, and source credits are outside the visible area. The menu bar shows the weather icon without a temperature beside it, even though the panel shows 23 °C.
+The owner's screenshot shows the panel after finding **Mexico City**. The location, search field, and footer were fully visible, while the current weather row was cut off at the top and the high and low row was barely visible. Hourly and daily forecasts, update time, and source credits were outside the visible area. The menu bar showed the weather icon without a temperature, even though the panel showed 23 °C.
 
-To reproduce, open the menu bar panel, enter `mexico city`, click **Find**, and inspect the panel when the result appears. The expected layout shows the full current weather row, including conditions, apparent temperature, and daily high and low, with more detail available through scrolling. The screenshot confirms clipping in the initial view. Whether scrolling exposes all forecast content and what causes the clipping remain open.
+The panel was then restructured: current conditions (symbol, temperature, conditions, apparent temperature, high and low) are pinned above a bounded scrolling area that holds the hourly, daily, update-time, and credit detail. The menu bar label is a symbol plus a short temperature (`23°`) and falls back to the first hourly reading when the forecast has no current entry. A fresh visual check on the owner's Mac is still required; this change is compile- and test-verified only.
 
-Model: GPT-6.2 Sol (model label shown in the desktop UI).
+Model: GPT-6.2 Sol (model label shown in the desktop UI), for the original clipping report.
+Model: SubQ Savant 1.4 Free (`subq-savant-1.4-free`), for the layout fix.
+
+## Design notes
+
+The preview follows Apple's Human Interface Guidelines for [menu bar extras](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Menu-bar-extras) and [popovers](https://developer.apple.com/design/human-interface-guidelines/popovers). The menu bar label is a template SF Symbol with minimal text, and the panel stays compact and bounded. A window-style extra is used instead of a menu because place search and a forecast need standard controls; the guidelines prefer a menu only when the functionality is simple enough. Quit stays visible in the panel.
 
 ## Build
 

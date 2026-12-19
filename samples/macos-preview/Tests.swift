@@ -21,6 +21,15 @@ struct PreviewTests {
         let search = try CLIReply.decode(ambiguous, status: 3)
         try check(search.error?.candidates?.count == 3 && search.locationAttribution != nil, "ambiguous candidates and attribution")
         try check(ForecastTarget.query("Place; example").arguments(fixtures: false).last == "Place; example", "query is one argument")
+        try check(Formatting.temperature(18) == "18°C", "temperature formatting")
+        try check(Formatting.temperature(nil) == "—", "missing temperature")
+        try check(Formatting.menuBarTemperature(18.4) == "18°", "menu bar temperature stays short")
+        try check(Formatting.menuBarTemperature(nil) == nil, "menu bar hides a missing temperature")
+        try check(Sky.describe("clear", daylight: false).icon == "moon.stars.fill", "night symbol")
+        try check(Sky.describe("rain").icon == "cloud.rain.fill", "rain symbol")
+        let zone = try require(TimeZone(identifier: "America/Mexico_City"), "test time zone")
+        try check(Formatting.day("2023-11-14", zone: zone).contains("14"), "calendar date is formatted")
+        try check(Formatting.day("not-a-date", zone: zone) == "not-a-date", "unparsable date stays readable")
 
         var document = try JSONSerialization.jsonObject(with: good) as! [String: Any]
         document["current"] = NSNull()
