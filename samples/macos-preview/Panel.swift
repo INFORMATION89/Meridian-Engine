@@ -17,6 +17,8 @@ struct PreviewPanel: View {
                 Divider()
                 ScrollView {
                     ForecastDetails(display: latest)
+                        // macOS draws overlay scrollers on top of the content.
+                        .padding(.trailing, 16)
                 }
                 // A MenuBarExtra window sizes to its content's ideal height and a
                 // flexible ScrollView contributes none, so the area needs a fixed height.
