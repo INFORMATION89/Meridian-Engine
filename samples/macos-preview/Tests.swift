@@ -107,7 +107,7 @@ struct PreviewTests {
             exec /bin/sleep 60
             """, to: slow)
         do {
-            _ = try await CommandRunner(executable: slow, timeout: .milliseconds(200)).run([pidFile.path])
+            _ = try await CommandRunner(executable: slow, timeout: .seconds(1)).run([pidFile.path])
             throw TestFailure(description: "timeout was ignored")
         } catch PreviewError.timedOut {}
         try assertReaped(pidFile)

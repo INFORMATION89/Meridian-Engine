@@ -18,7 +18,9 @@ struct PreviewPanel: View {
                 ScrollView {
                     ForecastDetails(display: latest)
                 }
-                .frame(maxHeight: 240)
+                // A MenuBarExtra window sizes to its content's ideal height and a
+                // flexible ScrollView contributes none, so the area needs a fixed height.
+                .frame(height: 240)
             } else if !model.busy && model.message == nil {
                 Text(model.fixtures
                     ? "Enter a place to load sample weather."

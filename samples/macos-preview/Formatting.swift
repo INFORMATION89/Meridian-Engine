@@ -22,8 +22,9 @@ enum Formatting {
     static func time(_ date: Date, zone: TimeZone, includeDate: Bool = false) -> String {
         let formatter = DateFormatter()
         formatter.timeZone = zone
-        formatter.dateStyle = includeDate ? .medium : .none
-        formatter.timeStyle = .short
+        // A template (not a date/time style) keeps seconds out of the output even
+        // when the process inherits an unusual locale from its environment.
+        formatter.setLocalizedDateFormatFromTemplate(includeDate ? "yMMMd j:mm" : "j:mm")
         return formatter.string(from: date)
     }
 

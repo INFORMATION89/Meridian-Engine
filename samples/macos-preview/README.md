@@ -22,7 +22,9 @@ Apple's menu bar guidance notes that the system can hide menu bar extras when th
 
 The owner's screenshot shows the panel after finding **Mexico City**. The location, search field, and footer were fully visible, while the current weather row was cut off at the top and the high and low row was barely visible. Hourly and daily forecasts, update time, and source credits were outside the visible area. The menu bar showed the weather icon without a temperature, even though the panel showed 23 °C.
 
-The panel was then restructured: current conditions (symbol, temperature, conditions, apparent temperature, high and low) are pinned above a bounded scrolling area that holds the hourly, daily, update-time, and credit detail. The menu bar label is a symbol plus a short temperature (`23°`) and falls back to the first hourly reading when the forecast has no current entry. A fresh visual check on the owner's Mac is still required; this change is compile- and test-verified only.
+The panel was then restructured: current conditions (symbol, temperature, conditions, apparent temperature, high and low) are pinned above a bounded scrolling area that holds the hourly, daily, update-time, and credit detail. The menu bar label is a symbol plus a short temperature (`23°`) and falls back to the first hourly reading when the forecast has no current entry.
+
+The restructured panel was checked on the owner's Mac with the bundled CLI in fixtures mode: the current row stays fully visible, the hourly and daily detail renders, and the menu bar shows the temperature (`18°`). The scrolling area needs a fixed height because a `MenuBarExtra` window sizes to its content's ideal height and a flexible `ScrollView` contributes none. Dark appearance, a live-provider forecast, and the owner's own reading of the panel still need a check.
 
 Model: GPT-6.2 Sol (model label shown in the desktop UI), for the original clipping report.
 Model: SubQ Savant 1.4 Free (`subq-savant-1.4-free`), for the layout fix.
