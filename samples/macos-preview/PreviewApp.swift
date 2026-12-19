@@ -98,10 +98,13 @@ private struct PreviewPanel: View {
             Spacer(minLength: 8)
             Button(action: model.refresh) {
                 Label("Refresh", systemImage: "arrow.clockwise")
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
             .help("Refresh forecast")
+            .accessibilityLabel("Refresh forecast")
             .keyboardShortcut("r")
             .disabled(model.busy || !model.canRefresh)
         }
@@ -112,9 +115,9 @@ private struct PreviewPanel: View {
             TextField("City or place", text: $model.query)
                 .textFieldStyle(.roundedBorder)
                 .focused($searchFocused)
-                .onSubmit(model.search)
                 .accessibilityLabel("City or place")
             Button("Find", action: model.search)
+                .keyboardShortcut(.defaultAction)
                 .disabled(!model.canRequest || !model.canSearch)
         }
     }
@@ -139,10 +142,17 @@ private struct PreviewPanel: View {
                 Text("Matching places")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(Array(model.candidates.enumerated()), id: \.offset) { _, candidate in
-                    Button(candidate.name) { model.select(candidate) }
-                        .buttonStyle(.borderless)
-                        .disabled(!model.canRequest)
+                    Button {
+                        model.select(candidate)
+                    } label: {
+                        Text(candidate.name)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(!model.canRequest)
                 }
             }
             if let credit = model.locationCredit {
@@ -216,7 +226,7 @@ private struct ForecastDetails: View {
         let forecast = display.reply
         let zone = forecast.place.flatMap { TimeZone(identifier: $0.timezone) } ?? .gmt
         VStack(alignment: .leading, spacing: 10) {
-            Text("Hourly").font(.subheadline.bold())
+            Text("Hourly").font(.subheadline.bold()).accessibilityAddTraits(.isHeader)
             if let hours = forecast.hourly, !hours.isEmpty {
                 ForEach(Array(hours.prefix(6).enumerated()), id: \.offset) { _, hour in
                     HStack {
@@ -230,12 +240,13 @@ private struct ForecastDetails: View {
                             .foregroundStyle(.secondary)
                             .frame(minWidth: 65, alignment: .trailing)
                     }
+                    .font(.callout)
                 }
             } else {
                 Text("Hourly forecast unavailable.").foregroundStyle(.secondary)
             }
             Divider()
-            Text("Daily").font(.subheadline.bold())
+            Text("Daily").font(.subheadline.bold()).accessibilityAddTraits(.isHeader)
             if let days = forecast.daily, !days.isEmpty {
                 ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                     HStack {
@@ -245,6 +256,7 @@ private struct ForecastDetails: View {
                             .accessibilityLabel(Sky.describe(day.condition).title)
                         Text("\(Formatting.temperature(day.temperatureMax)) / \(Formatting.temperature(day.temperatureMin))")
                     }
+                    .font(.callout)
                 }
             } else {
                 Text("Daily forecast unavailable.").foregroundStyle(.secondary)
@@ -252,13 +264,17 @@ private struct ForecastDetails: View {
             Divider()
             if let fetched = forecast.fetchedAt {
                 Text("Updated \(Formatting.time(fetched, zone: zone, includeDate: true)) · \(zone.identifier)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
-            credit(forecast.attribution.text, url: forecast.attribution.url)
-            credit(forecast.attribution.licence, url: forecast.attribution.licenceUrl)
-            if let changes = forecast.attribution.changes { Text(changes) }
-            if let locationCredit = display.locationCredit { Text(locationCredit) }
+            Group {
+                credit(forecast.attribution.text, url: forecast.attribution.url)
+                credit(forecast.attribution.licence, url: forecast.attribution.licenceUrl)
+                if let changes = forecast.attribution.changes { Text(changes) }
+                if let locationCredit = display.locationCredit { Text(locationCredit) }
+            }
+            .font(.caption)
         }
-        .font(.caption)
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
     }
