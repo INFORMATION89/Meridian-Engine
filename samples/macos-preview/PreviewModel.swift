@@ -28,13 +28,20 @@ final class PreviewModel: ObservableObject {
     @Published private(set) var busy = false
     @Published private(set) var searching = false
     @Published private(set) var pendingPlace: String?
-    @Published private(set) var now = Date()
+    /// Only changes when the state flips, so the panel does not redraw every second.
+    @Published private(set) var stale = false
+
+    private static let tick: Duration = .seconds(1)
+    private static let recentLimit = 3
+    /// Mirrors the CLI's place-name bound (Args.kt); longer names are refused before a request.
+    private static let placeNameLength = 2...100
 
     // Match Meridian's freshness policy. Failed attempts also consume this automatic interval.
     private let freshness: Duration
     private let minimumDelay: Duration
     private let searchDelay: Duration
     private let debounce: Duration
+    private var now = Date()
     private var nextRequest: ContinuousClock.Instant?
     private var nextAutomatic: ContinuousClock.Instant?
     private var nextSearch: ContinuousClock.Instant?
@@ -64,9 +71,10 @@ final class PreviewModel: ObservableObject {
         self.debounce = debounce
         timer = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.sleep(for: Self.tick)
                 guard !Task.isCancelled, let self else { return }
                 now = Date()
+                updateStale()
                 if let queued, canRequest {
                     self.queued = nil
                     pendingPlace = nil
@@ -79,18 +87,22 @@ final class PreviewModel: ObservableObject {
         }
     }
 
-    var stale: Bool {
-        guard let latest else { return false }
+    private func updateStale() {
+        guard let latest else {
+            stale = false
+            return
+        }
         let parts = freshness.components
         let seconds = Double(parts.seconds) + Double(parts.attoseconds) / 1e18
-        return refreshFailed || now.timeIntervalSince(latest.receivedAt) >= seconds
+        let value = refreshFailed || now.timeIntervalSince(latest.receivedAt) >= seconds
+        if value != stale { stale = value }
     }
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var canSearch: Bool {
         let name = trimmedQuery
-        return (2...100).contains(name.utf16.count) && !name.hasPrefix("-")
+        return Self.placeNameLength.contains(name.utf16.count) && !name.hasPrefix("-")
     }
 
     var canRequest: Bool { !busy && (nextRequest.map { ContinuousClock.now >= $0 } ?? true) }
@@ -150,7 +162,9 @@ final class PreviewModel: ObservableObject {
         timer?.cancel()
         work?.cancel()
         searchWork?.cancel()
+        await timer?.value
         await work?.value
+        await searchWork?.value
     }
 
     private func queryChanged(from old: String) {
@@ -191,6 +205,7 @@ final class PreviewModel: ObservableObject {
             try Task.checkCancellation()
             apply(try CLIReply.decode(data, status: status), query: text, remember: remember)
         } catch is CancellationError {
+            // A newer search or place choice replaced this one.
         } catch {
             message = (error as? PreviewError ?? .invalidOutput).message
         }
@@ -219,13 +234,15 @@ final class PreviewModel: ObservableObject {
         candidates = []
         message = nil
         locationCredit = nil
+        now = Date()
+        updateStale()
         if remember { self.remember(chosen) }
     }
 
     private func remember(_ candidate: CLIReply.Candidate) {
         recents.removeAll { $0.id == candidate.id }
         recents.insert(candidate, at: 0)
-        if recents.count > 5 { recents.removeLast(recents.count - 5) }
+        if recents.count > Self.recentLimit { recents.removeLast(recents.count - Self.recentLimit) }
     }
 
     private func request(_ target: ForecastTarget) {
@@ -241,6 +258,7 @@ final class PreviewModel: ObservableObject {
             defer {
                 busy = false
                 now = Date()
+                updateStale()
             }
             do {
                 let (data, status) = try await runner.run(target.arguments(fixtures: fixtures))

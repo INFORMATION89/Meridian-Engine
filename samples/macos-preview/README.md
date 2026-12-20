@@ -10,7 +10,7 @@ An internal SwiftUI menu bar app for trying Meridian on macOS. It runs the bundl
 
 The panel shows current conditions, apparent temperature, six hourly entries, five days, forecast fetch time in the selected place's time zone, and source credits. A dash indicates a missing value. The last successful forecast stays visible and is labelled after a refresh fails. The preview defaults to Best Match and displays only provider-supplied rain probabilities.
 
-Places you choose in this session appear under an empty search field as Recent places, with a Clear action. They live in memory only; nothing is written to disk. Pressing Escape clears the field, and the clear button does the same.
+Places you choose in this session appear under an empty search field as Recent places, with a Clear action. They live in memory only; nothing is written to disk. Pressing Escape clears the field first and dismisses the panel when it is already empty; the clear button empties the field.
 
 ## Opening the preview can look like nothing happened
 
