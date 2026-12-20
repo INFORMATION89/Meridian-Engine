@@ -29,6 +29,11 @@
 | #104 | `claude/task38-blend-evaluation-46a6f8` | Task 38 blend evaluation and `tools/verification` | Hygiene/lint pass; platform proof passed by dispatch | Merge after #102 |
 | #105 | `codex/mx-rain-audit` | Mexican precipitation / wind audit | All pass | Owner read, then merge |
 | #106 | `codex/international-validation` | US and Dutch validation | All pass | Owner read, then merge |
+| #108 | `codex/session-handoff-2026-12-19` | This handoff page | Hygiene pass; lint in CI | Merge |
+| #109 | `codex/cli-readable-output` | CLI table alignment and terminal-only emphasis | All pass | Owner read, then merge |
+| #110 | `codex/preview-place-search` | Preview search flow, recents and saved places shared with the CLI | All pass | Owner read, then merge |
+
+Newer than the rest: #109 and #110 were opened after this page was first written. Both touch `ci/loc_budget.txt`, as do #103 and #104, so whichever of those PRs merges second re-sums the budget on rebase.
 
 No agent merged anything. Merging stays with the owner (AGENTS.md), and the branch should be deleted after a squash merge.
 
