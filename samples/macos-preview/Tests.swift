@@ -58,6 +58,12 @@ struct PreviewTests {
             #!/bin/sh
             cd "$(dirname "$0")" || exit 10
             printf '%s\\n' "$@" > requested
+            case "$*" in
+              *places*)
+                cat places.json
+                exit "$(cat places-status)"
+                ;;
+            esac
             cat reply.json
             exit "$(cat status)"
             """, to: helper)
@@ -133,6 +139,35 @@ struct PreviewTests {
         try await until { throttled.pendingPlace == nil && !throttled.busy }
         try check(throttled.latest?.location == second.name, "the queued choice was fetched")
         await throttled.stop()
+
+        // Saved places go through the CLI: load, remove the shown place, add it again.
+        let placesFile = directory.appendingPathComponent("places.json")
+        let placesStatus = directory.appendingPathComponent("places-status")
+        try Data("0".utf8).write(to: placesStatus)
+        let emptyPlaces = #"{"schema":"meridian-places/1","places":[]}"#
+        let onePlace = #"{"schema":"meridian-places/1","places":[{"name":"Mexico City","latitude":19.43,"longitude":-99.13}]}"#
+        try Data(onePlace.utf8).write(to: placesFile)
+        try good.write(to: file)
+        try Data("0".utf8).write(to: code)
+        let saved = PreviewModel(runner: CommandRunner(executable: helper), fixtures: true,
+                                 freshness: .seconds(60), minimumDelay: .zero, searchDelay: .zero,
+                                 debounce: .milliseconds(20))
+        saved.query = "Mexico City"
+        saved.search()
+        try await until { saved.latest != nil }
+        saved.loadSavedPlaces()
+        try await until { saved.savedPlaces.count == 1 }
+        try check(saved.isCurrentSaved, "the shown place is marked saved")
+        try Data(emptyPlaces.utf8).write(to: placesFile)
+        saved.removeSaved(saved.savedPlaces[0])
+        try await until { saved.savedPlaces.isEmpty }
+        try check(!saved.isCurrentSaved, "removing clears the mark")
+        try check(try String(contentsOf: request, encoding: .utf8).hasPrefix("places\nremove\n1"), "removing uses the CLI index")
+        try Data(onePlace.utf8).write(to: placesFile)
+        saved.toggleSaved()
+        try await until { saved.savedPlaces.count == 1 }
+        try check(try String(contentsOf: request, encoding: .utf8).hasPrefix("places\nadd\n"), "saving calls the CLI")
+        await saved.stop()
 
         let noisy = CommandRunner(executable: URL(fileURLWithPath: "/usr/bin/yes"), limit: 32)
         do {

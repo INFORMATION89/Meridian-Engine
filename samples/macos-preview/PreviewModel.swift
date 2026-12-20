@@ -16,6 +16,21 @@ final class PreviewModel: ObservableObject {
         let credit: String?
     }
 
+    /// One entry of the CLI's saved-place list (`meridian places list --json`).
+    struct SavedPlace: Decodable, Identifiable {
+        let name: String
+        let latitude: Double
+        let longitude: Double
+        var id: String { "\(name):\(Self.rounded(latitude)):\(Self.rounded(longitude))" }
+
+        private static func rounded(_ value: Double) -> Int { Int((value * 10_000).rounded()) }
+        func sameSpot(as other: SavedPlace) -> Bool {
+            Self.rounded(latitude) == Self.rounded(other.latitude) && Self.rounded(longitude) == Self.rounded(other.longitude)
+        }
+    }
+
+    private struct SavedList: Decodable { let places: [SavedPlace] }
+
     @Published var automatic = false
     @Published var query = "" {
         didSet { queryChanged(from: oldValue) }
@@ -23,6 +38,8 @@ final class PreviewModel: ObservableObject {
     @Published private(set) var latest: Display?
     @Published private(set) var candidates: [CLIReply.Candidate] = []
     @Published private(set) var recents: [CLIReply.Candidate] = []
+    @Published private(set) var savedPlaces: [SavedPlace] = []
+    @Published private(set) var savedBusy = false
     @Published private(set) var locationCredit: String?
     @Published private(set) var message: String?
     @Published private(set) var busy = false
@@ -49,6 +66,7 @@ final class PreviewModel: ObservableObject {
     private var refreshFailed = false
     private var work: Task<Void, Never>?
     private var searchWork: Task<Void, Never>?
+    private var savedWork: Task<Void, Never>?
     private var timer: Task<Void, Never>?
     private var queued: Queued?
     private var lastSearched = ""
@@ -158,13 +176,77 @@ final class PreviewModel: ObservableObject {
 
     func clearRecents() { recents = [] }
 
+    // MARK: Saved places (the CLI's list, shared with `meridian places`)
+
+    var isCurrentSaved: Bool {
+        guard let current = currentSavedPlace else { return false }
+        return savedPlaces.contains { $0.sameSpot(as: current) }
+    }
+
+    private var currentSavedPlace: SavedPlace? {
+        guard let latest, let place = latest.reply.place else { return nil }
+        return SavedPlace(name: latest.location, latitude: place.latitude, longitude: place.longitude)
+    }
+
+    func loadSavedPlaces() {
+        savedWork?.cancel()
+        savedWork = Task { [weak self] in
+            guard let self else { return }
+            await savedCommand(["places", "list", "--json"])
+        }
+    }
+
+    func toggleSaved() {
+        guard let current = currentSavedPlace, !savedBusy else { return }
+        if let index = savedPlaces.firstIndex(where: { $0.sameSpot(as: current) }) {
+            removeSaved(at: index)
+        } else {
+            savedWork?.cancel()
+            savedWork = Task { [weak self] in
+                guard let self else { return }
+                await savedCommand([
+                    "places", "add", String(current.latitude), String(current.longitude), "--label", current.name, "--json",
+                ])
+            }
+        }
+    }
+
+    func removeSaved(_ place: SavedPlace) {
+        if let index = savedPlaces.firstIndex(where: { $0.sameSpot(as: place) }) { removeSaved(at: index) }
+    }
+
+    private func removeSaved(at index: Int) {
+        savedWork?.cancel()
+        savedWork = Task { [weak self] in
+            guard let self else { return }
+            await savedCommand(["places", "remove", String(index + 1), "--json"])
+        }
+    }
+
+    private func savedCommand(_ arguments: [String]) async {
+        savedBusy = true
+        defer { savedBusy = false }
+        do {
+            let (data, status) = try await runner.run(arguments)
+            try Task.checkCancellation()
+            guard status == 0 else { throw PreviewError.invalidOutput }
+            savedPlaces = try JSONDecoder().decode(SavedList.self, from: data).places
+        } catch is CancellationError {
+            // A newer saved-place action replaced this one.
+        } catch {
+            message = "Could not update saved places."
+        }
+    }
+
     func stop() async {
         timer?.cancel()
         work?.cancel()
         searchWork?.cancel()
+        savedWork?.cancel()
         await timer?.value
         await work?.value
         await searchWork?.value
+        await savedWork?.value
     }
 
     private func queryChanged(from old: String) {

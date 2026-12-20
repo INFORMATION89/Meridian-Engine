@@ -56,7 +56,10 @@ struct PreviewPanel: View {
             // Escape empties the field first; with nothing to clear it dismisses the panel.
             if model.query.isEmpty { NSApp.keyWindow?.close() } else { model.clearSearch() }
         }
-        .onAppear { searchFocused = true }
+        .onAppear {
+            searchFocused = true
+            model.loadSavedPlaces()
+        }
     }
 
     private var header: some View {
@@ -66,6 +69,19 @@ struct PreviewPanel: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: Metrics.row)
+            Button(action: model.toggleSaved) {
+                Label(
+                    model.isCurrentSaved ? "Remove from saved places" : "Save this place",
+                    systemImage: model.isCurrentSaved ? "bookmark.fill" : "bookmark",
+                )
+                .frame(width: Metrics.hitTarget, height: Metrics.hitTarget)
+                .contentShape(Rectangle())
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .help(model.isCurrentSaved ? "Remove from saved places" : "Save this place")
+            .accessibilityLabel(model.isCurrentSaved ? "Remove from saved places" : "Save this place")
+            .disabled(model.latest == nil || model.savedBusy)
             Button(action: model.refresh) {
                 Label("Refresh", systemImage: "arrow.clockwise")
                     .frame(width: Metrics.hitTarget, height: Metrics.hitTarget)
@@ -146,21 +162,65 @@ struct PreviewPanel: View {
             if let credit = model.locationCredit {
                 Text(credit).font(.caption).foregroundStyle(.secondary)
             }
+        } else if model.query.isEmpty && !model.savedPlaces.isEmpty {
+            savedSection
         } else if model.query.isEmpty && !model.recents.isEmpty {
-            VStack(alignment: .leading, spacing: Metrics.list) {
-                HStack {
-                    Text("Recent places")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Button("Clear", action: model.clearRecents)
-                        .buttonStyle(.borderless)
-                        .font(.caption)
+            recentsSection
+        }
+    }
+
+    private var savedSection: some View {
+        VStack(alignment: .leading, spacing: Metrics.list) {
+            HStack {
+                Text("Saved places")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                if model.savedBusy { ProgressView().controlSize(.mini) }
+            }
+            ForEach(model.savedPlaces.prefix(3)) { place in
+                HStack(spacing: Metrics.row) {
+                    Button {
+                        model.select(.init(name: place.name, latitude: place.latitude, longitude: place.longitude))
+                    } label: {
+                        Text(place.name)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    Button {
+                        model.removeSaved(place)
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Remove \(place.name)")
+                    .disabled(model.savedBusy)
                 }
-                ForEach(model.recents) { candidate in
-                    placeRow(candidate)
-                }
+            }
+            if model.savedPlaces.count > 3 {
+                Text("\(model.savedPlaces.count - 3) more in meridian places.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var recentsSection: some View {
+        VStack(alignment: .leading, spacing: Metrics.list) {
+            HStack {
+                Text("Recent places")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Clear", action: model.clearRecents)
+                    .buttonStyle(.borderless)
+                    .font(.caption)
+            }
+            ForEach(model.recents) { candidate in
+                placeRow(candidate)
             }
         }
     }

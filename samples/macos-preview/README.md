@@ -10,7 +10,7 @@ An internal SwiftUI menu bar app for trying Meridian on macOS. It runs the bundl
 
 The panel shows current conditions, apparent temperature, six hourly entries, five days, forecast fetch time in the selected place's time zone, and source credits. A dash indicates a missing value. The last successful forecast stays visible and is labelled after a refresh fails. The preview defaults to Best Match and displays only provider-supplied rain probabilities.
 
-Places you choose in this session appear under an empty search field as Recent places, with a Clear action. They live in memory only; nothing is written to disk. Pressing Escape clears the field first and dismisses the panel when it is already empty; the clear button empties the field.
+Places you choose in this session appear as Recent places under an empty search field when nothing is saved, with a Clear action. Places you bookmark are saved through the CLI and appear under an empty field as Saved places, shared with `meridian places`; remove them with the x beside each row. Recents live in memory only. Pressing Escape clears the field first and dismisses the panel when it is already empty; the clear button empties the field.
 
 ## Opening the preview can look like nothing happened
 
@@ -61,7 +61,7 @@ Try **Springfield** for ambiguous results and **Mexico City** for a unique place
 
 Finding a place sends the entered name through the CLI's GeoNames-backed search. A resolved place's coordinates are sent through the CLI to Open-Meteo for weather. The preview makes no request at startup. Refresh uses the selected coordinates, so it can skip further place searches. Automatic refresh is off initially and, when selected, uses Meridian's 15-minute freshness interval. Manual requests are separated by at least three seconds. A rate-limit result pauses all further requests for 15 minutes. These are preview-side safeguards in addition to the bundled CLI's own request limits.
 
-The query, selection, forecast, and automatic refresh setting live in memory until quit. The preview keeps only the last successful forecast. It has no location tracking, telemetry, account, or weather history on disk. The bundled CLI and operating system manage their own runtime process resources. The live service is for eligible non-commercial testing. [Open-Meteo terms](https://open-meteo.com/en/terms)
+The query, selection, forecast, and automatic refresh setting live in memory until quit. The preview keeps only the last successful forecast. Saved places are the one exception: they are kept by the CLI in `~/.config/meridian/places.json` (or `$MERIDIAN_HOME/places.json`) so `meridian places` and the preview share one list, and they contain only the names and coordinates you chose. The preview has no location tracking, telemetry, account, or weather history on disk. The bundled CLI and operating system manage their own runtime process resources. The live service is for eligible non-commercial testing. [Open-Meteo terms](https://open-meteo.com/en/terms)
 
 ## Verification
 
