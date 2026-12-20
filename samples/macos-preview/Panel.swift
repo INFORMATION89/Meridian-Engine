@@ -23,7 +23,7 @@ struct PreviewPanel: View {
                 // A MenuBarExtra window sizes to its content's ideal height and a
                 // flexible ScrollView contributes none, so the area needs a fixed height.
                 .frame(height: 240)
-            } else if !model.busy && model.message == nil {
+            } else if !model.busy && model.message == nil && model.candidates.isEmpty && model.recents.isEmpty {
                 Text(model.fixtures
                     ? "Enter a place to load sample weather."
                     : "Find a place to request weather from Meridian’s data providers.")
@@ -35,6 +35,7 @@ struct PreviewPanel: View {
         }
         .padding(14)
         .frame(width: 340)
+        .onExitCommand { model.clearSearch() }
         .onAppear { searchFocused = true }
     }
 
@@ -65,9 +66,21 @@ struct PreviewPanel: View {
                 .textFieldStyle(.roundedBorder)
                 .focused($searchFocused)
                 .accessibilityLabel("City or place")
+                .overlay(alignment: .trailing) {
+                    if model.searching {
+                        ProgressView().controlSize(.mini).padding(.trailing, 6)
+                    } else if !model.query.isEmpty {
+                        Button(action: model.clearSearch) {
+                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.trailing, 6)
+                        .accessibilityLabel("Clear search")
+                    }
+                }
             Button("Find", action: model.search)
                 .keyboardShortcut(.defaultAction)
-                .disabled(!model.canRequest || !model.canSearch)
+                .disabled(!model.canSearch || model.searching)
         }
     }
 
@@ -80,6 +93,15 @@ struct PreviewPanel: View {
                 Spacer()
                 Button("Cancel", action: model.cancel)
             }
+        } else if let pending = model.pendingPlace {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Waiting to fetch \(pending)…")
+                    .lineLimit(1)
+                Spacer()
+                Button("Cancel", action: model.cancel)
+            }
+            .font(.callout)
         }
         if let message = model.message {
             Text(message)
@@ -92,19 +114,11 @@ struct PreviewPanel: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
-                ForEach(Array(model.candidates.prefix(6).enumerated()), id: \.offset) { _, candidate in
-                    Button {
-                        model.select(candidate)
-                    } label: {
-                        Text(candidate.name)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.borderless)
-                    .disabled(!model.canRequest)
+                ForEach(Array(model.candidates.prefix(5).enumerated()), id: \.offset) { _, candidate in
+                    placeRow(candidate)
                 }
-                if model.candidates.count > 6 {
-                    Text("\(model.candidates.count - 6) more matches. Refine the search.")
+                if model.candidates.count > 5 {
+                    Text("\(model.candidates.count - 5) more matches. Refine the search.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -112,7 +126,34 @@ struct PreviewPanel: View {
             if let credit = model.locationCredit {
                 Text(credit).font(.caption).foregroundStyle(.secondary)
             }
+        } else if model.query.isEmpty && !model.recents.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Recent places")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button("Clear", action: model.clearRecents)
+                        .buttonStyle(.borderless)
+                        .font(.caption)
+                }
+                ForEach(model.recents.prefix(3)) { candidate in
+                    placeRow(candidate)
+                }
+            }
         }
+    }
+
+    private func placeRow(_ candidate: CLIReply.Candidate) -> some View {
+        Button {
+            model.select(candidate)
+        } label: {
+            Text(candidate.name)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
     }
 
     private var footer: some View {

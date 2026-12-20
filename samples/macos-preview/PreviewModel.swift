@@ -10,37 +10,68 @@ final class PreviewModel: ObservableObject {
         let receivedAt: Date
     }
 
-    @Published var query = ""
+    /// A place the person picked, waiting for the weather request interval.
+    private struct Queued {
+        let candidate: CLIReply.Candidate
+        let credit: String?
+    }
+
     @Published var automatic = false
+    @Published var query = "" {
+        didSet { queryChanged(from: oldValue) }
+    }
     @Published private(set) var latest: Display?
     @Published private(set) var candidates: [CLIReply.Candidate] = []
+    @Published private(set) var recents: [CLIReply.Candidate] = []
     @Published private(set) var locationCredit: String?
     @Published private(set) var message: String?
     @Published private(set) var busy = false
+    @Published private(set) var searching = false
+    @Published private(set) var pendingPlace: String?
     @Published private(set) var now = Date()
 
     // Match Meridian's freshness policy. Failed attempts also consume this automatic interval.
     private let freshness: Duration
     private let minimumDelay: Duration
+    private let searchDelay: Duration
+    private let debounce: Duration
     private var nextRequest: ContinuousClock.Instant?
     private var nextAutomatic: ContinuousClock.Instant?
+    private var nextSearch: ContinuousClock.Instant?
     private var selection: ForecastTarget?
     private var refreshFailed = false
     private var work: Task<Void, Never>?
+    private var searchWork: Task<Void, Never>?
     private var timer: Task<Void, Never>?
+    private var queued: Queued?
+    private var lastSearched = ""
     private let runner: CommandRunner
     let fixtures: Bool
 
-    init(runner: CommandRunner, fixtures: Bool, freshness: Duration = .seconds(15 * 60), minimumDelay: Duration = .seconds(3)) {
+    init(
+        runner: CommandRunner,
+        fixtures: Bool,
+        freshness: Duration = .seconds(15 * 60),
+        minimumDelay: Duration = .seconds(3),
+        searchDelay: Duration = .seconds(2),
+        debounce: Duration = .milliseconds(600),
+    ) {
         self.runner = runner
         self.fixtures = fixtures
         self.freshness = freshness
         self.minimumDelay = minimumDelay
+        self.searchDelay = searchDelay
+        self.debounce = debounce
         timer = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled, let self else { return }
                 now = Date()
+                if let queued, canRequest {
+                    self.queued = nil
+                    pendingPlace = nil
+                    request(.coordinates(queued.candidate, locationCredit: queued.credit))
+                }
                 if automatic, let selection, let nextAutomatic, ContinuousClock.now >= nextAutomatic {
                     request(selection)
                 }
@@ -55,33 +86,146 @@ final class PreviewModel: ObservableObject {
         return refreshFailed || now.timeIntervalSince(latest.receivedAt) >= seconds
     }
 
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     var canSearch: Bool {
-        let name = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = trimmedQuery
         return (2...100).contains(name.utf16.count) && !name.hasPrefix("-")
     }
 
     var canRequest: Bool { !busy && (nextRequest.map { ContinuousClock.now >= $0 } ?? true) }
     var canRefresh: Bool { selection != nil && canRequest }
 
+    /// Runs the typed search now, skipping the debounce.
     func search() {
-        guard canSearch, canRequest else { return }
-        request(.query(query.trimmingCharacters(in: .whitespacesAndNewlines)))
+        guard canSearch else { return }
+        searchWork?.cancel()
+        let text = trimmedQuery
+        searchWork = Task { [weak self] in
+            guard let self else { return }
+            await searchNow(text, remember: true)
+        }
     }
 
     func select(_ candidate: CLIReply.Candidate) {
-        request(.coordinates(candidate, locationCredit: locationCredit))
+        let credit = locationCredit
+        searchWork?.cancel()
+        remember(candidate)
+        searchWork = nil
+        query = ""
+        lastSearched = ""
+        candidates = []
+        message = nil
+        if canRequest {
+            request(.coordinates(candidate, locationCredit: credit))
+        } else {
+            queued = Queued(candidate: candidate, credit: credit)
+            pendingPlace = candidate.name
+        }
     }
 
     func refresh() {
         if let selection { request(selection) }
     }
 
-    func cancel() { work?.cancel() }
+    func cancel() {
+        work?.cancel()
+        searchWork?.cancel()
+        queued = nil
+        pendingPlace = nil
+    }
+
+    func clearSearch() {
+        searchWork?.cancel()
+        query = ""
+        lastSearched = ""
+        candidates = []
+        message = nil
+        locationCredit = nil
+    }
+
+    func clearRecents() { recents = [] }
 
     func stop() async {
         timer?.cancel()
         work?.cancel()
+        searchWork?.cancel()
         await work?.value
+    }
+
+    private func queryChanged(from old: String) {
+        guard query != old else { return }
+        searchWork?.cancel()
+        guard canSearch else {
+            candidates = []
+            locationCredit = nil
+            message = nil
+            if trimmedQuery.isEmpty { lastSearched = "" }
+            return
+        }
+        let text = trimmedQuery
+        guard text != lastSearched else { return }
+        candidates = []
+        locationCredit = nil
+        message = nil
+        searchWork = Task { [weak self] in
+            guard let self else { return }
+            try? await Task.sleep(for: debounce)
+            guard !Task.isCancelled else { return }
+            await searchNow(text, remember: false)
+        }
+    }
+
+    private func searchNow(_ text: String, remember: Bool) async {
+        if let nextSearch, ContinuousClock.now < nextSearch {
+            let wait = ContinuousClock.now.duration(to: nextSearch)
+            try? await Task.sleep(for: wait)
+        }
+        guard !Task.isCancelled, canSearch, text == trimmedQuery else { return }
+        lastSearched = text
+        nextSearch = ContinuousClock.now + searchDelay
+        searching = true
+        defer { searching = false }
+        do {
+            let (data, status) = try await runner.run(ForecastTarget.query(text).arguments(fixtures: fixtures))
+            try Task.checkCancellation()
+            apply(try CLIReply.decode(data, status: status), query: text, remember: remember)
+        } catch is CancellationError {
+        } catch {
+            message = (error as? PreviewError ?? .invalidOutput).message
+        }
+    }
+
+    private func apply(_ reply: CLIReply, query text: String, remember: Bool) {
+        if let failure = reply.error {
+            locationCredit = reply.locationAttribution
+            candidates = failure.candidates ?? []
+            if failure.code == "rate_limited" { nextSearch = ContinuousClock.now + freshness }
+            message = failure.code == "not_found" && candidates.isEmpty
+                ? "No matching place. Check the spelling or try a larger nearby city."
+                : failure.message
+            return
+        }
+        guard let place = reply.place else {
+            message = PreviewError.invalidOutput.message
+            return
+        }
+        let chosen = CLIReply.Candidate(name: place.name, latitude: place.latitude, longitude: place.longitude)
+        let credit = reply.locationAttribution
+        latest = Display(reply: reply, location: chosen.name, locationCredit: credit, receivedAt: Date())
+        refreshFailed = false
+        selection = .coordinates(chosen, locationCredit: credit)
+        nextAutomatic = ContinuousClock.now + freshness
+        candidates = []
+        message = nil
+        locationCredit = nil
+        if remember { self.remember(chosen) }
+    }
+
+    private func remember(_ candidate: CLIReply.Candidate) {
+        recents.removeAll { $0.id == candidate.id }
+        recents.insert(candidate, at: 0)
+        if recents.count > 5 { recents.removeLast(recents.count - 5) }
     }
 
     private func request(_ target: ForecastTarget) {
@@ -92,7 +236,8 @@ final class PreviewModel: ObservableObject {
         candidates = []
         message = nil
         busy = true
-        work = Task {
+        work = Task { [weak self] in
+            guard let self else { return }
             defer {
                 busy = false
                 now = Date()

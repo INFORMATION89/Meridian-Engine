@@ -67,7 +67,7 @@ struct PreviewTests {
         try ambiguous.write(to: file)
         try Data("3".utf8).write(to: code)
         model.search()
-        try await until { !model.busy }
+        try await until { !model.candidates.isEmpty }
         let selection = try require(model.candidates.first, "ambiguous place selection")
         try good.write(to: file)
         try Data("0".utf8).write(to: code)
@@ -92,6 +92,47 @@ struct PreviewTests {
         try await until { model.latest?.receivedAt != last.receivedAt }
         try check(model.message == nil && !model.stale, "automatic refresh recovers")
         await model.stop()
+
+        // Typing searches after the debounce, and a chosen place is remembered in this session.
+        try ambiguous.write(to: file)
+        try Data("3".utf8).write(to: code)
+        let typing = PreviewModel(runner: CommandRunner(executable: helper), fixtures: true,
+                                  freshness: .seconds(60), minimumDelay: .zero, searchDelay: .zero,
+                                  debounce: .milliseconds(20))
+        typing.query = "Springfield"
+        try await until { !typing.candidates.isEmpty }
+        try check(typing.candidates.count == 3, "debounced search returns every candidate")
+        let typed = try require(typing.candidates.first, "typed candidate")
+        try good.write(to: file)
+        try Data("0".utf8).write(to: code)
+        typing.select(typed)
+        try await until { !typing.busy }
+        try check(typing.recents.first?.id == typed.id, "chosen place is remembered")
+        typing.clearRecents()
+        try check(typing.recents.isEmpty, "recents can be cleared")
+        await typing.stop()
+
+        // A place search no longer starts the weather interval, and a choice made during
+        // that interval is queued instead of being dropped.
+        try ambiguous.write(to: file)
+        try Data("3".utf8).write(to: code)
+        let throttled = PreviewModel(runner: CommandRunner(executable: helper), fixtures: true,
+                                     freshness: .seconds(60), minimumDelay: .milliseconds(400),
+                                     searchDelay: .zero, debounce: .milliseconds(20))
+        throttled.query = "Springfield"
+        try await until { !throttled.candidates.isEmpty }
+        try check(throttled.canRequest, "a place search does not start the weather interval")
+        let first = try require(throttled.candidates.first, "first choice")
+        let second = try require(throttled.candidates.dropFirst().first, "second choice")
+        try good.write(to: file)
+        try Data("0".utf8).write(to: code)
+        throttled.select(first)
+        try await until { !throttled.busy }
+        throttled.select(second)
+        try check(throttled.pendingPlace == second.name, "a second choice waits for the interval")
+        try await until { throttled.pendingPlace == nil && !throttled.busy }
+        try check(throttled.latest?.location == second.name, "the queued choice was fetched")
+        await throttled.stop()
 
         let noisy = CommandRunner(executable: URL(fileURLWithPath: "/usr/bin/yes"), limit: 32)
         do {

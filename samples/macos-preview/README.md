@@ -5,10 +5,12 @@ An internal SwiftUI menu bar app for trying Meridian on macOS. It runs the bundl
 ## Run
 
 1. Open `Meridian Desktop Preview.app` on the development Mac.
-2. Click the weather symbol in the menu bar. Enter a city, then click Find. If several places match, choose one from the list.
+2. Click the weather symbol in the menu bar. Type a city: the search runs as you type after a short pause, and Return (or Find) runs it immediately. If several places match, choose one from the list.
 3. Refresh manually or turn on automatic refresh. Use Quit in the panel to stop the app.
 
 The panel shows current conditions, apparent temperature, six hourly entries, five days, forecast fetch time in the selected place's time zone, and source credits. A dash indicates a missing value. The last successful forecast stays visible and is labelled after a refresh fails. The preview defaults to Best Match and displays only provider-supplied rain probabilities.
+
+Places you choose in this session appear under an empty search field as Recent places, with a Clear action. They live in memory only; nothing is written to disk. Pressing Escape clears the field, and the clear button does the same.
 
 ## Opening the preview can look like nothing happened
 
@@ -31,7 +33,9 @@ Model: SubQ Savant 1.4 Free (`subq-savant-1.4-free`), for the layout fix.
 
 ## Design notes
 
-The preview follows Apple's Human Interface Guidelines for [menu bar extras](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Menu-bar-extras) and [popovers](https://developer.apple.com/design/human-interface-guidelines/popovers). The menu bar label is a template SF Symbol with minimal text, and the panel stays compact and bounded. A window-style extra is used instead of a menu because place search and a forecast need standard controls; the guidelines prefer a menu only when the functionality is simple enough. Quit stays visible in the panel.
+The preview follows Apple's Human Interface Guidelines for [menu bar extras](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Menu-bar-extras), [popovers](https://developer.apple.com/design/human-interface-guidelines/popovers) and [searching](https://developer.apple.com/design/human-interface-guidelines/searching). The menu bar label is a template SF Symbol with minimal text, and the panel stays compact and bounded. A window-style extra is used instead of a menu because place search and a forecast need standard controls; the guidelines prefer a menu only when the functionality is simple enough. Quit stays visible in the panel.
+
+The search flow also follows Baymard's autocomplete findings: a manageable result list, no nested scrollbar, disambiguating place names, and a visible active state for the field. Search-as-you-type is debounced and cancels the previous request; the weather request interval and the place-search interval are separate, and a place chosen during the weather interval is queued rather than dropped.
 
 ## Build
 
