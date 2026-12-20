@@ -124,7 +124,7 @@ jobs:
         run: ./gradlew --version
       - name: Build, test and execute packaged JVM consumer
         run: |
-          ./gradlew --warning-mode=all --stacktrace :engine:desktopTest :meridian-storage-sqlite:desktopTest :desktop-consumer:installDist
+          ./gradlew --warning-mode=all --stacktrace :engine:desktopTest :meridian-storage-sqlite:desktopTest :tools:verification:test :desktop-consumer:installDist
           ./desktop-consumer/build/install/desktop-consumer/bin/desktop-consumer
       - name: Package and launch self-contained desktop app image
         run: |

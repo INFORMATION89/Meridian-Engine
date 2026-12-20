@@ -1,5 +1,7 @@
 // Non-shipped JVM tooling: the task 38 blend comparison. Not part of any published artifact.
 // Command: ./gradlew :tools:verification:blendEvaluation [-Pdata=<dir>]  (inputs: datasets/task38_blend/fetch.py)
+import org.gradle.jvm.tasks.Jar
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
 }
@@ -8,9 +10,9 @@ kotlin {
     jvmToolchain(21)
     compilerOptions {
         // Calls the engine's own internal parser and blend; friend access keeps the public API unchanged.
-        freeCompilerArgs.add(
-            provider { "-Xfriend-paths=" + project(":engine").layout.buildDirectory.file("libs/engine-desktop.jar").get().asFile.path }
-        )
+        // Mapping the jar task carries its build dependency, so a clean build cannot compile against a stale jar.
+        val engineJar = project(":engine").tasks.named<Jar>("desktopJar")
+        freeCompilerArgs.add(engineJar.map { "-Xfriend-paths=" + it.archiveFile.get().asFile.path })
     }
 }
 
