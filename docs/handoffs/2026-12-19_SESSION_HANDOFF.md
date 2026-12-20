@@ -54,7 +54,7 @@ No agent merged anything. Merging stays with the owner (AGENTS.md), and the bran
 
 ## Environment limits on this Mac
 
-- **No Java runtime.** Gradle, the Kotlin tests and the CLI cannot run locally; GitHub Actions is the test executor for Kotlin. (The packaged CLI app carries its own runtime, but there is no `java` launcher for Gradle.)
+- **No Java on PATH by default.** A full Homebrew JDK 21 is installed at `/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`. Export `JAVA_HOME` to it (and `ANDROID_HOME=$HOME/Library/Android/sdk`) and Gradle, detekt and the Kotlin tests run locally. The packaged CLI app also carries its own runtime.
 - **Command-line tools only, no Xcode.** iOS/macOS framework and package builds must run in CI.
 - **No Android emulator or device.** Instrumented tests run in CI or on the owner's devices.
 - **Swift/SwiftUI works locally** for `samples/macos-preview`, including launching and screenshotting it.
