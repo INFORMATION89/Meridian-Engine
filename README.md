@@ -1,8 +1,6 @@
 # Meridian
 
-**An open-source weather engine for apps and tools.**
-
-Meridian is a Kotlin Multiplatform weather library with a CLI. It fetches forecasts and searches for places. It also reads official weather alerts. The library talks to weather providers directly from the device, so no Meridian account or backend is needed.
+An open-source Kotlin Multiplatform weather library and CLI. It fetches forecasts, searches for places and reads official weather alerts, talking to weather providers directly from the device, so no Meridian account or backend is needed.
 
 ```kotlin
 val meridian = Meridian.create()
@@ -14,11 +12,9 @@ try {
 }
 ```
 
-The library targets Android, iOS and the JVM. The CLI runs on macOS, Windows and Linux.
+**Status:** experimental. The API can change, and there is no stable release yet.
 
-Meridian is experimental. The API can change, and there is no stable release yet.
-
-## Features
+## What it does
 
 - Forecasts: current conditions, apparent temperature, hourly and daily values, up to 10 days when the provider has them.
 - Place search: city names or coordinates, backed by GeoNames through Open-Meteo.
@@ -28,9 +24,7 @@ Meridian is experimental. The API can change, and there is no stable release yet
 
 The blend shows where models disagree, including a temperature range. Agreement between rain models is not a calibrated probability of rain. Whether blending improves accuracy remains under evaluation.
 
-## Usage
-
-### CLI
+## Try it
 
 Build with JDK 21 and the Gradle wrapper:
 
@@ -38,7 +32,7 @@ Build with JDK 21 and the Gradle wrapper:
 ./gradlew :meridian-cli:installDist
 ```
 
-Run the launcher at `meridian-cli/build/install/meridian/bin/meridian` (`.bat` on Windows):
+Then run the launcher at `meridian-cli/build/install/meridian/bin/meridian` (`.bat` on Windows):
 
 ```sh
 meridian forecast "Mexico City"
@@ -52,7 +46,9 @@ CI builds are attached to successful runs of the [Meridian CLI workflow](https:/
 
 `--fixtures` runs against recorded data instead of live providers. `meridian --help` lists the options and exit codes.
 
-### Library
+## Use
+
+In a Kotlin app:
 
 ```kotlin
 val meridian = Meridian.create() // persistence is off by default
@@ -86,7 +82,10 @@ Physical Android and iOS devices, Android ARM64, native desktop libraries and fi
 - [Current limitations and verification notes](continue.md)
 - [Project overview](PROJECT_OVERVIEW.md) and [roadmap](wiki/Roadmap.md)
 - [Master plan](PLAN.md) and [specifications](docs/specs)
-- [Contributing rules](RULES.md), [clean-room policy](CLEAN_ROOM.md) and [agent instructions](AGENTS.md)
+
+## Development
+
+Build with JDK 21 and the Gradle wrapper. Read [AGENTS.md](AGENTS.md), [RULES.md](RULES.md) and [CLEAN_ROOM.md](CLEAN_ROOM.md) before changing code.
 
 ## License
 
