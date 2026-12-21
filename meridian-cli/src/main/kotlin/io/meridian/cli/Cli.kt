@@ -46,9 +46,9 @@ internal object Cli {
     const val VERSION = "0.1.0"
 
     /** Runs one command. A usage mistake (or an argument the engine refuses) is one sentence and exit 2; nothing else leaks. */
-    fun run(args: List<String>, out: PrintStream, err: PrintStream): Int =
+    fun run(args: List<String>, out: PrintStream, err: PrintStream, style: Style = Style.PLAIN): Int =
         try {
-            execute(Args.parse(args), Console(out, err))
+            execute(Args.parse(args), Console(out, err), style)
         } catch (e: IllegalArgumentException) {
             err.println(e.message)
             Exit.USAGE
@@ -57,11 +57,11 @@ internal object Cli {
             Exit.INTERNAL
         }
 
-    private fun execute(command: Command, console: Console): Int = when (command) {
+    private fun execute(command: Command, console: Console, style: Style): Int = when (command) {
         Command.Help -> Exit.OK.also { console.out.println(Args.help) }
         Command.Version -> Exit.OK.also { console.out.println("meridian $VERSION\n${Attribution.TEXT_LINE}") }
         is Command.Alerts -> withEngine(command.fixtures) { alerts(command, it, console) }
-        is Command.Forecast -> withEngine(command.fixtures) { forecast(command, it, console) }
+        is Command.Forecast -> withEngine(command.fixtures) { forecast(command, it, console, style) }
     }
 
     private fun <T> withEngine(fixtures: Boolean, block: suspend (Meridian) -> T): T = runBlocking {
@@ -87,7 +87,7 @@ internal object Cli {
         }
     }
 
-    private suspend fun forecast(c: Command.Forecast, engine: Meridian, console: Console): Int {
+    private suspend fun forecast(c: Command.Forecast, engine: Meridian, console: Console, style: Style): Int {
         val target = when (val resolution = resolve(c, engine, console)) {
             is Resolution.Stop -> return resolution.exitCode
             is Resolution.Found -> resolution.target
@@ -100,20 +100,20 @@ internal object Cli {
                 if (c.json) console.out.print(JsonRenderer.error(outcome.problem.name.lowercase(), emptyMap(), target.credit, schema(c)))
                 exitFor(outcome.problem)
             }
-            is Outcome.Ok -> show(c, target, outcome, console)
+            is Outcome.Ok -> show(c, target, outcome, console, style)
         }
     }
 
     private fun schema(c: Command.Forecast) = if (c.blend) JsonRenderer.BLEND_SCHEMA else JsonRenderer.SCHEMA
 
-    private fun show(c: Command.Forecast, target: Target, outcome: Outcome.Ok<Any>, console: Console): Int {
+    private fun show(c: Command.Forecast, target: Target, outcome: Outcome.Ok<Any>, console: Console, style: Style): Int {
         val blend = outcome.value as? Blend
         val fetchedAt = Instant.ofEpochMilli(outcome.fetchedAt.toEpochMilliseconds())
         val report = Report(
             target.label, target.latitude, target.longitude, target.place, outcome.attributions.single(), target.credit,
             c.fixtures, c.units, fetchedAt, blend?.forecast ?: outcome.value as Forecast, c.views, c.hours, c.days, c.model, blend,
         )
-        console.out.print(if (c.json) JsonRenderer.render(report) else TextRenderer.render(report))
+        console.out.print(if (c.json) JsonRenderer.render(report) else TextRenderer.render(report, style))
         val complete = report.shown() == c.views.size && !outcome.stale
         if (!complete) console.err.println("Some of the data is missing, so this forecast is incomplete.")
         return if (complete) Exit.OK else Exit.PARTIAL
