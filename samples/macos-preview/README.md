@@ -10,6 +10,29 @@ An internal SwiftUI menu bar app for trying Meridian on macOS. It runs the bundl
 
 The panel shows current conditions, apparent temperature, six hourly entries, five days, forecast fetch time in the selected place's time zone, and source credits. A dash indicates a missing value. The last successful forecast stays visible and is labelled after a refresh fails. The preview defaults to Best Match and displays only provider-supplied rain probabilities.
 
+## Opening the preview can look like nothing happened
+
+The owner reported being unable to open the first preview build. On macOS ARM64, a subsequent launch with `open` started the signed app and left its process running. The preview has no Dock icon or startup window by design (`LSUIElement`). Its first visible control is the weather symbol in the macOS menu bar.
+
+The owner later opened the menu bar item and retrieved a Mexico City forecast. The screenshot confirms launch, menu item visibility, and a forecast result on the owner's desktop. The cause of the original opening difficulty is unknown.
+
+Apple's menu bar guidance notes that the system can hide menu bar extras when the menu bar is crowded, so a missing symbol is not proof that the app failed to launch. The symbol now shows a plain weather icon before the first forecast instead of a dash, and shows the temperature beside it once a reading exists.
+
+## Forecast content is clipped after a search
+
+The owner's screenshot shows the panel after finding **Mexico City**. The location, search field, and footer were fully visible, while the current weather row was cut off at the top and the high and low row was barely visible. Hourly and daily forecasts, update time, and source credits were outside the visible area. The menu bar showed the weather icon without a temperature, even though the panel showed 23 °C.
+
+The panel was then restructured: current conditions (symbol, temperature, conditions, apparent temperature, high and low) are pinned above a bounded scrolling area that holds the hourly, daily, update-time, and credit detail. The menu bar label is a symbol plus a short temperature (`23°`) and falls back to the first hourly reading when the forecast has no current entry.
+
+The restructured panel was checked on the owner's Mac with the bundled CLI in fixtures mode: the current row stays fully visible, the hourly and daily detail renders, and the menu bar shows the temperature (`18°`). The scrolling area needs a fixed height because a `MenuBarExtra` window sizes to its content's ideal height and a flexible `ScrollView` contributes none. A live Open-Meteo forecast in dark appearance also rendered correctly, and the scrolling content is inset so the overlay scroller does not cover the right-hand columns.
+
+Model: GPT-6.2 Sol (model label shown in the desktop UI), for the original clipping report.
+Model: SubQ Savant 1.4 Free (`subq-savant-1.4-free`), for the layout fix.
+
+## Design notes
+
+The preview follows Apple's Human Interface Guidelines for [menu bar extras](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Menu-bar-extras) and [popovers](https://developer.apple.com/design/human-interface-guidelines/popovers). The menu bar label is a template SF Symbol with minimal text, and the panel stays compact and bounded. A window-style extra is used instead of a menu because place search and a forecast need standard controls; the guidelines prefer a menu only when the functionality is simple enough. Quit stays visible in the panel.
+
 ## Build
 
 On a Mac with Swift 6 and the macOS 13 or later SDK, download a matching-architecture `meridian-cli-macos` Actions artifact. Extract the outer ZIP and then its inner `meridian-cli-macos.tar.gz`. Use the CLI version for that build. The tested input was [artifact 16635816075](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/49017998298/artifacts/16635816075), CLI 0.1.0.
