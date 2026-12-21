@@ -27,7 +27,7 @@ P1 is done when every item of its "Done when" in `continue.md` has evidence. PR 
 | P1.4 | Agent | Build the preview from `main` with `samples/macos-preview/build.sh` and give the owner the zip with a five-step check list: menu bar label, panel layout in light and dark appearance, place search, refresh, quit. | The owner has the zip and the list. |
 | P1.5 | Owner | Run the check on the Mac and report what worked and what did not, with screenshots for anything wrong. | The report is in a PR comment or a message to the agent. |
 | P1.6 | Agent | Record the report in `samples/macos-preview/README.md`. Fix small problems in the same PR. Anything bigger becomes its own task in `continue.md`. | The README records the owner check, with date and macOS version. |
-| P1.7 | Agent | Mark P1 done in `continue.md` and `wiki/Roadmap.md`, and move its section to `docs/history/`. | P1 reads as done and `continue.md` is under 250 lines. |
+| P1.7 | Agent | Mark P1 done in `continue.md` and `docs/ROADMAP.md`, and move its section to `docs/history/`. | P1 reads as done and `continue.md` is under 250 lines. |
 
 P1.1 to P1.3 and A1.1 to A1.3 below can run at the same time. They touch different files, except `continue.md` and `ci/loc_budget.txt`, where the PR that merges second rebases.
 

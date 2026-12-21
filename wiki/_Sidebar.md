@@ -1,13 +1,12 @@
-## Meridian
+**Meridian help**
 
 - [Home](Home)
-- [Roadmap](Roadmap)
-- [Research & Discoveries](Research-and-Discoveries)
-- [Architecture & Engineering](Architecture-and-Engineering)
-- [Scientific Validation](Scientific-Validation)
-- [Development Updates](Development-Updates)
-- [Ideas & Future Possibilities](Ideas-and-Future-Possibilities)
+- [Menu bar app](Menu-bar-app)
+- [Command line](Command-line)
+- [Use Meridian in an app](Use-Meridian-in-an-app)
+- [Where the data comes from](Where-the-data-comes-from)
+- [Fixing problems](Fixing-problems)
 
 ---
 
-[Main repository](https://github.com/INFORMATION89/Meridian-Engine) · [Master plan](https://github.com/INFORMATION89/Meridian-Engine/blob/main/PLAN.md)
+[Source code](https://github.com/INFORMATION89/Meridian-Engine) · [Roadmap](https://github.com/INFORMATION89/Meridian-Engine/blob/main/docs/ROADMAP.md)
