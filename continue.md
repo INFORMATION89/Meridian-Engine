@@ -69,9 +69,9 @@ A **working Meridian** is the owner's most important goal, because Solstice's pr
 
 v0.1 as planned is a desktop CLI. It leaves out things a weather app needs: mobile packages for Android and iOS, saving on the device for offline use, official alerts (M3), and place search through the public API. Task 30a closed that gap with the Solstice-ready milestone below.
 
-## Next: finish P1, then A1 (Android package for apps)
+## Next: finish P1, then A1 (Android package) and U1 (US alerts)
 
-The plan is [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md): the steps that close P1, then A1, which tags `v0.1.0-alpha.1` as a draft release and checks that exact zip. Solstice 1.0 waits for A1 (owner, 2026-12-21). The old progress estimates (2026-11-29) are dropped as out of date.
+The plan is [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md): the steps that close P1, then A1, which tags `v0.1.0-alpha.1` as a draft release and checks that exact zip, and U1, which adds NWS alerts for the US. Solstice 1.0 waits for both (owner, 2026-12-21). The old progress estimates (2026-11-29) are dropped as out of date.
 
 ## M0.2 tasks
 

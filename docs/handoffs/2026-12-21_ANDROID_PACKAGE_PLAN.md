@@ -1,4 +1,4 @@
-# Plan: finish P1, then ship the Android package (A1)
+# Plan: finish P1, ship the Android package (A1) and add US alerts (U1)
 
 **Written:** 2026-12-21, from `main` at `0aa9572` and the open pull requests that day.
 **For:** the owner and any agent session that picks this up. Live GitHub state wins over this page. When a task here finishes, mark it done here and in `continue.md`.
@@ -9,6 +9,7 @@
 - **The current task is P1, the macOS menu bar preview** (`continue.md`). PR #100 merged the first slice on 2026-12-12. Three follow-ups are open: #101 (launch notes), #107 (Apple HIG fixes) and #110 (search as you type, recent places in memory only). The owner's own check on the Mac has not been recorded, and P1 cannot close without it.
 - **Android distribution qualification is done in PR #103 but not merged.** The sample now builds from the zip's AARs instead of the Gradle projects. CI passes it on x86_64 emulators at API 29 and 36, and a local run passed on arm64 emulators at the same levels, including one live read. It also found a missing entry in `THIRD-PARTY-NOTICES.md` and fixed it. Since PR #111 rewrote the README on 2026-12-20, #103 conflicts with `main` in `README.md`, and in no other file.
 - **No `v*` tag and no release exist.** The tag-to-draft-release path in `android-package.yml` has never run.
+- **Official alerts cover Mexico only.** The owner decided on 2026-12-21 that Solstice 1.0 also needs US alerts. Part 3 adds them.
 - **Not part of this plan:** task 38 (blend evaluation, #102 and #104), the data audits (#105, #106), the CLI output change (#109) and the 2026-12-19 handoff page (#108). Nothing below waits for them.
 - **`continue.md` is 243 lines and CI fails it above 250.** Open PRs #102, #103, #104 and #106 add 11 lines between them. Whoever merges last moves finished sections to `docs/history/` to get back under the limit.
 
@@ -89,9 +90,45 @@ A1 is done when:
 
 Still unverified after A1, and to be said so wherever A1 is reported: iOS devices, Android devices other than the one tested, Android Gradle plugin and Kotlin versions other than the tested ones, and accuracy of the forecasts.
 
+## Part 3. U1: US alerts, before Solstice 1.0
+
+The owner decided on 2026-12-21 that Solstice 1.0 shows official alerts for Mexico and the US. Meridian has Mexico (SMN) today. U1 adds the US National Weather Service (NWS) as a second alert source. U1 runs alongside A1. Solstice 1.0 needs the first tag that includes it.
+
+### What was checked on 2026-12-21
+
+Read from the NWS documentation only. `api.weather.gov` was not reachable from the planning environment, so nothing here comes from a live response.
+
+| Item | Finding |
+|---|---|
+| Service | `https://api.weather.gov/alerts/active`, filtered by `point=<lat>,<lon>`, `area=<state>`, `zone=<code>` or `region=<code>` ([alerts page](https://www.weather.gov/documentation/services-web-alerts)). |
+| Format | The API picks the format from the `Accept` header. The documentation lists GeoJSON (the usual default), `application/cap+xml` and `application/atom+xml` ([API page](https://www.weather.gov/documentation/services-web-api)). The alert products themselves are CAP 1.2, the format the SMN parser already reads. |
+| Rights | "The information on National Weather Service (NWS) Web pages are in the public domain, unless specifically noted otherwise" and "may be used without charge for any lawful purpose", as long as the user does not modify it and present it as official, or imply NOAA/NWS endorsement ([disclaimer](https://www.weather.gov/disclaimer)). The API page calls the data "open data, free to use for any purpose". |
+| Key and User-Agent | No key and no fee. Every request needs a User-Agent that identifies the application; contact details in it are optional. The API page says an API key will replace this later. |
+| Limits | The rate limit is not published. The alerts page asks for no more than one request every 30 seconds, and blocks clients that go over. |
+| Area | Many NWS alerts name forecast zones or counties instead of drawing a polygon. Meridian's SMN path drops messages that have no polygon or circle, so it would miss most US alerts as written. |
+
+### Design questions for the U1 spec
+
+- **Point query or national feed.** `?point=` lets NWS resolve zones and counties, so zone-only alerts work, but it sends the place's coordinates to NWS. A national feed sends nothing, but Meridian would have to ship and test zone and county outlines on the device. Open-Meteo already receives the coordinates for forecasts, so the point query adds a second recipient, not a new kind of disclosure. The spec recommends one and says how far coordinates are rounded.
+- **CAP or GeoJSON.** CAP reuses the SMN parser and its tests. GeoJSON carries the same fields and the zone list. Pick one and record why.
+- **Coverage.** `COVERED` inside the US and its territories, using the same Natural Earth boundary approach as Mexico. Near the border (Tijuana and San Diego) both sources can apply, and the result lists alerts from both with both credits.
+- **User-Agent.** Meridian's own User-Agent, as for the other sources. Letting an app add its own contact would change the public API, so it is an owner question, not a U1 default.
+- **Hazards.** NWS sends every hazard, not only rain. Map severity, urgency and certainty as the original M3 proposal describes, and keep the text unchanged.
+
+### Tasks
+
+| # | Who | Task | Done when |
+|---|---|---|---|
+| U1.1 | Agent [Opus] | Add a "U1: US alerts (NWS)" section to `docs/specs/M3_ALERTS.md` in the same shape as its S4 section: source, terms, what the owner approves, request rules, processing, fixtures, live check. Answer the design questions above. | The spec PR is open with a plain-language summary for the owner. |
+| U1.2 | Owner | Approve the NWS source, the credit line and the location rule in the spec PR. | Your yes is recorded in the spec. |
+| U1.3 | Agent | Build the NWS source in the engine, with redacted recorded fixtures (a record input on the live workflow, as SMN has), offline tests for zone-only, polygon, expired, Cancel and Update messages, border places, and a no-coordinates-logged test. Add the credit to `ci/android-package/CREDITS.md` and the README. `alerts()` keeps its signature. | Tests pass on the full platform matrix and the LOC budget change is stated in the PR. |
+| U1.4 | Agent | Live check: extend `smn-alert-live.yml`, or add an NWS twin, to read Los Angeles, San Diego, Tijuana and Mexico City on ubuntu, windows and macOS, logging only coverage, counts and problem codes. Run the Android sample's live read for Los Angeles too. | One recorded live run per desktop and one Android run, with the results in the PR. |
+| U1.5 | Owner | Merge U1.3, then tag the next alpha (`v0.1.0-alpha.2` if alpha.1 is already out) and repeat A1.9 and A1.10 for it. | Solstice has an approved tag with Mexico and US alerts. |
+
 ## Decisions for the owner
 
 1. **Merge order:** #101, #107, #110 for P1, and #103 for A1. Nothing else on the board blocks either.
 2. **Mac check (P1.5)** and **phone check (A1.2):** about five minutes each.
 3. **First version name:** `v0.1.0-alpha.1` is the recommendation. The alternative, `v0.0.1`, works too but does not say which release it leads to.
 4. **Draft or public:** the recommendation is to keep every alpha as a draft and make only v0.1.0 public, as S6 says.
+5. **US alerts (U1.2):** approve the NWS source once the spec explains its terms and what location it sends.
