@@ -21,6 +21,15 @@ struct PreviewTests {
         let search = try CLIReply.decode(ambiguous, status: 3)
         try check(search.error?.candidates?.count == 3 && search.locationAttribution != nil, "ambiguous candidates and attribution")
         try check(ForecastTarget.query("Place; example").arguments(fixtures: false).last == "Place; example", "query is one argument")
+        try check(Formatting.temperature(18) == "18°C", "temperature formatting")
+        try check(Formatting.temperature(nil) == "—", "missing temperature")
+        try check(Formatting.menuBarTemperature(18.4) == "18°", "menu bar temperature stays short")
+        try check(Formatting.menuBarTemperature(nil) == nil, "menu bar hides a missing temperature")
+        try check(Sky.describe("clear", daylight: false).icon == "moon.stars.fill", "night symbol")
+        try check(Sky.describe("rain").icon == "cloud.rain.fill", "rain symbol")
+        let zone = try require(TimeZone(identifier: "America/Mexico_City"), "test time zone")
+        try check(Formatting.day("2023-11-14", zone: zone).contains("14"), "calendar date is formatted")
+        try check(Formatting.day("not-a-date", zone: zone) == "not-a-date", "unparsable date stays readable")
 
         var document = try JSONSerialization.jsonObject(with: good) as! [String: Any]
         document["current"] = NSNull()
@@ -49,6 +58,12 @@ struct PreviewTests {
             #!/bin/sh
             cd "$(dirname "$0")" || exit 10
             printf '%s\\n' "$@" > requested
+            case "$*" in
+              *places*)
+                cat places.json
+                exit "$(cat places-status)"
+                ;;
+            esac
             cat reply.json
             exit "$(cat status)"
             """, to: helper)
@@ -58,7 +73,7 @@ struct PreviewTests {
         try ambiguous.write(to: file)
         try Data("3".utf8).write(to: code)
         model.search()
-        try await until { !model.busy }
+        try await until { !model.candidates.isEmpty }
         let selection = try require(model.candidates.first, "ambiguous place selection")
         try good.write(to: file)
         try Data("0".utf8).write(to: code)
@@ -84,6 +99,76 @@ struct PreviewTests {
         try check(model.message == nil && !model.stale, "automatic refresh recovers")
         await model.stop()
 
+        // Typing searches after the debounce, and a chosen place is remembered in this session.
+        try ambiguous.write(to: file)
+        try Data("3".utf8).write(to: code)
+        let typing = PreviewModel(runner: CommandRunner(executable: helper), fixtures: true,
+                                  freshness: .seconds(60), minimumDelay: .zero, searchDelay: .zero,
+                                  debounce: .milliseconds(20))
+        typing.query = "Springfield"
+        try await until { !typing.candidates.isEmpty }
+        try check(typing.candidates.count == 3, "debounced search returns every candidate")
+        let typed = try require(typing.candidates.first, "typed candidate")
+        try good.write(to: file)
+        try Data("0".utf8).write(to: code)
+        typing.select(typed)
+        try await until { !typing.busy }
+        try check(typing.recents.first?.id == typed.id, "chosen place is remembered")
+        typing.clearRecents()
+        try check(typing.recents.isEmpty, "recents can be cleared")
+        await typing.stop()
+
+        // A place search no longer starts the weather interval, and a choice made during
+        // that interval is queued instead of being dropped.
+        try ambiguous.write(to: file)
+        try Data("3".utf8).write(to: code)
+        let throttled = PreviewModel(runner: CommandRunner(executable: helper), fixtures: true,
+                                     freshness: .seconds(60), minimumDelay: .milliseconds(400),
+                                     searchDelay: .zero, debounce: .milliseconds(20))
+        throttled.query = "Springfield"
+        try await until { !throttled.candidates.isEmpty }
+        try check(throttled.canRequest, "a place search does not start the weather interval")
+        let first = try require(throttled.candidates.first, "first choice")
+        let second = try require(throttled.candidates.dropFirst().first, "second choice")
+        try good.write(to: file)
+        try Data("0".utf8).write(to: code)
+        throttled.select(first)
+        try await until { !throttled.busy }
+        throttled.select(second)
+        try check(throttled.pendingPlace == second.name, "a second choice waits for the interval")
+        try await until { throttled.pendingPlace == nil && !throttled.busy }
+        try check(throttled.latest?.location == second.name, "the queued choice was fetched")
+        await throttled.stop()
+
+        // Saved places go through the CLI: load, remove the shown place, add it again.
+        let placesFile = directory.appendingPathComponent("places.json")
+        let placesStatus = directory.appendingPathComponent("places-status")
+        try Data("0".utf8).write(to: placesStatus)
+        let emptyPlaces = #"{"schema":"meridian-places/1","places":[]}"#
+        let onePlace = #"{"schema":"meridian-places/1","places":[{"name":"Mexico City","latitude":19.43,"longitude":-99.13}]}"#
+        try Data(onePlace.utf8).write(to: placesFile)
+        try good.write(to: file)
+        try Data("0".utf8).write(to: code)
+        let saved = PreviewModel(runner: CommandRunner(executable: helper), fixtures: true,
+                                 freshness: .seconds(60), minimumDelay: .zero, searchDelay: .zero,
+                                 debounce: .milliseconds(20))
+        saved.query = "Mexico City"
+        saved.search()
+        try await until { saved.latest != nil }
+        saved.loadSavedPlaces()
+        try await until { saved.savedPlaces.count == 1 }
+        try check(saved.isCurrentSaved, "the shown place is marked saved")
+        try Data(emptyPlaces.utf8).write(to: placesFile)
+        saved.removeSaved(saved.savedPlaces[0])
+        try await until { saved.savedPlaces.isEmpty }
+        try check(!saved.isCurrentSaved, "removing clears the mark")
+        try check(try String(contentsOf: request, encoding: .utf8).hasPrefix("places\nremove\n1"), "removing uses the CLI index")
+        try Data(onePlace.utf8).write(to: placesFile)
+        saved.toggleSaved()
+        try await until { saved.savedPlaces.count == 1 }
+        try check(try String(contentsOf: request, encoding: .utf8).hasPrefix("places\nadd\n"), "saving calls the CLI")
+        await saved.stop()
+
         let noisy = CommandRunner(executable: URL(fileURLWithPath: "/usr/bin/yes"), limit: 32)
         do {
             _ = try await noisy.run([])
@@ -98,7 +183,7 @@ struct PreviewTests {
             exec /bin/sleep 60
             """, to: slow)
         do {
-            _ = try await CommandRunner(executable: slow, timeout: .milliseconds(200)).run([pidFile.path])
+            _ = try await CommandRunner(executable: slow, timeout: .seconds(1)).run([pidFile.path])
             throw TestFailure(description: "timeout was ignored")
         } catch PreviewError.timedOut {}
         try assertReaped(pidFile)
