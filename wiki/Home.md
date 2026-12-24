@@ -1,43 +1,21 @@
-# Meridian
+# Meridian help
 
-Meridian is an independent, reusable weather-data and meteorological intelligence engine. It is designed to be embedded by applications rather than presented as a standalone weather app.
+Meridian gets weather forecasts, finds places and reads official weather alerts. It talks to the weather providers straight from your computer, so you don't need an account.
 
-Solstice is the first reference consumer, not a dependency or architectural authority. Other applications—including mobile and desktop products—must be able to consume Meridian without depending on Solstice.
+You can use it three ways:
 
-## Purpose
+| You want to… | Use | Read |
+| --- | --- | --- |
+| See the weather from the Mac menu bar | Meridian Desktop Preview | [Menu bar app](Menu-bar-app) |
+| Get a forecast in Terminal or a script | The `meridian` command | [Command line](Command-line) |
+| Show Meridian's data in your own app | The Meridian library | [Use Meridian in an app](Use-Meridian-in-an-app) |
 
-Meridian aims to turn multiple weather sources and observations into structured, traceable, and more useful meteorological information. Its intended intelligence level builds on existing forecast models through source selection, multi-model comparison and blending, bias evaluation and correction, regional adaptation, uncertainty, and verification.
+**Status:** experimental. The menu bar app is an internal preview, the command line runs on macOS, Windows and Linux, and the library can still change between versions. There is no public release yet.
 
-Meridian is not intended to create a new global numerical weather-prediction model.
+## Good to know
 
-## Product principles
+- Forecasts come from [Open-Meteo](https://open-meteo.com/) and place names from [GeoNames](https://www.geonames.org/). Rain alerts for Mexico come from the Servicio Meteorológico Nacional (SMN). [Where the data comes from](Where-the-data-comes-from) explains what Meridian sends and what it keeps.
+- Official alerts cover Mexico only for now. Elsewhere Meridian tells you the place isn't covered instead of showing nothing.
+- Meridian is not an official warning service. In an emergency, follow your local authorities.
 
-- **Independent:** consumers depend on Meridian; Meridian does not depend on a consumer app.
-- **Local-first:** no mandatory hosted backend or account.
-- **Privacy-first:** no telemetry or external data sharing by default; sharing requires explicit opt-in and disclosure.
-- **Evidence-led:** forecast changes must be reproducibly evaluated.
-- **Transparent:** results preserve source provenance, freshness, transformations, quality, and uncertainty.
-- **Cross-platform:** Windows, macOS, Linux, Android, and iOS are target platforms, with support claims tied to actual evidence.
-- **AI-independent at runtime:** AI may assist contributors, but the shipped engine does not require an AI model or service.
-
-## Scope boundary
-
-Meridian provides structured meteorological facts, derived indicators, events, alerts, confidence, uncertainty, and provenance. Consuming applications own presentation and user-specific or lifestyle recommendations—for example clothing, umbrella, activity, and personal-routine advice.
-
-## Explore the Wiki
-
-- [Roadmap](Roadmap)
-- [Research & Discoveries](Research-and-Discoveries)
-- [Architecture & Engineering](Architecture-and-Engineering)
-- [Scientific Validation](Scientific-Validation)
-- [Development Updates](Development-Updates)
-- [Ideas & Future Possibilities](Ideas-and-Future-Possibilities)
-
-## Authoritative documentation
-
-- [Master plan](https://github.com/INFORMATION89/Meridian-Engine/blob/main/PLAN.md)
-- [Project rules](https://github.com/INFORMATION89/Meridian-Engine/blob/main/RULES.md)
-- [Clean-room policy](https://github.com/INFORMATION89/Meridian-Engine/blob/main/CLEAN_ROOM.md)
-- [Project overview document](https://github.com/INFORMATION89/Meridian-Engine/blob/main/PROJECT_OVERVIEW.md)
-
-This Wiki is a readable project journal and guide, not a replacement for those documents.
+If something doesn't work, start with [Fixing problems](Fixing-problems).

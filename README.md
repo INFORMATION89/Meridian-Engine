@@ -80,7 +80,7 @@ Physical Android and iOS devices, Android ARM64, native desktop libraries and fi
 - [Android distribution](docs/recommendations/S6_ANDROID_DISTRIBUTION.md)
 - [iOS consumer example](ios-consumer)
 - [Current limitations and verification notes](continue.md)
-- [Project overview](PROJECT_OVERVIEW.md) and [roadmap](wiki/Roadmap.md)
+- [Project overview](PROJECT_OVERVIEW.md) and [roadmap](docs/ROADMAP.md)
 - [Master plan](PLAN.md) and [specifications](docs/specs)
 
 ## Development
