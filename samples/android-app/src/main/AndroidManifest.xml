@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- No uses-permission here: the INTERNET permission comes from Meridian's engine library. -->
     <application
         android:allowBackup="false"
         android:label="Meridian sample"

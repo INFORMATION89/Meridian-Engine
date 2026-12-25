@@ -20,6 +20,8 @@ object Formatting {
             listOf(
                 if (outcome.stale) "Saved forecast (offline)" else "Forecast (live)",
                 "Now: ${forecast.current?.temperatureC?.let { "$it °C" } ?: "unavailable"}",
+                "Feels like: ${forecast.current?.apparentTemperatureC?.let { "$it °C" } ?: "unavailable"}",
+                "Fetched: ${outcome.fetchedAt}",
                 "Hourly: ${forecast.hourly.size} hours, first ${forecast.hourly.firstOrNull()?.temperatureC ?: "missing"} °C",
                 "10-day: ${forecast.daily.size} days, first high ${forecast.daily.firstOrNull()?.maxTemperatureC ?: "missing"} °C",
                 credit(outcome.attributions, withLicence = true),

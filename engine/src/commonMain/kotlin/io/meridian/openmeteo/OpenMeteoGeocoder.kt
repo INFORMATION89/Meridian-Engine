@@ -8,7 +8,9 @@ import io.meridian.Place
 import io.meridian.Problem
 import io.meridian.SourceException
 import io.meridian.SourceHttp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -52,8 +54,9 @@ internal class OpenMeteoGeocoder(
             parameters.append("language", language?.lowercase() ?: "en")
             parameters.append("format", "json")
         }.buildString()
+        val body = http.get(url, MAX_BODY_BYTES, "application/json", 1.0)
         val response = try {
-            json.decodeFromString<GeocodingResponse>(http.get(url, MAX_BODY_BYTES, "application/json", 1.0))
+            withContext(Dispatchers.Default) { json.decodeFromString<GeocodingResponse>(body) }
         } catch (_: SerializationException) {
             throw SourceException(Problem.BAD_RESPONSE)
         }

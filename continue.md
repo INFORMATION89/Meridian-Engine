@@ -1,8 +1,8 @@
 # Meridian — what to do next
 
-**Updated:** 2026-12-12
+**Updated:** 2026-12-14
 
-**Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. P1 is ready for owner feedback. Distributed Android qualification and scientific blend evaluation remain open.
+**Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. P1 is ready for owner feedback. Distributed Android qualification passes on emulators (physical phone pending); scientific blend evaluation remains open.
 This file is the task list. Follow the active delivery priorities and task prerequisites; independent tasks may proceed separately. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## P1. macOS menu bar preview — built for owner feedback
@@ -49,8 +49,10 @@ Follow the model attribution rule in [AGENTS.md](AGENTS.md#model-attribution). U
 - Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- **Next work for Android consumers:** qualify the exact Android package with a standalone public-API consumer. Verify the extracted AARs and notice files, then run fixture-backed forecasts, search, storage and alerts on API 29 and a current Android target. Existing sample CI builds from Gradle project dependencies on API 35 x86_64. Task 38 remains paused until a matched dataset and evaluation window are approved.
-- Still unverified: Android ARM64 runtime, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices.
+- **Android distribution qualification (2026-12-14):** the distributed AARs, not the Gradle projects, now run the standalone sample. `ci/android-package/inspect.py` checks the zip (contents, classes, manifests, licence, credits, and that `THIRD-PARTY-NOTICES.md` lists exactly the modules an app ships; it found `kotlinx-coroutines-slf4j` missing, now listed). `samples/android-app` takes `-Pmeridian.aarDir=<dir>` (lock file `gradle-aar.lockfile`); `android-sample.yml` runs it on x86_64 emulators at API 29 and 36 and uploads a debug APK. Local arm64 emulators at API 29 and 36 passed, including a live read. No engine change.
+- **Next for Android:** the owner installs that APK on a phone (`ci/android-package/DEVICE-TEST.txt`) and reports the result. Then Solstice can adopt the zip when its live-data milestone is ready. Task 38 remains paused until a matched dataset and evaluation window are approved.
+- Known limits: the AAR classes are Java 21 bytecode and have no POMs; only AGP 9.3.1, Kotlin 2.4.21 and JDK 21 are tested; R8/minified builds are untested.
+- Still unverified: Android ARM64 devices, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices in a published release.
 
 ### Opus task audit (2026-12-04)
 
