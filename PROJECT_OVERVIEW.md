@@ -18,6 +18,6 @@ Applications own their interface, preferences, saved places and advice. Meridian
 
 ## Where to follow the project
 
-The [README](README.md) describes available capabilities, how to try the CLI and current platform limitations. The [roadmap](wiki/Roadmap.md) gives the delivery sequence. [continue.md](continue.md) tracks engineering tasks and verification evidence. The [master plan](PLAN.md) remains authoritative for scope, architecture and stable-release acceptance gates.
+The [README](README.md) describes available capabilities, how to try the CLI and current platform limitations. The [roadmap](docs/ROADMAP.md) gives the delivery sequence. [continue.md](continue.md) tracks engineering tasks and verification evidence. The [master plan](PLAN.md) remains authoritative for scope, architecture and stable-release acceptance gates.
 
 Meridian remains experimental. No stable public release is available.

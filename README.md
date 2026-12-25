@@ -116,7 +116,7 @@ Physical Android and iOS devices, Android ARM64 devices, native desktop librarie
 - [Android distribution](docs/recommendations/S6_ANDROID_DISTRIBUTION.md): experimental zip now, Maven Central planned for v0.1
 - [iOS consumer example](ios-consumer)
 - [Current limitations and verification notes](continue.md)
-- [Project overview](PROJECT_OVERVIEW.md) and [roadmap](wiki/Roadmap.md)
+- [Project overview](PROJECT_OVERVIEW.md) and [roadmap](docs/ROADMAP.md)
 - [Master plan](PLAN.md) and [specifications](docs/specs)
 
 ## Development
