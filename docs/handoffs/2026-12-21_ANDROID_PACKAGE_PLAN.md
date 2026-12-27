@@ -119,7 +119,7 @@ Read from the NWS documentation only. `api.weather.gov` was not reachable from t
 
 | # | Who | Task | Done when |
 |---|---|---|---|
-| U1.1 | Agent [Opus] | Add a "U1: US alerts (NWS)" section to `docs/specs/M3_ALERTS.md` in the same shape as its S4 section: source, terms, what the owner approves, request rules, processing, fixtures, live check. Answer the design questions above. | The spec PR is open with a plain-language summary for the owner. |
+| U1.1 | Agent [Opus] | **Written 2026-12-27, waits for U1.2.** Add a "U1: US alerts (NWS)" section to `docs/specs/M3_ALERTS.md` in the same shape as its S4 section: source, terms, what the owner approves, request rules, processing, fixtures, live check. Answer the design questions above. | The spec PR is open with a plain-language summary for the owner. |
 | U1.2 | Owner | Approve the NWS source, the credit line and the location rule in the spec PR. | Your yes is recorded in the spec. |
 | U1.3 | Agent | Build the NWS source in the engine, with redacted recorded fixtures (a record input on the live workflow, as SMN has), offline tests for zone-only, polygon, expired, Cancel and Update messages, border places, and a no-coordinates-logged test. Add the credit to `ci/android-package/CREDITS.md` and the README. `alerts()` keeps its signature. | Tests pass on the full platform matrix and the LOC budget change is stated in the PR. |
 | U1.4 | Agent | Live check: extend `smn-alert-live.yml`, or add an NWS twin, to read Los Angeles, San Diego, Tijuana and Mexico City on ubuntu, windows and macOS, logging only coverage, counts and problem codes. Run the Android sample's live read for Los Angeles too. | One recorded live run per desktop and one Android run, with the results in the PR. |
