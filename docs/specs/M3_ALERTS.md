@@ -58,11 +58,11 @@ Tests pass on the full platform matrix, and one documented live run per desktop 
 
 ## U1: US alerts (NWS)
 
-**Status:** proposed on 2026-12-27 for task U1.1 of the [Android package plan](../handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md). Waits for the owner. Merging the PR that adds this section approves the three items under "What the owner is asked to approve". Nothing is built yet.
+**Status:** Marco approved U1 on 2026-12-27 by merging [PR #115](https://github.com/INFORMATION89/Meridian-Engine/pull/115). The live check is complete. Engine work is pending.
 
 **In short:** for a place in the US, Meridian asks the National Weather Service (NWS) which official alerts apply there, and passes them on unchanged. Mexico keeps working as it does today. Near the US and Mexico border, Meridian asks both.
 
-### What the owner is asked to approve
+### What the owner approved
 
 1. **The source:** NWS directly, free and public domain, with the credit "Alerts: US National Weather Service, public domain". No NWS logo, and nothing that suggests NWS endorses the app.
 2. **What it sends:** the place rounded to two decimals, within about 1 km, goes to NWS for US places. Open-Meteo already gets the same rounded place for forecasts. Mexico's alerts still send nothing.
@@ -77,9 +77,9 @@ Tests pass on the full platform matrix, and one documented live run per desktop 
 | Key and cost | None today. NWS says the User-Agent will be replaced by an API key one day, with no date ([API page](https://www.weather.gov/documentation/services-web-api)). If that happens, stop and ask the owner |
 | Limits | Not published. NWS asks for no more than one request every 30 seconds and may block apps that go over ([alerts page](https://www.weather.gov/documentation/services-web-alerts)) |
 | What it carries | Watches, warnings, advisories and statements of every kind, not only rain. Hazardous Weather Outlooks are left out on purpose ([API discussion](https://github.com/weather-gov/api/discussions/469)) |
-| Language | English in every example read. Whether any alert arrives in Spanish isn't confirmed |
+| Language | All alerts in the 2026-12-28 live reply carried `en-US`. The text scan found no Spanish in that reply |
 
-`api.weather.gov` couldn't be read from the environment this was written in, so nothing here comes from a live answer. "Live check" lists what to confirm before building.
+See Live check for the 2026-12-28 results.
 
 ### Decisions
 
@@ -122,6 +122,7 @@ Without it, El Paso could show "no warnings" while NWS is down. The listed alert
 - **Same place: at most once every 2 minutes.** Until then the last answer is reused. Mexico's 15 minutes is too slow for tornado warnings, which are often shorter than an hour (inferred).
 - **All places together: at most 10 requests in any 5 minutes,** which averages out to NWS's 30 seconds. Past that, `RATE_LIMITED`.
 - If the answer's own caching time is longer, use that.
+- An outside point can return HTTP 400 `InvalidParameter`. Keep track of whether the point lies outside coverage or the request was malformed.
 - Write coordinates with two decimals and no trailing zeros.
 - The rest follows the other sources: timeouts, limited retries, 2 MB cap, same-host redirects only. Addresses, coordinates and alert text are never logged.
 
@@ -169,15 +170,37 @@ Places the outline must get right:
 
 ### Live check
 
-In GitHub Actions, beside `smn-alert-live.yml`. Log only coverage, counts and problem codes. A record option saves redacted fixtures. Confirm first, before building the parser:
+On 2026-12-28 the manual probe made 15 requests, at least 30 seconds apart. It saved replies outside the repo and logged only status codes, counts, field names and sizes.
 
-1. The fields: `ends`, `references`, `geometry`, `scope`, `language`. The list used here comes from a [third-party copy of the schema](https://apis.io/json-structure/weather-gov/weather-gov-alert-structure/).
-2. What NWS answers for a point just outside the US, such as central Tijuana. An empty list and an error mean different things. If it refuses such points, treat that as "no NWS alerts here", not as a failure.
-3. That Guam, American Samoa and Puerto Rico work.
-4. That a point query finds zone alerts: take three active zone alerts from different states, ask for a point inside each, and expect to see them. Include a fire weather alert when there is one, because point queries missed those in 2021.
-5. Whether any alert arrives in Spanish.
+1. **Fields.** The national GeoJSON feed returned 737 alerts. Present counts include empty values.
 
-If 1 or 4 fails, stop and bring it to the owner.
+   | Field | Present | Empty | Missing | Values |
+   |---|---:|---:|---:|---|
+   | `ends` | 737 | 59 | 0 |  |
+   | `references` | 737 | 418 | 0 |  |
+   | `geometry` | 737 | 610 | 0 |  |
+   | `scope` | 737 | 0 | 0 | `Public` 737 |
+   | `status` | 737 | 0 | 0 | `Actual` 736, `Test` 1 |
+   | `messageType` | 737 | 0 | 0 | `Alert` 418, `Update` 319 |
+   | `language` | 737 | 0 | 0 | `en-US` 737 |
+
+2. **Outside the US.** Tijuana, Mexico City and Windsor each returned an HTTP 400 `InvalidParameter` problem.
+3. **Territories.** San Juan, Hagåtña and Pago Pago each returned HTTP 200 with a GeoJSON list. San Juan had one alert. The other two lists were empty.
+4. **Zone alerts.** Three alerts without shapes came back by their original IDs. The distance is from each rounded point to the closest zone edge. The national reply had no active fire-weather alert.
+
+   | Zone | Point (lat, lon) | Distance to edge | Same alert ID |
+   |---|---|---:|---|
+   | `CAZ380` | `34.31,-117.81` | 13.5 km | Yes |
+   | `NYZ066` | `41.75,-73.62` | 9 km | Yes |
+   | `FLZ239` | `29.36,-82.64` | 15.6 km | Yes |
+
+5. **Spanish.** All 737 tags were `en-US`. A scan of event names, headlines, descriptions and instructions found no Spanish text.
+
+**Decimal form.** At longitude `-117.04`, `32.50` and `32.5` returned the same HTTP 400 problem type and detail. Both answered directly. Only `correlationId` and `instance` differed.
+
+**Size and caching.** The national reply was the largest at 3,786,608 bytes. The largest point reply was 12,343 bytes. The national reply sent `public, max-age=2, s-maxage=5`. Point replies with HTTP 200 sent `public, max-age=5, s-maxage=5`. Point replies with HTTP 400 sent `private, no-cache`. The national reply also sent an ETag and an Expires header. The 2 MB cap in Requests applies to point replies.
+
+The repository has examples of each requested fixture in [the NWS fixture directory](../../engine/src/desktopTest/resources/nws/PROVENANCE.md). The recorder removed only `parameters` from each selected feature. The later desktop and Android workflow checks are still pending. Bring any field or zone failure in a future live check to Marco before changing these decisions.
 
 ### Tasks
 
