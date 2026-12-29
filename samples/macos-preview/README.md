@@ -10,6 +10,20 @@ An internal SwiftUI menu bar app for trying Meridian on macOS. It runs the bundl
 
 The panel shows current conditions, apparent temperature, six hourly entries, five days, forecast fetch time in the selected place's time zone, and source credits. A dash indicates a missing value. The last successful forecast stays visible and is labelled after a refresh fails. The preview defaults to Best Match and displays only provider-supplied rain probabilities.
 
+## Opening the preview can look like nothing happened
+
+The owner reported being unable to open the first preview build. On macOS ARM64, a subsequent launch with `open` started the signed app and left its process running. The preview has no Dock icon or startup window. Its first visible control is a cloud with a dash in the macOS menu bar before a city is selected.
+
+The owner later opened the menu bar item and retrieved a Mexico City forecast. The screenshot confirms launch, menu item visibility, and a forecast result on the owner's desktop. The cause of the original opening difficulty is unknown.
+
+## Forecast content is clipped after a search
+
+The owner's screenshot shows the panel after finding **Mexico City**. The location, search field, and footer are fully visible. The current weather row is cut off at the top, and the high and low row is barely visible at the bottom of the forecast area. Hourly and daily forecasts, update time, and source credits are outside the visible area. The menu bar shows the weather icon without a temperature beside it, even though the panel shows 23 °C.
+
+To reproduce, open the menu bar panel, enter `mexico city`, click **Find**, and inspect the panel when the result appears. The expected layout shows the full current weather row, including conditions, apparent temperature, and daily high and low, with more detail available through scrolling. The screenshot confirms clipping in the initial view. Whether scrolling exposes all forecast content and what causes the clipping remain open.
+
+Model: GPT-6.2 Sol (model label shown in the desktop UI).
+
 ## Build
 
 On a Mac with Swift 6 and the macOS 13 or later SDK, download a matching-architecture `meridian-cli-macos` Actions artifact. Extract the outer ZIP and then its inner `meridian-cli-macos.tar.gz`. Use the CLI version for that build. The tested input was [artifact 16635816075](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/49017998298/artifacts/16635816075), CLI 0.1.0.
