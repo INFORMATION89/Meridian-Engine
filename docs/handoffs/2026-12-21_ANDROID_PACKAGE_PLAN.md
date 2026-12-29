@@ -1,16 +1,19 @@
 # Plan: finish P1, ship the Android package (A1) and add US alerts (U1)
 
 **Written:** 2026-12-21, from `main` at `0aa9572` and the open pull requests that day.
-**For:** the owner and any agent session that picks this up. Live GitHub state wins over this page. When a task here finishes, mark it done here and in `continue.md`.
+**For:** the owner and any agent session that picks this up. Live GitHub state wins over this page.
+
+**Updated:** 2026-12-28, OpenAI GPT‑6 (Codex, exact assigned identifier unavailable). This update tracks the work here and in the linked PRs.
 
 ## Where things stand
 
 - **Solstice-ready (S1 to S10) is approved and merged.** The standalone Android sample shows now, hourly and 10-day forecasts, place search, a forecast for caller-supplied coordinates, the last forecast offline and SMN rain alerts for Mexico. CI runs it on one API 35 x86_64 emulator, built from the Gradle projects.
 - **The current task is P1, the macOS menu bar preview** (`continue.md`). PR #100 merged the first slice on 2026-12-12. Three follow-ups are open: #101 (launch notes), #107 (Apple HIG fixes) and #110 (search as you type, recent places in memory only). The owner's own check on the Mac has not been recorded, and P1 cannot close without it.
-- **Android distribution qualification is done in PR #103 but not merged.** The sample now builds from the zip's AARs instead of the Gradle projects. CI passes it on x86_64 emulators at API 29 and 36, and a local run passed on arm64 emulators at the same levels, including one live read. It also found a missing entry in `THIRD-PARTY-NOTICES.md` and fixed it. Since PR #111 rewrote the README on 2026-12-20, #103 conflicts with `main` in `README.md`, and in no other file.
-- **No `v*` tag and no release exist.** The tag-to-draft-release path in `android-package.yml` has never run.
-- **Official alerts cover Mexico only.** The owner decided on 2026-12-21 that Solstice 1.0 also needs US alerts. Part 3 adds them.
-- **Not part of this plan:** task 38 (blend evaluation, #102 and #104), the data audits (#105, #106), the CLI output change (#109) and the 2026-12-19 handoff page (#108). Nothing below waits for them.
+- **Android distribution qualification is open in [#103](https://github.com/INFORMATION89/Meridian-Engine/pull/103).** The sample builds against the released-format ZIP's AARs. Its recorded API 29 and 36 results include CI x86_64 emulators and local arm64 emulators. The current branch includes a merge from `main` that addressed the earlier README conflict. It predates current `main`. The next owner action is the phone check from the newest successful #103 artifact.
+- **Android follow-ups are stacked.** [#118](https://github.com/INFORMATION89/Meridian-Engine/pull/118) adds the R8 check and shared release notes template. Local release and test APK builds passed with the inspected AARs. [#119](https://github.com/INFORMATION89/Meridian-Engine/pull/119) adds checksum-verified testing of an existing ZIP. The dev dispatch validates that path without a tag. The actual draft-release ZIP is checked in A1.9.
+- **U1 approval and live provider probe are complete.** [#115](https://github.com/INFORMATION89/Meridian-Engine/pull/115) approved the public API, source and privacy rules. [#116](https://github.com/INFORMATION89/Meridian-Engine/pull/116) records the provider probe and redacted fixtures. [#117](https://github.com/INFORMATION89/Meridian-Engine/pull/117) adds engine routing, parsing, limits, partial coverage and credits. See its checks for desktop and Android live evidence. Main still has SMN only.
+- **Tags and releases remain on hold.** A1.5 waits for US alerts to merge. Rain nowcasting, training, new sources and data requests remain on hold.
+- **Research handoffs.** The [daily maximum wind proposal](../designs/DAILY_MAXIMUM_WIND.md) needs owner approval before implementation. The [storm test results](../research/STORM_TEST_RESULTS.md) record the Mexico stop and US unclear decisions.
 - **`continue.md` is 243 lines and CI fails it above 250.** Open PRs #102, #103, #104 and #106 add 11 lines between them. Whoever merges last moves finished sections to `docs/history/` to get back under the limit.
 
 Who does what: **Owner** steps are product decisions or need the owner's own Mac, phone or GitHub rights. **Agent** steps are for any session and follow `AGENTS.md` (Sonnet unless marked [Opus]). No agent merges, pushes a tag or publishes a release.
@@ -60,19 +63,19 @@ The public API on `main`, documented in the README section "Using Meridian in an
 - **Not part of the contract:** `MeridianFixtures`, `FixtureClock` and `FixtureScenario` (test helpers only) and anything marked `@InternalMeridianApi`.
 - **Build requirements:** minSdk 26, compileSdk 36, Java 21 bytecode. Tested with Android Gradle plugin 9.3.1, Kotlin 2.4.21 and JDK 21. The AARs have no POM files, so the app declares Ktor, kotlinx-coroutines, kotlinx-datetime, kotlinx-serialization and, for storage, SQLDelight itself, at the versions in `README.txt`.
 - **Permissions:** the engine AAR declares `INTERNET`. Meridian never reads the location; the app passes coordinates.
-- **Obligations:** show every `attributions` entry wherever its data appears, keep the licence and notice files with the app, and refresh no more than about every 15 minutes per place.
+- **Obligations:** show every `attributions` entry wherever its data appears, keep the licence and notice files with the app, and refresh forecast data no more than about every 15 minutes per place. With U1, alert reads may be requested more often. Meridian reuses NWS point replies for at least two minutes and applies a shared request budget.
 
 ### Tasks
 
 | # | Who | Task | Done when |
 |---|---|---|---|
-| A1.1 | Agent | Rebase #103 on `main`. Fit its "Using Meridian in an app" and "Install on Android" sections into the README layout from #111 (`docs/README_TEMPLATE.md`) and follow `docs/WRITING.md`. Re-sum `ci/loc_budget.txt` if needed. Push once, in one commit, and let CI finish. | #103 has no conflicts and every check passes, including API 29 and API 36. |
+| A1.1 | Agent | #103 merged `main` and addressed the original README conflict. When taking the phone-tested branch forward, reconcile it with current `main`. Fit its "Using Meridian in an app" and "Install on Android" sections into the README layout from #111 (`docs/README_TEMPLATE.md`) and follow `docs/WRITING.md`. Re-sum `ci/loc_budget.txt` if needed. Push once, in one commit, and let CI finish. | #103 has no conflicts and every check passes, including API 29 and API 36. |
 | A1.2 | Owner | Install the debug APK from #103's newest "Android sample app" run (artifact `meridian-device-test-apk`) on your phone and follow `ci/android-package/DEVICE-TEST.txt`, about five minutes. Report the phone model, Android version and the four results. | The result is a comment on #103. |
 | A1.3 | Owner | Merge #103. | It is on `main`. |
-| A1.4 | Agent | Check a release build with R8. Build the sample from the AARs with `isMinifyEnabled = true`, run its contract test against that build on API 36, and add consumer ProGuard rules to the engine AAR if anything breaks (Ktor and kotlinx-serialization are the usual cases). App release builds normally shrink code, and #103 lists this as untested. | The minified sample passes the same tests as the debug one, or the PR explains the rules it added. |
-| A1.5 | Agent | Make public API changes visible. Try the ABI validation built into the Kotlin Gradle plugin (no new dependency) on `:engine` and `:meridian-storage-sqlite`, commit the API dump, and fail CI when the dump changes without being updated. If it needs a new plugin or does not support the Android target, stop and ask the owner. | A PR that changes a public signature fails until its dump is updated. |
-| A1.6 | Agent | Let `android-sample.yml` test an existing zip. Add a `workflow_dispatch` input that downloads a named draft release's zip, checks its SHA-256 against the release asset, runs `ci/android-package/inspect.py` on it and runs the AAR build on API 29 and API 36. | A dispatch against a dev zip passes. The real tag is checked in A1.9. |
-| A1.7 | Agent | Write the release notes template for a tag: version, changes since the last tag (public API first), SHA-256 of each zip, what was tested and on which devices, and what is still unverified. Put it in `ci/android-package/`. | The release job uses it in place of its one-line note. |
+| A1.4 | Agent | [#118](https://github.com/INFORMATION89/Meridian-Engine/pull/118). Release and test APKs built locally with R8. Check emulator execution from the AAR package. Build the sample from the AARs with `isMinifyEnabled = true`, run its contract test against that build on API 36, and add consumer ProGuard rules to the engine AAR if anything breaks (Ktor and kotlinx-serialization are the usual cases). App release builds normally shrink code, and #103 lists this as untested. | The minified sample passes the same tests as the debug one, or the PR explains the rules it added. |
+| A1.5 | Agent | **Hold until U1 merges.** Make public API changes visible. Try the ABI validation built into the Kotlin Gradle plugin (no new dependency) on `:engine` and `:meridian-storage-sqlite`, commit the API dump, and fail CI when the dump changes without being updated. If it needs a new plugin or does not support the Android target, stop and ask the owner. | A PR that changes a public signature fails until its dump is updated. |
+| A1.6 | Agent | [#119](https://github.com/INFORMATION89/Meridian-Engine/pull/119). Let `android-sample.yml` test an existing zip. Add a `workflow_dispatch` input that downloads a named draft release's zip, checks its SHA-256 against the release asset, runs `ci/android-package/inspect.py` on it and runs the AAR build on API 29 and API 36. | A dispatch against a dev zip passes. The real tag is checked in A1.9. |
+| A1.7 | Agent | [#118](https://github.com/INFORMATION89/Meridian-Engine/pull/118). Shared release notes template for a tag: version, changes since the last tag (public API first), SHA-256 of each zip, what was tested and on which devices, and what is still unverified. Put it in `ci/android-package/`. | The release job uses it in place of its one-line note. |
 | A1.8 | Owner | Push the first tag, `v0.1.0-alpha.1`, from `main` after A1.3 to A1.7 merge (`git tag v0.1.0-alpha.1 && git push origin v0.1.0-alpha.1`). An agent can push it after your yes. | The Android package and iOS package workflows run for the tag. |
 | A1.9 | Agent | Check the exact zip in the draft release. Run A1.6's dispatch against `v0.1.0-alpha.1`, confirm the zip holds both AARs, `LICENSE`, `THIRD-PARTY-NOTICES.md` and `CREDITS.md`, and that `inspect.py` finds the notice list matches what an app ships (L1). Record the results and the SHA-256 in the draft release notes and in `continue.md`. | API 29 and API 36 pass on the released zip, and the notes show the hash. |
 | A1.10 | Owner | Read the draft release and say whether `v0.1.0-alpha.1` is the version Solstice should use. Keep it as a draft. | Your yes is recorded in `continue.md`. |
@@ -94,7 +97,11 @@ Still unverified after A1, and to be said so wherever A1 is reported: iOS device
 
 The owner decided on 2026-12-21 that Solstice 1.0 shows official alerts for Mexico and the US. Meridian has Mexico (SMN) today. U1 adds the US National Weather Service (NWS) as a second alert source. U1 runs alongside A1. Solstice 1.0 needs the first tag that includes it.
 
-### What was checked on 2026-12-21
+### Provider evidence and implementation
+
+The approved contract and provider probe are in [M3 Alerts §U1](../specs/M3_ALERTS.md#u1-us-alerts-nws). The [desktop live workflow](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/52443243014) and [Android live workflow](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/52443248341) run against #117. A successful SMN answer with a failed NWS request near the border is `PARTIAL`.
+
+### Initial planning checks on 2026-12-21
 
 Read from the NWS documentation only. `api.weather.gov` was not reachable from the planning environment, so nothing here comes from a live response.
 
@@ -107,7 +114,7 @@ Read from the NWS documentation only. `api.weather.gov` was not reachable from t
 | Limits | The rate limit is not published. The alerts page asks for no more than one request every 30 seconds, and blocks clients that go over. |
 | Area | Many NWS alerts name forecast zones or counties instead of drawing a polygon. Meridian's SMN path drops messages that have no polygon or circle, so it would miss most US alerts as written. |
 
-### Design questions for the U1 spec
+### Historical questions resolved in the U1 spec
 
 - **Point query or national feed.** `?point=` lets NWS resolve zones and counties, so zone-only alerts work, but it sends the place's coordinates to NWS. A national feed sends nothing, but Meridian would have to ship and test zone and county outlines on the device. Open-Meteo already receives the coordinates for forecasts, so the point query adds a second recipient, not a new kind of disclosure. The spec recommends one and says how far coordinates are rounded.
 - **CAP or GeoJSON.** CAP reuses the SMN parser and its tests. GeoJSON carries the same fields and the zone list. Pick one and record why.
@@ -119,16 +126,15 @@ Read from the NWS documentation only. `api.weather.gov` was not reachable from t
 
 | # | Who | Task | Done when |
 |---|---|---|---|
-| U1.1 | Agent [Opus] | **Written 2026-12-27, waits for U1.2.** Add a "U1: US alerts (NWS)" section to `docs/specs/M3_ALERTS.md` in the same shape as its S4 section: source, terms, what the owner approves, request rules, processing, fixtures, live check. Answer the design questions above. | The spec PR is open with a plain-language summary for the owner. |
-| U1.2 | Owner | Approve the NWS source, the credit line and the location rule in the spec PR. | Your yes is recorded in the spec. |
-| U1.3 | Agent | Build the NWS source in the engine, with redacted recorded fixtures (a record input on the live workflow, as SMN has), offline tests for zone-only, polygon, expired, Cancel and Update messages, border places, and a no-coordinates-logged test. Add the credit to `ci/android-package/CREDITS.md` and the README. `alerts()` keeps its signature. | Tests pass on the full platform matrix and the LOC budget change is stated in the PR. |
-| U1.4 | Agent | Live check: extend `smn-alert-live.yml`, or add an NWS twin, to read Los Angeles, San Diego, Tijuana and Mexico City on ubuntu, windows and macOS, logging only coverage, counts and problem codes. Run the Android sample's live read for Los Angeles too. | One recorded live run per desktop and one Android run, with the results in the PR. |
+| U1.1 | Agent [Opus] | **Done in #115.** Add a "U1: US alerts (NWS)" section to `docs/specs/M3_ALERTS.md` in the same shape as its S4 section: source, terms, what the owner approves, request rules, processing, fixtures, live check. Answer the design questions above. | The spec PR is open with a plain-language summary for the owner. |
+| U1.2 | Owner | **Approved in #115.** Scope includes the NWS source, credit and rounded-point rule. | Your yes is recorded in the spec. |
+| U1.3 | Agent [Opus] | [#117](https://github.com/INFORMATION89/Meridian-Engine/pull/117). Build the NWS source in the engine, with redacted recorded fixtures (a record input on the live workflow, as SMN has), offline tests for zone-only, polygon, expired, Cancel and Update messages, border places, and a no-coordinates-logged test. Add the credit to `ci/android-package/CREDITS.md` and the README. `alerts()` keeps its signature. | Tests pass on the full platform matrix and the LOC budget change is stated in the PR. |
+| U1.4 | Agent | [#117](https://github.com/INFORMATION89/Meridian-Engine/pull/117). Live check: extend `smn-alert-live.yml`, or add an NWS twin, to read Los Angeles, San Diego, Tijuana and Mexico City on ubuntu, windows and macOS, logging only coverage, counts and problem codes. Run the Android sample's live read for Los Angeles too. | One recorded live run per desktop and one Android run, with the results in the PR. |
 | U1.5 | Owner | Merge U1.3, then tag the next alpha (`v0.1.0-alpha.2` if alpha.1 is already out) and repeat A1.9 and A1.10 for it. | Solstice has an approved tag with Mexico and US alerts. |
 
-## Decisions for the owner
+## Next owner and agent actions
 
-1. **Merge order:** #101, #107, #110 for P1, and #103 for A1. Nothing else on the board blocks either.
-2. **Mac check (P1.5)** and **phone check (A1.2):** about five minutes each.
-3. **First version name:** `v0.1.0-alpha.1` is the recommendation. The alternative, `v0.0.1`, works too but does not say which release it leads to.
-4. **Draft or public:** the recommendation is to keep every alpha as a draft and make only v0.1.0 public, as S6 says.
-5. **US alerts (U1.2):** approve the NWS source once the spec explains its terms and what location it sends.
+1. Confirm the #103 phone results from the newest successful device-test APK. Record the model, Android version and four outcomes. Review #118 and #119 and merge the checked follow-ups into the #103 branch before merging #103 into main.
+2. Review #116 and then #117. #117 needs Opus review and live evidence before merge. Reconcile #103 and #117 against current `main` in the merge order chosen by the owner.
+3. Confirm the P1 Mac check after the preview follow-ups. P1.1 still starts with #101 then #107. Review #110 after those land.
+4. Review the wind proposal. A1.5 resumes after U1 merges. Tags and releases remain on hold until the owner authorizes them.
