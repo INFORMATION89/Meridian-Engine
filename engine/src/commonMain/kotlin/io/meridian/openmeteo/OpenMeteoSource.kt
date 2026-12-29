@@ -11,7 +11,9 @@ import io.meridian.Problem
 import io.meridian.SourceException
 import io.meridian.SourceHttp
 import io.meridian.blendOf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.time.Clock
 
@@ -54,13 +56,17 @@ internal class OpenMeteoSource(
 ) : ForecastSource {
     private val http = SourceHttp(client, pause) { budget.tryAcquire(clock.now().toEpochMilliseconds(), it) }
 
-    override suspend fun forecast(location: LatLon, model: ForecastModel): Forecast =
-        parseForecast(http.get(url(location, true) + MODEL_IDS[model]?.let { "&models=$it" }.orEmpty(), MAX_BODY_BYTES, "application/json", WEIGHT))
+    // Parsing is CPU work, so it leaves the caller's thread (often the UI thread).
+    override suspend fun forecast(location: LatLon, model: ForecastModel): Forecast {
+        val body = http.get(url(location, true) + MODEL_IDS[model]?.let { "&models=$it" }.orEmpty(), MAX_BODY_BYTES, "application/json", WEIGHT)
+        return withContext(Dispatchers.Default) { parseForecast(body) }
+    }
 
     override suspend fun blend(location: LatLon): Blend {
         val ids = MODEL_IDS.values.toList()
         val body = http.get(url(location, false) + "&models=${ids.joinToString(",")}", MAX_BODY_BYTES, "application/json", BLEND_WEIGHT)
-        return blendOf(MODEL_IDS.keys.zip(parseModels(body, ids)), clock.now()) ?: throw SourceException(Problem.BAD_RESPONSE)
+        return withContext(Dispatchers.Default) { blendOf(MODEL_IDS.keys.zip(parseModels(body, ids)), clock.now()) }
+            ?: throw SourceException(Problem.BAD_RESPONSE)
     }
 
     private fun url(location: LatLon, current: Boolean): String =
