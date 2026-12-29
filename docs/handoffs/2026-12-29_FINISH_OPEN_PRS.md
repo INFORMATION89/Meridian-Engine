@@ -33,9 +33,10 @@ Do the tasks in order. Merge only what the owner has approved in your session. W
 ## Only the owner
 
 - Check the menu bar app on the Mac (P1.5).
-- Confirm the phone test: model, Android version and the four results from `ci/android-package/DEVICE-TEST.txt` (A1.2). #103 merged without that comment.
 - Approve the tag `v0.1.0-alpha.1` after tasks 3, 4, 6 and 11 (A1.8). An agent then checks the exact zip (A1.9).
 - Decide on #117, the wind proposal in #120, and closing #108, which this page replaces.
+
+The phone test (A1.2) is done: all four checks passed on a Pixel 7 with Android 18 Beta 1, recorded on #103. Repeat it only if task 3 changes the engine AAR.
 
 ## Not in this batch
 
