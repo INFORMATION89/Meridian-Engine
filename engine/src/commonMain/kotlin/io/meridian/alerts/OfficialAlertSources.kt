@@ -8,8 +8,10 @@ import io.meridian.OfficialAlert
 import io.meridian.Problem
 import io.meridian.SourceException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -18,8 +20,9 @@ internal class OfficialAlertSources(
     private val smn: SmnAlertService,
     private val nws: NwsAlertService,
 ) : AlertSource {
-    override fun routes(location: LatLon): Set<AlertRoute> =
+    override suspend fun routes(location: LatLon): Set<AlertRoute> = withContext(Dispatchers.Default) {
         UsAlertRouting.sources(Point(location.latitude, location.longitude))
+    }
 
     override suspend fun alerts(location: LatLon, language: String?): AlertSnapshot =
         alertsWithTimeout(location, language, 15.seconds)

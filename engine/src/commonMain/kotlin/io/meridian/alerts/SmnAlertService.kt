@@ -10,9 +10,11 @@ import io.meridian.LatLon
 import io.meridian.Problem
 import io.meridian.SourceException
 import io.meridian.SourceHttp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
 internal val SMN_ATTRIBUTION = Attribution(
@@ -54,7 +56,9 @@ internal class SmnAlertService(
 
     override suspend fun alerts(location: LatLon, language: String?): AlertSnapshot {
         val point = Point(location.latitude, location.longitude)
-        if (!MexicoBoundary.contains(point)) return AlertSnapshot(AlertCoverage.NOT_COVERED, emptyList())
+        if (!withContext(Dispatchers.Default) { MexicoBoundary.contains(point) }) {
+            return AlertSnapshot(AlertCoverage.NOT_COVERED, emptyList())
+        }
         val result = coveredAlerts(point, language)
         return AlertSnapshot(result.coverage, result.alerts)
     }
@@ -66,7 +70,9 @@ internal class SmnAlertService(
         if (last == null || now() - last >= POLL_INTERVAL_MILLIS) refreshFeed()
         downloadPending()
         messages.entries.removeAll { it.value.expiresMillis <= now() }
-        val assembled = AlertAssembler.assemble(messages.values.map { it.message }, point, language, now())
+        val held = messages.values.map { it.message }
+        val at = now()
+        val assembled = withContext(Dispatchers.Default) { AlertAssembler.assemble(held, point, language, at) }
         return Alerts(AlertCoverage.COVERED, assembled.alerts)
     }
 
@@ -75,7 +81,8 @@ internal class SmnAlertService(
     /** Reads the feed and works out which messages to download. */
     private suspend fun refreshFeed() {
         val entries = try {
-            parseFeed(http.get(feedUrl, MAX_BYTES, ACCEPT))
+            val body = http.get(feedUrl, MAX_BYTES, ACCEPT)
+            withContext(Dispatchers.Default) { parseFeed(body) }
         } catch (_: XmlFormatException) {
             throw SourceException(Problem.BAD_RESPONSE)
         }
@@ -105,7 +112,8 @@ internal class SmnAlertService(
 
     private suspend fun download(url: String) {
         try {
-            accept(url, CapParser.parse(http.get(url, MAX_BYTES, ACCEPT)))
+            val body = http.get(url, MAX_BYTES, ACCEPT)
+            accept(url, withContext(Dispatchers.Default) { CapParser.parse(body) })
         } catch (_: CapFormatException) {
             rejected += url
         } catch (failure: SourceException) {

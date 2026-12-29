@@ -9,9 +9,11 @@ import io.meridian.SourceException
 import io.meridian.SourceHttp
 import io.meridian.Attribution
 import io.meridian.openmeteo.fixed
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -92,7 +94,7 @@ internal class NwsAlertService(
         }
         try {
             val reply = http.getReply("$ENDPOINT?point=$point&status=actual", MAX_BYTES, "application/geo+json", readBadRequest = true)
-            val page = readPage(reply, rounded)
+            val page = withContext(Dispatchers.Default) { readPage(reply, rounded) }
             val fetchedAt = nowMillis()
             val until = fetchedAt + freshFor(reply, fetchedAt)
             return Cached(until, fetchedAt, page).also { cache[point] = it }

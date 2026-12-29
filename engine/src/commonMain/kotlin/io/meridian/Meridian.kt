@@ -110,7 +110,7 @@ internal fun interface AlertSource {
     suspend fun alertsWithTimeout(location: LatLon, language: String?, timeout: Duration): AlertSnapshot =
         withTimeoutOrNull(timeout) { alerts(location, language) } ?: throw SourceException(Problem.TIMEOUT)
 
-    fun routes(location: LatLon): Set<AlertRoute> = setOf(AlertRoute.SMN)
+    suspend fun routes(location: LatLon): Set<AlertRoute> = setOf(AlertRoute.SMN)
 }
 
 @Serializable

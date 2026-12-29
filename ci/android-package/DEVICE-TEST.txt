@@ -1,0 +1,26 @@
+Meridian phone test (about five minutes)
+
+This is a debug-signed test app built from the Meridian Android AARs. It asks Open-Meteo and
+the Mexican weather service (SMN) directly. It uses no account and does not read your location;
+it starts with the coordinates of Mexico City.
+
+Install (phone with Android 8.0 or newer, USB debugging on, connected to the computer):
+
+    adb install android-app-debug.apk
+
+If it reports a signature mismatch, run "adb uninstall io.meridian.sample" and install again.
+Without a computer: copy the APK to the phone, open it and allow installing from that source.
+
+Then open "Meridian sample" and:
+1. Tap "Get forecast". Expect "Forecast (live)" with current and feels-like temperature.
+2. Scroll down, tap "Search", then tap the place that appears. Expect its forecast.
+3. Tap "Mexico alerts". Expect "Alerts: N active (SMN)" (N can be 0).
+4. Turn airplane mode on, tap "Get forecast" again. Expect "Saved forecast (offline)" with the
+   earlier "Fetched" time. "Mexico alerts" should say it could not be checked (OFFLINE).
+5. Turn airplane mode off.
+
+If something says RATE_LIMITED, you tapped faster than the built-in request limit allows
+(about three forecasts a minute). Wait a minute and try again.
+
+Please report: phone model, Android version, and for each of forecast, search, alerts and
+offline whether it worked (a screenshot helps if it did not).
