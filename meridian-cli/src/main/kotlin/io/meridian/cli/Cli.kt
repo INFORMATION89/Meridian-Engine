@@ -57,11 +57,13 @@ internal object Cli {
             Exit.INTERNAL
         }
 
+    @Suppress("CyclomaticComplexMethod") // One flat branch per command.
     private fun execute(command: Command, console: Console): Int = when (command) {
         Command.Help -> Exit.OK.also { console.out.println(Args.help) }
         Command.Version -> Exit.OK.also { console.out.println("meridian $VERSION\n${Attribution.TEXT_LINE}") }
         is Command.Alerts -> withEngine(command.fixtures) { alerts(command, it, console) }
         is Command.Forecast -> withEngine(command.fixtures) { forecast(command, it, console) }
+        is Command.Places -> places(command, console)
     }
 
     private fun <T> withEngine(fixtures: Boolean, block: suspend (Meridian) -> T): T = runBlocking {
@@ -123,7 +125,22 @@ internal object Cli {
         when (val place = c.place) {
             is Place.Coordinates -> Resolution.Found(Target("Location", place.latitude, place.longitude, null, null))
             is Place.Name -> byName(place.text, c, engine, console)
+            is Place.Saved -> saved(place.index, console)
         }
+
+    private fun saved(index: Int, console: Console): Resolution = try {
+        val places = PlaceStore.default().load()
+        val place = places.getOrNull(index - 1)
+        if (place == null) {
+            console.err.println("There is no saved place $index; there are ${places.size}.")
+            Resolution.Stop(Exit.USAGE)
+        } else {
+            Resolution.Found(Target(place.name, place.latitude, place.longitude, null, null))
+        }
+    } catch (e: PlacesException) {
+        console.err.println(e.message)
+        Resolution.Stop(e.exitCode)
+    }
 
     private suspend fun byName(query: String, c: Command.Forecast, engine: Meridian, console: Console): Resolution {
         val outcome = within(c.timeoutSeconds) { engine.searchPlaces(query) }
@@ -135,6 +152,88 @@ internal object Cli {
             }
             is GeoLookup.Refused -> Resolution.Stop(refuse(found, query, credit, c, console))
         }
+    }
+
+    private suspend fun lookup(name: String, timeoutSeconds: Int, fixtures: Boolean): Pair<GeoLookup, String> =
+        withEngine(fixtures) { engine ->
+            val outcome = within(timeoutSeconds) { engine.searchPlaces(name) }
+            val credit = (outcome as? Outcome.Ok)?.attributions?.firstOrNull()?.linkedText() ?: Attribution.LOCATION_LINE
+            GeoLookup.of(name, outcome) to credit
+        }
+
+    private fun showPlaces(places: List<SavedPlace>, json: Boolean, console: Console, message: String? = null) {
+        if (json) {
+            console.out.println(PlaceStore.json(places))
+        } else {
+            message?.let { console.out.println(it) }
+            console.out.println(PlaceStore.text(places))
+        }
+    }
+
+    /** The CLI-owned saved-place list; no engine call except to resolve a typed name. */
+    private fun places(c: Command.Places, console: Console): Int = try {
+        when (val action = c.action) {
+            PlacesAction.List -> {
+                showPlaces(PlaceStore.default().load(), c.json, console)
+                Exit.OK
+            }
+            is PlacesAction.Add -> addPlace(action, c, console)
+            is PlacesAction.Remove -> {
+                val updated = PlaceStore.removed(PlaceStore.default().load(), action.selector)
+                PlaceStore.default().save(updated)
+                showPlaces(updated, c.json, console, "Removed saved place ${action.selector}.")
+                Exit.OK
+            }
+            PlacesAction.Clear -> {
+                PlaceStore.default().save(emptyList())
+                showPlaces(emptyList(), c.json, console, "Cleared saved places.")
+                Exit.OK
+            }
+        }
+    } catch (e: PlacesException) {
+        console.err.println(e.message)
+        e.exitCode
+    }
+
+    private sealed interface Named {
+        class Found(val place: SavedPlace) : Named
+        class Refused(val exitCode: Int) : Named
+    }
+
+    private fun namedPlace(text: String, label: String?, c: Command.Places, console: Console): Named {
+        val (result, credit) = runBlocking { lookup(text, c.timeoutSeconds, c.fixtures) }
+        return when (result) {
+            is GeoLookup.Found -> Named.Found(
+                SavedPlace(label ?: result.place.label(), result.place.location.latitude, result.place.location.longitude),
+            )
+            is GeoLookup.Refused -> {
+                console.err.println(explanation(result, text))
+                for (p in (result as? GeoLookup.Ambiguous)?.candidates.orEmpty()) {
+                    console.err.println("  ${p.label()}: ${Fmt.two(p.location.latitude)} ${Fmt.two(p.location.longitude)}")
+                }
+                if ((result as? GeoLookup.Ambiguous)?.candidates?.isNotEmpty() == true) console.err.println(credit)
+                Named.Refused(result.exitCode)
+            }
+        }
+    }
+
+    private fun addPlace(action: PlacesAction.Add, c: Command.Places, console: Console): Int {
+        val place = when (val target = action.place) {
+            is Place.Coordinates -> SavedPlace(
+                action.label ?: "${Fmt.two(target.latitude)}, ${Fmt.two(target.longitude)}",
+                target.latitude,
+                target.longitude,
+            )
+            is Place.Name -> when (val named = namedPlace(target.text, action.label, c, console)) {
+                is Named.Found -> named.place
+                is Named.Refused -> return named.exitCode
+            }
+            is Place.Saved -> throw UsageException("--saved is not a place to save.")
+        }
+        val updated = PlaceStore.added(PlaceStore.default().load(), place)
+        PlaceStore.default().save(updated)
+        showPlaces(updated, c.json, console, "Saved ${place.name} (${Fmt.two(place.latitude)}, ${Fmt.two(place.longitude)}).")
+        return Exit.OK
     }
 
     private fun explanation(lookup: GeoLookup.Refused, query: String): String = when (lookup) {

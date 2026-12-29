@@ -1,12 +1,29 @@
 import AppKit
 import SwiftUI
 
+/// The panel's layout scale: a 4 pt grid with named values instead of scattered numbers.
+private enum Metrics {
+    static let width: CGFloat = 340
+    static let padding: CGFloat = 16
+    static let section: CGFloat = 12
+    static let row: CGFloat = 8
+    static let list: CGFloat = 4
+    static let table: CGFloat = 2
+    static let detailsHeight: CGFloat = 240
+    static let hitTarget: CGFloat = 28
+    static let fieldInset: CGFloat = 6
+    static let maxCandidates = 5
+    static let maxHourly = 6
+    static let temperatureColumn: CGFloat = 45
+    static let rainColumn: CGFloat = 65
+}
+
 struct PreviewPanel: View {
     @ObservedObject var model: PreviewModel
     @FocusState private var searchFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Metrics.section) {
             header
             search
             status
@@ -18,12 +35,12 @@ struct PreviewPanel: View {
                 ScrollView {
                     ForecastDetails(display: latest)
                         // macOS draws overlay scrollers on top of the content.
-                        .padding(.trailing, 16)
+                        .padding(.trailing, Metrics.padding)
                 }
                 // A MenuBarExtra window sizes to its content's ideal height and a
                 // flexible ScrollView contributes none, so the area needs a fixed height.
-                .frame(height: 240)
-            } else if !model.busy && model.message == nil {
+                .frame(height: Metrics.detailsHeight)
+            } else if !model.busy && model.message == nil && model.candidates.isEmpty && model.recents.isEmpty {
                 Text(model.fixtures
                     ? "Enter a place to load sample weather."
                     : "Find a place to request weather from Meridian’s data providers.")
@@ -33,21 +50,41 @@ struct PreviewPanel: View {
             Divider()
             footer
         }
-        .padding(14)
-        .frame(width: 340)
-        .onAppear { searchFocused = true }
+        .padding(Metrics.padding)
+        .frame(width: Metrics.width)
+        .onExitCommand {
+            // Escape empties the field first; with nothing to clear it dismisses the panel.
+            if model.query.isEmpty { NSApp.keyWindow?.close() } else { model.clearSearch() }
+        }
+        .onAppear {
+            searchFocused = true
+            model.loadSavedPlaces()
+        }
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Metrics.row) {
             Text(model.latest?.location ?? "Meridian")
                 .font(.headline)
                 .lineLimit(1)
                 .truncationMode(.tail)
-            Spacer(minLength: 8)
+            Spacer(minLength: Metrics.row)
+            Button(action: model.toggleSaved) {
+                Label(
+                    model.isCurrentSaved ? "Remove from saved places" : "Save this place",
+                    systemImage: model.isCurrentSaved ? "bookmark.fill" : "bookmark",
+                )
+                .frame(width: Metrics.hitTarget, height: Metrics.hitTarget)
+                .contentShape(Rectangle())
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .help(model.isCurrentSaved ? "Remove from saved places" : "Save this place")
+            .accessibilityLabel(model.isCurrentSaved ? "Remove from saved places" : "Save this place")
+            .disabled(model.latest == nil || model.savedBusy)
             Button(action: model.refresh) {
                 Label("Refresh", systemImage: "arrow.clockwise")
-                    .frame(width: 22, height: 22)
+                    .frame(width: Metrics.hitTarget, height: Metrics.hitTarget)
                     .contentShape(Rectangle())
             }
             .labelStyle(.iconOnly)
@@ -60,26 +97,47 @@ struct PreviewPanel: View {
     }
 
     private var search: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Metrics.row) {
             TextField("City or place", text: $model.query)
                 .textFieldStyle(.roundedBorder)
                 .focused($searchFocused)
                 .accessibilityLabel("City or place")
+                .overlay(alignment: .trailing) {
+                    if model.searching {
+                        ProgressView().controlSize(.mini).padding(.trailing, Metrics.fieldInset)
+                    } else if !model.query.isEmpty {
+                        Button(action: model.clearSearch) {
+                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.trailing, Metrics.fieldInset)
+                        .accessibilityLabel("Clear search")
+                    }
+                }
             Button("Find", action: model.search)
                 .keyboardShortcut(.defaultAction)
-                .disabled(!model.canRequest || !model.canSearch)
+                .disabled(!model.canSearch || model.searching)
         }
     }
 
     @ViewBuilder
     private var status: some View {
         if model.busy {
-            HStack(spacing: 8) {
+            HStack(spacing: Metrics.row) {
                 ProgressView().controlSize(.small)
                 Text("Getting forecast…")
                 Spacer()
                 Button("Cancel", action: model.cancel)
             }
+        } else if let pending = model.pendingPlace {
+            HStack(spacing: Metrics.row) {
+                ProgressView().controlSize(.small)
+                Text("Waiting to fetch \(pending)…")
+                    .lineLimit(1)
+                Spacer()
+                Button("Cancel", action: model.cancel)
+            }
+            .font(.callout)
         }
         if let message = model.message {
             Text(message)
@@ -87,24 +145,16 @@ struct PreviewPanel: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         if !model.candidates.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Metrics.list) {
                 Text("Matching places")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
-                ForEach(Array(model.candidates.prefix(6).enumerated()), id: \.offset) { _, candidate in
-                    Button {
-                        model.select(candidate)
-                    } label: {
-                        Text(candidate.name)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.borderless)
-                    .disabled(!model.canRequest)
+                ForEach(Array(model.candidates.prefix(Metrics.maxCandidates).enumerated()), id: \.offset) { _, candidate in
+                    placeRow(candidate)
                 }
-                if model.candidates.count > 6 {
-                    Text("\(model.candidates.count - 6) more matches. Refine the search.")
+                if model.candidates.count > Metrics.maxCandidates {
+                    Text("\(model.candidates.count - Metrics.maxCandidates) more matches. Refine the search.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -112,11 +162,82 @@ struct PreviewPanel: View {
             if let credit = model.locationCredit {
                 Text(credit).font(.caption).foregroundStyle(.secondary)
             }
+        } else if model.query.isEmpty && !model.savedPlaces.isEmpty {
+            savedSection
+        } else if model.query.isEmpty && !model.recents.isEmpty {
+            recentsSection
         }
     }
 
+    private var savedSection: some View {
+        VStack(alignment: .leading, spacing: Metrics.list) {
+            HStack {
+                Text("Saved places")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                if model.savedBusy { ProgressView().controlSize(.mini) }
+            }
+            ForEach(model.savedPlaces.prefix(3)) { place in
+                HStack(spacing: Metrics.row) {
+                    Button {
+                        model.select(.init(name: place.name, latitude: place.latitude, longitude: place.longitude))
+                    } label: {
+                        Text(place.name)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    Button {
+                        model.removeSaved(place)
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Remove \(place.name)")
+                    .disabled(model.savedBusy)
+                }
+            }
+            if model.savedPlaces.count > 3 {
+                Text("\(model.savedPlaces.count - 3) more in meridian places.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var recentsSection: some View {
+        VStack(alignment: .leading, spacing: Metrics.list) {
+            HStack {
+                Text("Recent places")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Clear", action: model.clearRecents)
+                    .buttonStyle(.borderless)
+                    .font(.caption)
+            }
+            ForEach(model.recents) { candidate in
+                placeRow(candidate)
+            }
+        }
+    }
+
+    private func placeRow(_ candidate: CLIReply.Candidate) -> some View {
+        Button {
+            model.select(candidate)
+        } label: {
+            Text(candidate.name)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+    }
+
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Metrics.row) {
             Toggle("Refresh automatically every 15 minutes", isOn: $model.automatic)
                 .controlSize(.small)
             HStack {
@@ -139,17 +260,19 @@ private struct CurrentConditions: View {
         let forecast = display.reply
         let current = forecast.current ?? forecast.hourly?.first
         let sky = Sky.describe(current?.condition, daylight: current?.isDay)
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Metrics.row) {
             if forecast.fixtures == true {
                 Label("Sample weather", systemImage: "flask").font(.caption)
             }
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: .center, spacing: Metrics.section) {
                 Image(systemName: sky.icon)
                     .font(.largeTitle)
                     .accessibilityHidden(true)
                 Text(Formatting.temperature(current?.temperature))
                     .font(.largeTitle)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 VStack(alignment: .leading) {
                     Text(sky.title)
                     Text("Feels like \(Formatting.temperature(current?.apparentTemperature))")
@@ -160,12 +283,14 @@ private struct CurrentConditions: View {
             HStack {
                 if let day = forecast.daily?.first {
                     Text("High \(Formatting.temperature(day.temperatureMax)) · Low \(Formatting.temperature(day.temperatureMin))")
+                        .lineLimit(1)
                 }
                 Spacer()
                 if stale {
                     Label("Last forecast", systemImage: "clock.arrow.circlepath")
                         .foregroundStyle(.secondary)
                         .help("Showing the last successful forecast")
+                        .lineLimit(1)
                 }
             }
             .font(.caption)
@@ -179,22 +304,25 @@ struct ForecastDetails: View {
     var body: some View {
         let forecast = display.reply
         let zone = forecast.place.flatMap { TimeZone(identifier: $0.timezone) } ?? .gmt
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Metrics.section) {
             Text("Hourly").font(.headline).accessibilityAddTraits(.isHeader)
             if let hours = forecast.hourly, !hours.isEmpty {
-                ForEach(Array(hours.prefix(6).enumerated()), id: \.offset) { _, hour in
-                    HStack {
-                        Text(Formatting.time(hour.time, zone: zone))
-                        Spacer()
-                        Image(systemName: Sky.describe(hour.condition, daylight: hour.isDay).icon)
-                            .accessibilityLabel(Sky.describe(hour.condition, daylight: hour.isDay).title)
-                        Text(Formatting.temperature(hour.temperature))
-                            .frame(minWidth: 45, alignment: .trailing)
-                        Text(Formatting.rainProbability(hour.precipitationProbability))
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: 65, alignment: .trailing)
+                VStack(alignment: .leading, spacing: Metrics.table) {
+                    ForEach(Array(hours.prefix(Metrics.maxHourly).enumerated()), id: \.offset) { _, hour in
+                        let sky = Sky.describe(hour.condition, daylight: hour.isDay)
+                        HStack {
+                            Text(Formatting.time(hour.time, zone: zone))
+                            Spacer()
+                            Image(systemName: sky.icon)
+                                .accessibilityLabel(sky.title)
+                            Text(Formatting.temperature(hour.temperature))
+                                .frame(minWidth: Metrics.temperatureColumn, alignment: .trailing)
+                            Text(Formatting.rainProbability(hour.precipitationProbability))
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: Metrics.rainColumn, alignment: .trailing)
+                        }
+                        .font(.callout)
                     }
-                    .font(.callout)
                 }
             } else {
                 Text("Hourly forecast unavailable.").foregroundStyle(.secondary)
@@ -202,15 +330,18 @@ struct ForecastDetails: View {
             Divider()
             Text("Daily").font(.headline).accessibilityAddTraits(.isHeader)
             if let days = forecast.daily, !days.isEmpty {
-                ForEach(Array(days.enumerated()), id: \.offset) { _, day in
-                    HStack {
-                        Text(Formatting.day(day.date, zone: zone))
-                        Spacer()
-                        Image(systemName: Sky.describe(day.condition).icon)
-                            .accessibilityLabel(Sky.describe(day.condition).title)
-                        Text("\(Formatting.temperature(day.temperatureMax)) / \(Formatting.temperature(day.temperatureMin))")
+                VStack(alignment: .leading, spacing: Metrics.table) {
+                    ForEach(Array(days.enumerated()), id: \.offset) { _, day in
+                        let sky = Sky.describe(day.condition)
+                        HStack {
+                            Text(Formatting.day(day.date, zone: zone))
+                            Spacer()
+                            Image(systemName: sky.icon)
+                                .accessibilityLabel(sky.title)
+                            Text("\(Formatting.temperature(day.temperatureMax)) / \(Formatting.temperature(day.temperatureMin))")
+                        }
+                        .font(.callout)
                     }
-                    .font(.callout)
                 }
             } else {
                 Text("Daily forecast unavailable.").foregroundStyle(.secondary)
