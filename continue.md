@@ -28,7 +28,7 @@ Use the **Meridian-Engine** cloud environment (it allows `dl.google.com` for And
 
 ```text
 Repository: INFORMATION89/Meridian-Engine. Read AGENTS.md, then continue.md. Do task <N> only.
-Open the PR with .github/pull_request_template.md, push in 1-3 commits, and finish with the AGENTS.md report.
+Open the PR with .github/pull_request_template.md, push in 1-3 commits, and finish with the short report from AGENTS.md.
 ```
 
 Follow the model attribution rule in [AGENTS.md](AGENTS.md#model-attribution). Use the `Co-Authored-By` and `Claude-Session` trailers when working in Claude Code.
