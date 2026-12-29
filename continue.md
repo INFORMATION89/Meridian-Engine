@@ -1,6 +1,6 @@
 # Meridian — what to do next
 
-**Updated:** 2026-12-14
+**Updated:** 2026-12-29
 
 **Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. P1 is ready for owner feedback. Distributed Android qualification passes on emulators (physical phone pending); scientific blend evaluation remains open.
 This file is the task list. Follow the active delivery priorities and task prerequisites; independent tasks may proceed separately. Live GitHub state wins over this file; update this file when a task finishes.
@@ -73,7 +73,7 @@ v0.1 as planned is a desktop CLI. It leaves out things a weather app needs: mobi
 
 ## Next: finish P1, then A1 (Android package) and U1 (US alerts)
 
-The plan is [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md): the steps that close P1, then A1, which tags `v0.1.0-alpha.1` as a draft release and checks that exact zip, and U1, which adds NWS alerts for the US. Solstice 1.0 waits for both (owner, 2026-12-21). The old progress estimates (2026-11-29) are dropped as out of date.
+**Start here:** [docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md](docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md) lists the open pull requests as 12 tasks, in order. The product plan is [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md): the steps that close P1, then A1, which tags `v0.1.0-alpha.1` as a draft release and checks that exact zip, and U1, which adds NWS alerts for the US. Solstice 1.0 waits for both (owner, 2026-12-21). The old progress estimates (2026-11-29) are dropped as out of date.
 
 ## M0.2 tasks
 
