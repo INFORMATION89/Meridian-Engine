@@ -18,6 +18,19 @@ android {
     namespace = "io.meridian.sample"
     compileSdk = 36
 
+    // Instrument the minified release variant when explicitly requested.
+    testBuildType = if (providers.gradleProperty("meridian.releaseTest").orNull == "true") "release" else "debug"
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            testProguardFiles("test-proguard-rules.pro")
+            // The sample is installed on test emulators using the debug key.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     defaultConfig {
         applicationId = "io.meridian.sample"
         minSdk = 26
