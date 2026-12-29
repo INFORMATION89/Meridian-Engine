@@ -244,12 +244,20 @@ struct PreviewPanel: View {
                 Text("Meridian CLI \(Bundle.main.object(forInfoDictionaryKey: "MeridianCLIVersion") as? String ?? "unknown")")
                     .foregroundStyle(.secondary)
                 Spacer()
+                Button("Help") { NSWorkspace.shared.open(Help.page) }
+                    .keyboardShortcut("?", modifiers: .command)
+                    .help("Open Meridian help in your browser")
                 Button("Quit") { NSApplication.shared.terminate(nil) }
                     .keyboardShortcut("q")
             }
         }
         .font(.caption)
     }
+}
+
+/// The help for this app is the Meridian Wiki, published from `wiki/` in this repository.
+private enum Help {
+    static let page = URL(string: "https://github.com/INFORMATION89/Meridian-Engine/wiki/Menu-bar-app")!
 }
 
 private struct CurrentConditions: View {
