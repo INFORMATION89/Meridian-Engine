@@ -220,14 +220,7 @@ internal object AlertAssembler {
                 routes = listOf(ROUTE),
             )
         }
-        val ordered = out.sortedWith(
-            compareBy<OfficialAlert> { it.severity.ordinal }
-                .thenBy { it.urgency.ordinal }
-                .thenBy { it.onsetAtEpochMillis ?: it.effectiveAtEpochMillis }
-                .thenBy { it.id.sender }
-                .thenBy { it.id.identifier },
-        )
-        return AssembledAlerts(ordered, invalid)
+        return AssembledAlerts(out.sortedWith(ALERT_ORDER), invalid)
     }
 
     /** The app's language, else the same language family, else the first block. */

@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.meridian.AlertCoverage
 import io.meridian.AlertSource
 import io.meridian.Alerts
+import io.meridian.AlertSnapshot
 import io.meridian.Attribution
 import io.meridian.LatLon
 import io.meridian.Problem
@@ -51,11 +52,14 @@ internal class SmnAlertService(
     private val failures = mutableMapOf<String, Int>()
     private var pendingUrls = emptyList<String>()
 
-    override suspend fun alerts(location: LatLon, language: String?): Alerts {
+    override suspend fun alerts(location: LatLon, language: String?): AlertSnapshot {
         val point = Point(location.latitude, location.longitude)
-        if (!MexicoBoundary.contains(point)) return Alerts(AlertCoverage.NOT_COVERED, emptyList())
-        return lock.withLock { read(point, language) }
+        if (!MexicoBoundary.contains(point)) return AlertSnapshot(AlertCoverage.NOT_COVERED, emptyList())
+        val result = coveredAlerts(point, language)
+        return AlertSnapshot(result.coverage, result.alerts)
     }
+
+    suspend fun coveredAlerts(point: Point, language: String?): Alerts = lock.withLock { read(point, language) }
 
     private suspend fun read(point: Point, language: String?): Alerts {
         val last = feedFetchedAt

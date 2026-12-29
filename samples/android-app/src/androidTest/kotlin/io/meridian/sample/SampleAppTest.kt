@@ -87,7 +87,7 @@ class SampleAppTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.click("getAlerts")
             val text = scenario.awaitText("alerts") { it.startsWith("Alerts:") && !it.contains("Checking") }
-            assertTrue(text, text.startsWith("Alerts: 1 active (SMN)"))
+            assertEquals("Alerts: 1 active", text)
             assertTrue(text, text.contains("Credit:"))
         }
     }

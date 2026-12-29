@@ -3,6 +3,10 @@
 package io.meridian
 
 import io.ktor.client.HttpClient
+import io.meridian.alerts.AlertRoute
+import io.meridian.alerts.NWS_ATTRIBUTION
+import io.meridian.alerts.NwsAlertService
+import io.meridian.alerts.OfficialAlertSources
 import io.meridian.alerts.SMN_ATTRIBUTION
 import io.meridian.alerts.SmnAlertService
 import io.meridian.openmeteo.GEONAMES_ATTRIBUTION
@@ -24,6 +28,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -100,7 +105,29 @@ internal interface ForecastSource {
 }
 
 internal fun interface AlertSource {
-    suspend fun alerts(location: LatLon, language: String?): Alerts
+    suspend fun alerts(location: LatLon, language: String?): AlertSnapshot
+
+    suspend fun alertsWithTimeout(location: LatLon, language: String?, timeout: Duration): AlertSnapshot =
+        withTimeoutOrNull(timeout) { alerts(location, language) } ?: throw SourceException(Problem.TIMEOUT)
+
+    fun routes(location: LatLon): Set<AlertRoute> = setOf(AlertRoute.SMN)
+}
+
+@Serializable
+internal class AlertSnapshot(
+    val coverage: AlertCoverage,
+    val alerts: List<OfficialAlert>,
+    // Legacy saved alerts have no route metadata and only SMN could have answered.
+    val answered: Set<AlertRoute> = if (coverage == AlertCoverage.COVERED) setOf(AlertRoute.SMN) else emptySet(),
+    val nwsFreshUntilMillis: Long? = null,
+    val nwsFetchedAtMillis: Long? = null,
+)
+
+private fun Set<AlertRoute>.credits(): List<Attribution> = map { route ->
+    when (route) {
+        AlertRoute.SMN -> SMN_ATTRIBUTION
+        AlertRoute.NWS -> NWS_ATTRIBUTION
+    }
 }
 
 internal fun interface Geocoder {
@@ -134,7 +161,7 @@ public class Meridian internal constructor(
     private val clock: Clock,
 ) : AutoCloseable {
     public companion object {
-        /** An engine with Open-Meteo forecasts and place search and SMN alerts for Mexico. */
+        /** An engine with Open-Meteo forecasts and place search, SMN alerts for Mexico and NWS alerts for the US. */
         public fun create(storage: Storage = Storage.None): Meridian =
             create(storage, createOpenMeteoHttpClient(), Clock.System)
 
@@ -142,7 +169,7 @@ public class Meridian internal constructor(
             val budget = OpenMeteoBudget()
             return Meridian(
                 OpenMeteoSource(client, clock, budget),
-                SmnAlertService(client, clock),
+                OfficialAlertSources(SmnAlertService(client, clock), NwsAlertService(client, clock)),
                 OpenMeteoGeocoder(client, clock, budget),
                 storage.open(clock),
                 clock,
@@ -191,23 +218,46 @@ public class Meridian internal constructor(
     }
 
     /**
-     * Official alerts for a place. The coordinates never leave the device: the alert feed is
-     * national and the area test runs here. Outside supported regions the result is
-     * [AlertCoverage.NOT_COVERED] and nothing is requested. Alerts are filtered to the place and
-     * ordered; their text is not altered.
+     * Official alerts for a place. For US coverage, including the US–Mexico border, NWS receives
+     * the coordinates rounded to two decimal places. Near a warning's edge the rounded point can
+     * be on the other side by up to about 0.75 km. Mexico's SMN feed uses local filtering.
+     * Outside both regions this returns [AlertCoverage.NOT_COVERED] without a request.
+     * If only one of two eligible sources answers, coverage is [AlertCoverage.PARTIAL].
      */
     @Throws(EngineClosedException::class, CancellationException::class)
     public suspend fun alerts(location: LatLon, language: String? = null, cache: Cache = Cache.NetworkOnly): Outcome<Alerts> {
         require(language == null || LANGUAGE.matches(language)) { "A language tag must be BCP 47." }
-        val key = "alerts:${rounded(location)}:${language?.lowercase().orEmpty()}"
-        return when (val outcome = running { load(key, cache, Alerts.serializer(), listOf(SMN_ATTRIBUTION)) { alertSource.alerts(location, language) } }) {
-            // A saved copy can outlive its alerts: hide what has expired since it was saved.
-            is Outcome.Ok -> outcome.copy(value = outcome.value.notExpiredAt(clock.now().toEpochMilliseconds()))
+        return running { loadAlerts(location, language, cache) }
+    }
+
+    private suspend fun loadAlerts(location: LatLon, language: String?, cache: Cache): Outcome<Alerts> {
+        val routes = alertSource.routes(location)
+        if (routes.isEmpty()) return Outcome.Ok(Alerts(AlertCoverage.NOT_COVERED, emptyList()), clock.now(), false, emptyList())
+        val baseKey = "alerts:${rounded(location)}:${language?.lowercase().orEmpty()}"
+        val key = if (AlertRoute.NWS in routes) "$baseKey:${routes.joinToString("+")}" else baseKey
+        val outcome = load(
+            key, cache, AlertSnapshot.serializer(), routes.credits(),
+            isFresh = { record -> alertsAreFresh(record, routes) },
+            fetchedAt = { it.nwsFetchedAtMillis?.let(Instant::fromEpochMilliseconds) },
+            deadline = null,
+        ) { alertSource.alertsWithTimeout(location, language, timeout) }
+        return when (outcome) {
             is Outcome.Failed -> outcome
+            is Outcome.Ok -> {
+                val snapshot = outcome.value
+                val now = clock.now().toEpochMilliseconds()
+                val active = snapshot.alerts.filter { it.effectiveAtEpochMillis <= now && it.expiresAtEpochMillis > now }
+                Outcome.Ok(Alerts(snapshot.coverage, active), outcome.fetchedAt, outcome.stale, snapshot.answered.credits())
+            }
         }
     }
 
-    private fun Alerts.notExpiredAt(nowMillis: Long) = copy(alerts = alerts.filter { it.expiresAtEpochMillis > nowMillis })
+    private fun alertsAreFresh(record: Record<AlertSnapshot>, routes: Set<AlertRoute>): Boolean {
+        if (AlertRoute.NWS !in routes) return age(record) < FRESH_FOR
+        if (AlertRoute.SMN in routes && age(record) >= FRESH_FOR) return false
+        val freshUntil = record.value.nwsFreshUntilMillis ?: return false
+        return record.value.coverage == AlertCoverage.COVERED && freshUntil > clock.now().toEpochMilliseconds()
+    }
 
     /**
      * Deletes saved data. Calls already in flight cannot refill the store afterwards, including
@@ -242,9 +292,11 @@ public class Meridian internal constructor(
     private fun rounded(location: LatLon) = "${fixed(location.latitude, 2)}:${fixed(location.longitude, 2)}"
 
     /** Runs a source call under the engine's deadline; a source never throws out of here. */
-    private suspend fun <T : Any> attempt(credits: List<Attribution>, fetch: suspend () -> T): Outcome<T> {
+    private suspend fun <T : Any> attempt(
+        credits: List<Attribution>, deadline: Duration? = timeout, fetch: suspend () -> T,
+    ): Outcome<T> {
         val problem = try {
-            val value = withTimeout(timeout) { fetch() }
+            val value = if (deadline == null) fetch() else withTimeout(deadline) { fetch() }
             return Outcome.Ok(value, clock.now(), false, credits)
         } catch (failure: SourceException) {
             failure.problem
@@ -261,21 +313,27 @@ public class Meridian internal constructor(
         return Outcome.Failed(problem, credits)
     }
 
+    // Optional freshness, timestamp and deadline preserve provider-specific alert semantics.
+    @Suppress("LongParameterList")
     private suspend fun <T : Any> load(
         key: String,
         cache: Cache,
         codec: KSerializer<T>,
         credits: List<Attribution>,
+        isFresh: (Record<T>) -> Boolean = { age(it) < FRESH_FOR },
+        fetchedAt: (T) -> Instant? = { null },
+        deadline: Duration? = timeout,
         fetch: suspend () -> T,
     ): Outcome<T> {
         val recordCodec = Record.serializer(codec)
         val generation = clearGeneration()
         val read = readSaved(cache, key, recordCodec)
         val saved = read?.getOrNull()
-        val fresh = saved?.takeIf { cache == Cache.PreferFresh && age(it) < FRESH_FOR }
+        val fresh = saved?.takeIf { cache == Cache.PreferFresh && isFresh(it) }
         if (fresh != null) return fresh.asOutcome(false, credits)
-        return when (val outcome = attempt(credits, fetch)) {
-            is Outcome.Ok -> outcome.also { save(key, recordCodec, it, generation) }
+        return when (val outcome = attempt(credits, deadline, fetch)) {
+            is Outcome.Ok -> outcome.copy(fetchedAt = fetchedAt(outcome.value) ?: outcome.fetchedAt)
+                .also { save(key, recordCodec, it, generation) }
             is Outcome.Failed -> fallback(outcome, cache, saved, read?.isFailure == true, credits)
         }
     }

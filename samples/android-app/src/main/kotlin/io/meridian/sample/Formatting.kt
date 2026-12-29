@@ -31,7 +31,8 @@ object Formatting {
     fun alerts(outcome: Outcome<Alerts>): String = when (outcome) {
         is Outcome.Ok -> {
             val head = when (outcome.value.coverage) {
-                AlertCoverage.COVERED -> "Alerts: ${outcome.value.alerts.size} active (SMN)"
+                AlertCoverage.COVERED -> "Alerts: ${outcome.value.alerts.size} active"
+                AlertCoverage.PARTIAL -> "Alerts: ${outcome.value.alerts.size} active (some sources unavailable)"
                 AlertCoverage.NOT_COVERED -> "Alerts: this place is outside the covered region"
             }
             val body = outcome.value.alerts.map { "- ${it.event} [${it.severity}] ${it.headline ?: ""}".trimEnd() }

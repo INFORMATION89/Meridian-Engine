@@ -8,6 +8,6 @@ Files
 Use
 1. Copy the AARs into your app (for example app/libs/) and add them with implementation(files(...)).
 2. Also add the libraries Meridian needs (Ktor client, kotlinx-coroutines, kotlinx-datetime, SQLDelight runtime and Android driver). These come from Maven Central/Google as usual; the AARs do not bundle them.
-3. Show the credits in CREDITS.md wherever you show the data.
+3. Show the credits in CREDITS.md wherever you show the data. Check alert coverage: PARTIAL means one of the two border sources did not answer. US alert requests send the place rounded to two decimal places to NWS.
 
 Not verified yet: physical Android devices and the ARM64 runtime. CI ran the library on an x86_64 emulator only.
