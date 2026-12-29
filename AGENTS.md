@@ -86,3 +86,7 @@ At the end of each task, report:
 - **Next task:** the single next milestone task from `PLAN.md`.
 
 Be precise. A successful compile is not proof of runtime compatibility, and a passing unit test is not proof of meteorological accuracy.
+
+## Writing
+
+Before writing any prose (README, docs, comments, commit messages, PR descriptions, app text), read [docs/WRITING.md](docs/WRITING.md) and follow it. A README follows [docs/README_TEMPLATE.md](docs/README_TEMPLATE.md). Both files are copies from INFORMATION89/writing-guide; change them there, not here.
