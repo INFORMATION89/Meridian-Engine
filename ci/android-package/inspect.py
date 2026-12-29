@@ -26,6 +26,8 @@ ALLOWED_HOSTS = {
     "open-meteo.com",
     "www.geonames.org",
     "smn.conagua.gob.mx",
+    "api.weather.gov",
+    "www.weather.gov",
     "creativecommons.org",
     "github.com",  # the project address in the User-Agent header
     "www.w3.org",  # XML namespace in the fixture feed
