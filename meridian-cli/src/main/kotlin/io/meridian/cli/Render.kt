@@ -115,48 +115,77 @@ internal object Fmt {
     fun cell(c: Cell, units: Units, withUnit: Boolean = true): String {
         val v = c.value ?: return "–"
         val text = Conversions.format(v, Conversions.decimals(c.kind, units))
-        return if (withUnit) "$text ${Conversions.unitName(c.kind, units)}" else text
+        if (!withUnit) return text
+        val unit = Conversions.unitName(c.kind, units)
+        // SI spacing, except the compact percent and degree signs.
+        return if (unit == "%" || unit == "°") "$text$unit" else "$text $unit"
+    }
+}
+
+/** Terminal emphasis; [PLAIN] keeps piped output free of escape codes. */
+internal enum class Style {
+    PLAIN,
+    ANSI,
+    ;
+
+    fun bold(text: String): String = wrap(text, "1")
+
+    fun dim(text: String): String = wrap(text, "2")
+
+    private fun wrap(text: String, code: String): String = if (this == ANSI) "\u001B[${code}m$text\u001B[0m" else text
+
+    companion object {
+        /** Colour only for a terminal, and never when NO_COLOR is non-empty or TERM is dumb. */
+        fun of(tty: Boolean, noColor: String?, term: String?): Style = when {
+            !tty || term == "dumb" -> PLAIN
+            !noColor.isNullOrEmpty() -> PLAIN
+            else -> ANSI
+        }
     }
 }
 
 internal object TextRenderer {
     private fun <T> row(fields: List<Field<T>>, item: T, units: Units) = fields.associate { it.key to it.cell(item, units) }
 
-    private fun table(header: List<String>, rows: List<List<String>>): List<String> {
+    private enum class Align { LEFT, RIGHT }
+
+    private fun table(header: List<String>, rows: List<List<String>>, align: List<Align>, style: Style): List<String> {
         val widths = header.indices.map { c -> (rows.map { it[c] } + header[c]).maxOf { it.length } }
-        fun line(cells: List<String>) = "  " + cells.indices.joinToString("  ") { cells[it].padEnd(widths[it]) }.trimEnd()
-        return listOf(line(header)) + rows.map { line(it) }
+        fun cell(text: String, column: Int) =
+            if (align[column] == Align.RIGHT) text.padStart(widths[column]) else text.padEnd(widths[column])
+        fun line(cells: List<String>) = "  " + cells.indices.joinToString("  ") { cell(cells[it], it) }.trimEnd()
+        return listOf(style.bold(line(header))) + rows.map { line(it) }
     }
 
     @Suppress("CyclomaticComplexMethod", "NestedBlockDepth") // One flat branch per view and note.
-    fun render(r: Report): String {
+    fun render(r: Report, style: Style = Style.PLAIN): String {
         val u = r.units
         val lines = mutableListOf(
-            "${r.label} (${Fmt.two(r.latitude)}, ${Fmt.two(r.longitude)})",
-            "Time zone ${r.zone.id}, fetched ${Fmt.dateTime(r.fetchedAt, r.zone)}",
+            style.bold("${r.label} (${Fmt.two(r.latitude)}, ${Fmt.two(r.longitude)})"),
+            style.dim("Time zone ${r.zone.id}, fetched ${Fmt.dateTime(r.fetchedAt, r.zone)}"),
         )
-        if (r.model != ForecastModel.BEST_MATCH) lines += "Model: ${r.model.label()} only."
-        if (r.fixtures) lines += "Note: built-in sample data, not a real forecast."
+        if (r.model != ForecastModel.BEST_MATCH) lines += style.dim("Model: ${r.model.label()} only.")
+        if (r.fixtures) lines += style.dim("Note: built-in sample data, not a real forecast.")
         for (view in View.entries.filter { it in r.views }) {
             lines += ""
             lines += when (view) {
-                View.CURRENT -> now(r)
-                View.HOURLY -> if (r.blend != null) blended(r, r.blend) else hourly(r)
-                View.DAILY -> daily(r)
+                View.CURRENT -> now(r, style)
+                View.HOURLY -> if (r.blend != null) blended(r, r.blend, style) else hourly(r, style)
+                View.DAILY -> daily(r, style)
             }
         }
         lines += ""
         // The weather credit is always the last line.
-        r.locationCredit?.let { lines += it }
-        lines += r.weather.creditLine(Attribution.CHANGES)
+        r.locationCredit?.let { lines += style.dim(it) }
+        lines += style.dim(r.weather.creditLine(Attribution.CHANGES))
         return lines.joinToString("\n") + "\n"
     }
 
-    private fun now(r: Report): List<String> {
+    private fun now(r: Report, style: Style): List<String> {
         val current = r.current ?: return listOf("Now: not available")
         val c = row(Fields.current, current, r.units)
         return listOf(
-            "Now (${Fmt.time(current.time, r.zone)})",
+            style.bold("Now (${Fmt.time(current.time, r.zone)})"),
             "  ${ConditionText.of(current.condition)}, ${Fmt.cell(c.getValue("temperature"), r.units)}, " +
                 "feels like ${Fmt.cell(c.getValue("apparentTemperature"), r.units)}",
             "  Humidity ${Fmt.cell(c.getValue("humidity"), r.units)}, wind ${Fmt.cell(c.getValue("windSpeed"), r.units)} from " +
@@ -165,7 +194,7 @@ internal object TextRenderer {
         )
     }
 
-    private fun hourly(r: Report): List<String> {
+    private fun hourly(r: Report, style: Style): List<String> {
         if (r.hourly.isEmpty()) return listOf("Hourly: not available")
         val u = r.units
         val header = listOf(
@@ -177,10 +206,10 @@ internal object TextRenderer {
             listOf(Fmt.time(hour.time, r.zone), ConditionText.of(hour.condition)) +
                 listOf("temperature", "precipitation", "precipitationProbability", "windSpeed").map { Fmt.cell(c.getValue(it), u, false) }
         }
-        return listOf("Hourly") + table(header, rows)
+        return listOf(style.bold("Hourly")) + table(header, rows, listOf(Align.LEFT, Align.LEFT, Align.RIGHT, Align.RIGHT, Align.RIGHT, Align.RIGHT), style)
     }
 
-    private fun blended(r: Report, blend: Blend): List<String> {
+    private fun blended(r: Report, blend: Blend, style: Style): List<String> {
         if (r.hourly.isEmpty()) return listOf("Hourly: not available")
         val u = r.units
         val spread = blend.spread.associateBy { it.time }
@@ -198,13 +227,13 @@ internal object TextRenderer {
                 listOf(Fmt.cell(c.getValue("temperature"), u, false), range, Fmt.cell(c.getValue("precipitation"), u, false)) +
                 listOf(Fmt.cell(Cell(s?.rainAgreementPercent, Kind.PERCENT), u, false), Fmt.cell(c.getValue("windSpeed"), u, false))
         }
-        return listOf("Hourly: ${blend.describe()}") + table(header, rows) + listOf(
-            "Range is the lowest and highest model temperature. Model agreement is the share of models that expect rain " +
-                "(0.1 mm or more); it is not a probability or chance of rain.",
-        )
+        return listOf(style.bold("Hourly: ${blend.describe()}")) +
+            table(header, rows, listOf(Align.LEFT, Align.LEFT, Align.RIGHT, Align.RIGHT, Align.RIGHT, Align.RIGHT, Align.RIGHT), style) +
+            listOf(style.dim("Range is the lowest and highest model temperature. Model agreement is the share of models that expect rain " +
+                "(0.1 mm or more); it is not a probability or chance of rain."))
     }
 
-    private fun daily(r: Report): List<String> {
+    private fun daily(r: Report, style: Style): List<String> {
         if (r.daily.isEmpty()) return listOf("Daily: not available")
         val u = r.units
         val header = listOf(
@@ -217,7 +246,8 @@ internal object TextRenderer {
                 "temperatureMax", "temperatureMin", "precipitationSum", "precipitationProbabilityMax", "windSpeedMax", "uvIndexMax",
             ).map { Fmt.cell(c.getValue(it), u, false) }
         }
-        return listOf("Daily") + table(header, rows)
+        return listOf(style.bold("Daily")) +
+            table(header, rows, listOf(Align.LEFT, Align.LEFT, Align.RIGHT, Align.RIGHT, Align.RIGHT, Align.RIGHT, Align.RIGHT, Align.RIGHT), style)
     }
 }
 
