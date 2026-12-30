@@ -4,12 +4,12 @@ Plan and decision: [DAILY_MAXIMUM_WIND.md](../designs/DAILY_MAXIMUM_WIND.md). 14
 
 ## Gate (candidates in the pre-registered order)
 
-- **speed mean (engine): FAIL.** Daily lead days worse than GFS: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]. Hourly lead days worse than GFS: none. Daily MAE days 1–10 2.730 against 2.966 before.
-- **mean of daily peaks: FAIL.** Daily lead days worse than GFS: [4, 5, 6, 7, 8, 9, 10]. Hourly lead days worse than GFS: none. Daily MAE days 1–10 2.521 against 2.966 before.
+- **speed mean: FAIL.** Daily lead days worse than GFS: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]. Hourly lead days worse than GFS: none. Daily MAE days 1–10 2.730 against 2.966 now.
+- **mean of daily peaks: FAIL.** Daily lead days worse than GFS: [4, 5, 6, 7, 8, 9, 10]. Hourly lead days worse than GFS: none. Daily MAE days 1–10 2.521 against 2.966 now.
 
 ### Daily maximum wind
 
-| lead | n | MAE GFS | MAE IFS | MAE vector (before) | MAE speed mean (engine) | MAE mean of daily peaks | bias GFS | bias IFS | bias vector (before) | bias speed mean (engine) | bias mean of daily peaks | speed mean (engine) − GFS [95 %] | speed mean (engine) − before [95 %] | mean of daily peaks − GFS [95 %] | mean of daily peaks − before [95 %] |
+| lead | n | MAE GFS | MAE IFS | MAE vector (current) | MAE speed mean | MAE mean of daily peaks | bias GFS | bias IFS | bias vector (current) | bias speed mean | bias mean of daily peaks | speed mean − GFS [95 %] | speed mean − current [95 %] | mean of daily peaks − GFS [95 %] | mean of daily peaks − current [95 %] |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | day 1 | 1556 | 2.212 | 2.545 | 2.621 | 2.427 | 2.187 | -1.219 | -2.341 | -2.393 | -2.160 | -1.780 | +0.215 [+0.164, +0.280] | -0.194 [-0.216, -0.174] | -0.025 [-0.067, +0.017] | -0.434 [-0.481, -0.396] |
 | day 2 | 1557 | 2.264 | 2.579 | 2.671 | 2.466 | 2.229 | -1.272 | -2.383 | -2.422 | -2.177 | -1.827 | +0.202 [+0.155, +0.261] | -0.205 [-0.230, -0.185] | -0.035 [-0.068, +0.011] | -0.443 [-0.480, -0.406] |
@@ -25,7 +25,7 @@ Plan and decision: [DAILY_MAXIMUM_WIND.md](../designs/DAILY_MAXIMUM_WIND.md). 14
 
 ### Hourly wind speed
 
-| lead | n | MAE GFS | MAE IFS | MAE vector (before) | MAE speed mean (engine) | bias GFS | bias IFS | bias vector (before) | bias speed mean (engine) | speed mean (engine) − GFS [95 %] | speed mean (engine) − before [95 %] |
+| lead | n | MAE GFS | MAE IFS | MAE vector (current) | MAE speed mean | bias GFS | bias IFS | bias vector (current) | bias speed mean | speed mean − GFS [95 %] | speed mean − current [95 %] |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | day 1 | 36949 | 1.509 | 1.498 | 1.453 | 1.407 | +0.160 | -0.441 | -0.339 | -0.141 | -0.102 [-0.117, -0.091] | -0.046 [-0.052, -0.040] |
 | day 2 | 36954 | 1.534 | 1.525 | 1.487 | 1.434 | +0.169 | -0.466 | -0.359 | -0.149 | -0.099 [-0.111, -0.086] | -0.052 [-0.056, -0.048] |
@@ -39,7 +39,7 @@ Plan and decision: [DAILY_MAXIMUM_WIND.md](../designs/DAILY_MAXIMUM_WIND.md). 14
 
 ### Sensitivity: only observed days with all 24 hours
 
-| lead | n | MAE GFS | MAE IFS | MAE vector (before) | MAE speed mean (engine) | bias GFS | bias IFS | bias vector (before) | bias speed mean (engine) | speed mean (engine) − GFS [95 %] | speed mean (engine) − before [95 %] |
+| lead | n | MAE GFS | MAE IFS | MAE vector (current) | MAE speed mean | bias GFS | bias IFS | bias vector (current) | bias speed mean | speed mean − GFS [95 %] | speed mean − current [95 %] |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | day 1 | 1111 | 2.193 | 2.389 | 2.483 | 2.301 | -1.081 | -2.193 | -2.237 | -2.010 | +0.109 [+0.051, +0.173] | -0.181 [-0.204, -0.162] |
 | day 2 | 1111 | 2.227 | 2.407 | 2.530 | 2.330 | -1.103 | -2.216 | -2.244 | -2.000 | +0.103 [+0.045, +0.171] | -0.200 [-0.225, -0.179] |
@@ -54,7 +54,7 @@ Plan and decision: [DAILY_MAXIMUM_WIND.md](../designs/DAILY_MAXIMUM_WIND.md). 14
 
 ### Daily maximum wind by station, days 1–10
 
-| station | n | MAE GFS | MAE IFS | MAE vector (before) | MAE speed mean (engine) | bias GFS | bias IFS | bias vector (before) | bias speed mean (engine) | speed mean (engine) − GFS [95 %] | speed mean (engine) − before [95 %] |
+| station | n | MAE GFS | MAE IFS | MAE vector (current) | MAE speed mean | bias GFS | bias IFS | bias vector (current) | bias speed mean | speed mean − GFS [95 %] | speed mean − current [95 %] |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | MXI0000MMGL | 1210 | 2.916 | 2.614 | 3.159 | 2.951 | -2.840 | -2.490 | -3.150 | -2.926 | +0.035 [-0.041, +0.107] | -0.209 [-0.243, -0.180] |
 | MXI0000MMLO | 1159 | 3.578 | 5.328 | 5.041 | 4.645 | -3.243 | -5.311 | -5.020 | -4.613 | +1.067 [+0.937, +1.195] | -0.395 [-0.434, -0.359] |
@@ -72,7 +72,7 @@ Plan and decision: [DAILY_MAXIMUM_WIND.md](../designs/DAILY_MAXIMUM_WIND.md). 14
 
 ### Hourly wind speed by station, days 1–3
 
-| station | n | MAE GFS | MAE IFS | MAE vector (before) | MAE speed mean (engine) | bias GFS | bias IFS | bias vector (before) | bias speed mean (engine) | speed mean (engine) − GFS [95 %] | speed mean (engine) − before [95 %] |
+| station | n | MAE GFS | MAE IFS | MAE vector (current) | MAE speed mean | bias GFS | bias IFS | bias vector (current) | bias speed mean | speed mean − GFS [95 %] | speed mean − current [95 %] |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | MXI0000MMGL | 8590 | 1.322 | 1.286 | 1.273 | 1.262 | -0.217 | -0.108 | -0.363 | -0.162 | -0.060 [-0.072, -0.041] | -0.011 [-0.020, +0.003] |
 | MXI0000MMLO | 7573 | 1.831 | 2.214 | 2.024 | 1.888 | -0.382 | -1.577 | -1.251 | -0.980 | +0.057 [+0.030, +0.090] | -0.136 [-0.150, -0.119] |

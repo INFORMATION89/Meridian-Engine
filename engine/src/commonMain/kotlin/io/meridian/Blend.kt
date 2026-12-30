@@ -23,7 +23,7 @@ import kotlin.time.Instant
 @Serializable
 public enum class ForecastModel { BEST_MATCH, GFS_GLOBAL, ECMWF_IFS, ACCUWEATHER }
 
-/** An equal-weight blend of [models] (wind: mean speed, vector direction); [spread] is per hour. Precipitation probability is null. */
+/** An equal-weight blend of [models] (wind as vectors); [spread] has one entry per hour. Precipitation probability is null. */
 @Serializable
 public data class Blend(val forecast: Forecast, val spread: List<HourSpread>, val models: List<ForecastModel>)
 
@@ -43,7 +43,6 @@ private const val HALF_TURN = 180
 private const val FULL_TURN = 360
 private const val DIRECTION_SCALE = 1e6 // direction is rounded to 6 decimals
 private const val PERCENT = 100.0
-private const val NO_RESULTANT_KMH = 1e-9 // below this the wind vectors have cancelled
 private const val MIN_MODELS = 2
 private const val HOURS_PER_DAY = 24
 private fun List<Double?>.mean(): Double? = filterNotNull().takeIf { it.isNotEmpty() }?.average()
@@ -62,26 +61,22 @@ private fun blendedCondition(precipitationMm: Double?, temperatureC: Double?, cl
     else -> WeatherCondition.CLEAR
 }
 
-/**
- * Direction of the mean wind vector: 350 and 10 degrees give 0, not 180. Null when no model has both speed and direction,
- * or when the vectors cancel (opposing or calm winds), which leaves no direction to report.
- */
-private fun windDirectionOf(hours: List<Hour>): Double? {
+/** Mean of the wind vectors as (km/h, degrees): 350 and 10 degrees give 0, not 180. */
+private fun windOf(hours: List<Hour>): Pair<Double, Double>? {
     val winds = hours.mapNotNull { h -> h.windKmh?.let { speed -> h.windDirectionDegrees?.let { speed to it * PI / HALF_TURN } } }
+    if (winds.isEmpty()) return null
     val u = winds.map { (speed, angle) -> -speed * sin(angle) }.average()
     val v = winds.map { (speed, angle) -> -speed * cos(angle) }.average()
-    // With no winds u and v are NaN, which fails the comparison too.
-    if (!(hypot(u, v) >= NO_RESULTANT_KMH)) return null
-    return round((atan2(-u, -v) * HALF_TURN / PI + FULL_TURN) % FULL_TURN * DIRECTION_SCALE) / DIRECTION_SCALE % FULL_TURN
+    return hypot(u, v) to round((atan2(-u, -v) * HALF_TURN / PI + FULL_TURN) % FULL_TURN * DIRECTION_SCALE) / DIRECTION_SCALE % FULL_TURN
 }
 
 private fun blendHour(time: Instant, hours: List<Hour>): Pair<Hour, HourSpread> {
     val temperature = hours.map { it.temperatureC }
     val precipitation = hours.map { it.precipitationMm }
+    val wind = windOf(hours)
     val cloud = hours.map { it.cloudPercent }.mean()
     val hour = Hour(
-        time, temperature.mean(), hours.map { it.apparentTemperatureC }.mean(), null, precipitation.mean(),
-        hours.map { it.windKmh }.mean(), windDirectionOf(hours),
+        time, temperature.mean(), hours.map { it.apparentTemperatureC }.mean(), null, precipitation.mean(), wind?.first, wind?.second,
         hours.map { it.gustKmh }.mean(), cloud, hours.firstNotNullOfOrNull { it.uvIndex },
         blendedCondition(precipitation.mean(), temperature.mean(), cloud), hours.firstNotNullOfOrNull { it.isDay },
     )

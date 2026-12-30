@@ -1,0 +1,139 @@
+{
+  "accessDate": "2026-12-30",
+  "runs": {
+    "first": "2026-10-01",
+    "last": "2026-12-20",
+    "hourUtc": 0,
+    "count": 81
+  },
+  "forecastUrlExample": "https://single-runs-api.open-meteo.com/v1/forecast?latitude=20.5218&longitude=-103.3112&elevation=1528.9&run=2026-10-01T00:00&models=gfs_global,ecmwf_ifs&forecast_days=11&timezone=auto&timeformat=unixtime&wind_speed_unit=ms&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,uv_index,weather_code,is_day",
+  "forecastHashes": "forecasts.sha256 (of the stored JSON: generationtime_ms removed, keys sorted)",
+  "stations": [
+    {
+      "id": "MXI0000MMGL",
+      "latitude": 20.5218,
+      "longitude": -103.3112,
+      "elevationM": 1528.9,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMGL_2026.psv",
+      "bytes": 6933033,
+      "sha256": "0b8592a2f55b3edc25c407f719a12f43a91f1c6556de50f16a3b71778b31edf6"
+    },
+    {
+      "id": "MXI0000MMLO",
+      "latitude": 20.9833,
+      "longitude": -101.4833,
+      "elevationM": 1815.4,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMLO_2026.psv",
+      "bytes": 5563272,
+      "sha256": "7b36db07b4f60b77057667db80ccfffd4866765cd9463a1de4b2456a13cd27c5"
+    },
+    {
+      "id": "MXI0000MMMD",
+      "latitude": 20.937,
+      "longitude": -89.6577,
+      "elevationM": 11.6,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMMD_2026.psv",
+      "bytes": 10233658,
+      "sha256": "2a07ebb9848efa4335cf2f38ffa2d7e608ea1f82df55572779a1756201bd4f52"
+    },
+    {
+      "id": "MXI0000MMMM",
+      "latitude": 19.8499,
+      "longitude": -101.0255,
+      "elevationM": 1838.8,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMMM_2026.psv",
+      "bytes": 7070918,
+      "sha256": "36f9a371c759126172c127e1cfe47ff9c7e084e4a071108427f52e11cc3fc728"
+    },
+    {
+      "id": "MXI0000MMMX",
+      "latitude": 19.4363,
+      "longitude": -99.0721,
+      "elevationM": 2229.9,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMMX_2026.psv",
+      "bytes": 9253096,
+      "sha256": "c800ff255f34f8020542a328ba0ffca2f0165139bf0bc18aeb6c6f2b892e5bc5"
+    },
+    {
+      "id": "MXI0000MMMY",
+      "latitude": 25.7785,
+      "longitude": -100.1069,
+      "elevationM": 389.5,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMMY_2026.psv",
+      "bytes": 6498904,
+      "sha256": "dd1038523c8ed3ab931f1202ffccd84fd476f0a98fc9e658f02b19c18d4622ad"
+    },
+    {
+      "id": "MXI0000MMMZ",
+      "latitude": 23.1614,
+      "longitude": -106.2661,
+      "elevationM": 11.6,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMMZ_2026.psv",
+      "bytes": 6420136,
+      "sha256": "486d29b642696d71b0efb857ed3d938b83e3da651d9a82a4928d666f27c732a7"
+    },
+    {
+      "id": "MXI0000MMPR",
+      "latitude": 20.6801,
+      "longitude": -105.2542,
+      "elevationM": 7.0,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMPR_2026.psv",
+      "bytes": 6473942,
+      "sha256": "e90dfe36c7132e4305fec26168ee118b87ee6f5416c5b0930dfc775e68e357c1"
+    },
+    {
+      "id": "MXI0000MMQT",
+      "latitude": 20.6173,
+      "longitude": -100.1857,
+      "elevationM": 1919.0,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMQT_2026.psv",
+      "bytes": 9523919,
+      "sha256": "7bb3197409a2cf4bb639a8c81b1085f4e584c7067f864ac7aa59547d8c664cd9"
+    },
+    {
+      "id": "MXI0000MMSM",
+      "latitude": 19.75,
+      "longitude": -99.0167,
+      "elevationM": 2244.9,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMSM_2026.psv",
+      "bytes": 8459602,
+      "sha256": "8fa8cc6e5c6fe6162162106643b8ea47dbe80e7725cdf4b1017124465cc4b821"
+    },
+    {
+      "id": "MXI0000MMSP",
+      "latitude": 22.2543,
+      "longitude": -100.9308,
+      "elevationM": 1839.5,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMSP_2026.psv",
+      "bytes": 9528104,
+      "sha256": "0c4109002f1ad51613faecbfd187a69d42cd73b650510f1470a24ee1e40447ad"
+    },
+    {
+      "id": "MXI0000MMTO",
+      "latitude": 19.3371,
+      "longitude": -99.566,
+      "elevationM": 2580.4,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMTO_2026.psv",
+      "bytes": 7662482,
+      "sha256": "04b626b0ed7c7b7d1ccfa6a72191443b0f3dc0b143b63a0a10430818c5408195"
+    },
+    {
+      "id": "MXI0000MMTP",
+      "latitude": 14.7943,
+      "longitude": -92.37,
+      "elevationM": 29.6,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMTP_2026.psv",
+      "bytes": 5759460,
+      "sha256": "209cd9dca8da781376aa58df5e0b0a28128410a7034eadcfa5d92b8bd178c221"
+    },
+    {
+      "id": "MXI0000MMZC",
+      "latitude": 22.8971,
+      "longitude": -102.6869,
+      "elevationM": 2176.6,
+      "url": "https://noaa-ghcnh-pds.s3.amazonaws.com/hourly/access/by-year/2026/psv/GHCNh_MXI0000MMZC_2026.psv",
+      "bytes": 5137799,
+      "sha256": "7e2b5444b1c97ac3c1359191650767cbb4e437c87b53f6ef1141b078d466b1d9"
+    }
+  ]
+}

@@ -15,38 +15,25 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.util.Locale
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.hypot
-import kotlin.math.sin
 import kotlin.time.Duration.Companion.hours
 
 // Scores the wind candidates of docs/designs/DAILY_MAXIMUM_WIND.md on identical samples.
 
-/** Column order of every wind sample. FIX is the engine's own blend; PEAKS is the mean of each model's daily maximum. */
-private val WIND_METHODS = listOf("GFS", "IFS", "vector (before)", "speed mean (engine)", "mean of daily peaks")
+/** Column order of every wind sample. BEFORE is the engine's own blend; PEAKS is the mean of each model's daily maximum. */
+private val WIND_METHODS = listOf("GFS", "IFS", "vector (current)", "speed mean", "mean of daily peaks")
 private const val GFS = 0
 private const val BEFORE = 2
 private const val FIX = 3
 private const val PEAKS = 4
-private const val HALF_TURN = 180.0
 private const val COMPLETE_DAY = 24
 private val BLOCKS = listOf(1, BLOCK_DAYS, 14)
 
-/** The blend as it was before D-002: hourly speed is the length of the mean wind vector. */
-private fun vectorBlend(run: Run): Forecast {
+/** Candidate 1: the engine blend with each hour's speed replaced by the plain mean of the models' speeds. */
+private fun speedMean(run: Run): Forecast {
     val hourly = run.blend.hourly.mapIndexed { i, hour ->
-        val winds = run.models.mapNotNull { m ->
-            val h = m.hourly.getOrNull(i)
-            val speed = h?.windKmh
-            val from = h?.windDirectionDegrees
-            if (speed == null || from == null) null else speed to from * PI / HALF_TURN
-        }
-        val length = winds.takeIf { it.isNotEmpty() }?.let { w ->
-            hypot(w.map { (s, a) -> s * sin(a) }.average(), w.map { (s, a) -> s * cos(a) }.average())
-        }
-        hour.copy(windKmh = length)
+        val speeds = run.models.mapNotNull { it.hourly.getOrNull(i)?.windKmh }
+        hour.copy(windKmh = speeds.takeIf { it.isNotEmpty() }?.average())
     }
     val byDate = hourly.groupBy { it.time.toLocalDateTime(run.zone).date }
     val daily = run.blend.daily.map { day ->
@@ -90,7 +77,7 @@ class WindSamples {
     val complete = mutableListOf<Sample>()
 
     fun add(station: String, date: LocalDate, run: Run, observed: Observations) {
-        val variants = listOf(Run(run.models, vectorBlend(run), run.zone), run, Run(run.models, meanOfPeaks(run), run.zone))
+        val variants = listOf(run, Run(run.models, speedMean(run), run.zone), Run(run.models, meanOfPeaks(run), run.zone))
         val ignored = mutableMapOf<String, Int>()
         val h = variants.map { v -> hourlySamples(station, date, v, observed, ignored).filter { it.quantity == Variable.WIND.label } }
         hourly += join(h[0], h[1], h[2])
@@ -120,7 +107,7 @@ private fun table(title: String, first: String, rows: List<Pair<String, List<Sam
     appendLine("### $title\n")
     val errors = WIND_METHODS.indices.filter { it != PEAKS || PEAKS in candidates }
     val headers = listOf(first, "n") + errors.map { "MAE ${WIND_METHODS[it]}" } + errors.map { "bias ${WIND_METHODS[it]}" } +
-        candidates.flatMap { c -> listOf("${WIND_METHODS[c]} − GFS [95 %]", "${WIND_METHODS[c]} − before [95 %]") }
+        candidates.flatMap { c -> listOf("${WIND_METHODS[c]} − GFS [95 %]", "${WIND_METHODS[c]} − current [95 %]") }
     appendLine("| ${headers.joinToString(" | ")} |")
     appendLine("|${"---|".repeat(headers.size)}")
     for ((label, samples) in rows) {
@@ -144,7 +131,7 @@ private fun gate(samples: WindSamples, candidate: Int): String {
     val pass = daily.isEmpty() && hourly.isEmpty() && better
     return "- **${WIND_METHODS[candidate]}: ${if (pass) "PASS" else "FAIL"}.** Daily lead days worse than GFS: " +
         "${daily.ifEmpty { "none" }}. Hourly lead days worse than GFS: ${hourly.ifEmpty { "none" }}. " +
-        "Daily MAE days 1–10 ${f(mae(samples.daily, candidate))} against ${f(mae(samples.daily, BEFORE))} before."
+        "Daily MAE days 1–10 ${f(mae(samples.daily, candidate))} against ${f(mae(samples.daily, BEFORE))} now."
 }
 
 private fun windResults(samples: WindSamples, label: String, stations: Int, runs: String, excludedRuns: Int): String = buildString {

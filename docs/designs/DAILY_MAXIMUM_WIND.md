@@ -28,3 +28,26 @@ The owner approved the Opus review's amendment on 2026-12-30 (D-002 in `docs/DEC
 - **Candidate 3:** keep the old blend, or use GFS alone for this field.
 - **Holdout:** the same 14 airports and screens, 00 UTC runs from 2026-10-01 to 2026-12-20, observations to the end of 2026-12-20 (later lead days of the last runs are dropped, as in task 38). No weight or threshold is fitted on it.
 - **Gate, on point estimates:** daily maximum MAE no higher than GFS on any of lead days 1 to 10, hourly speed MAE no higher than GFS on any of lead days 1 to 3, and pooled daily maximum MAE lower than the old blend's.
+
+## Result: not shipped
+
+**Model:** Claude Sonnet 5.6 (`claude-sonnet-5-6`). 2026-12-30.
+
+Both candidates fail the gate, so the engine is unchanged and still blends wind as vectors. Full tables, with intervals, stations and sensitivity checks: [holdout](../reports/WIND_SPEED_HOLDOUT.md) and [June to September](../reports/WIND_SPEED_DIAGNOSTIC.md).
+
+Daily maximum wind MAE, lead days 1 to 10, m/s (holdout, 9,915 station-days, runs 2026-10-01 to 2026-12-20):
+
+| GFS alone | Current blend | Candidate 1, speed mean | Candidate 2, mean of daily peaks |
+|---|---|---|---|
+| 2.013 | 2.520 | 2.337 | 2.159 |
+
+- Candidate 1 beats the current blend (difference -0.183, 95 % interval -0.195 to -0.168) but is worse than GFS on every lead day (+0.324 pooled, +0.293 to +0.348).
+- Candidate 2 is also worse than GFS on every lead day (+0.146 pooled).
+- Candidate 1's hourly speed, lead days 1 to 3, is better than both the current blend (-0.029) and GFS (-0.067). The pre-registered order ships it only if the daily gate also passes.
+- Every method reads daily peaks too low. GFS is the least low (bias -1.54, against -2.17 for candidate 1), and IFS is lower than GFS, so averaging the two cannot close the gap on this sample.
+
+June to September, already seen, agrees: GFS 2.376, current 2.966, candidate 1 2.730, candidate 2 2.521.
+
+Candidate 3 (keep the current blend, or use GFS alone for daily maximum wind) is left to the owner: nothing changes until the owner decides. These results cover 14 Mexican airports and these months only.
+
+Reproduce: `python3 datasets/task38_blend/fetch.py observations --holdout`, then `forecasts --holdout`, then `./gradlew :tools:verification:windEvaluation -Pholdout`. Inputs are pinned in [datasets/wind_holdout](../../datasets/wind_holdout/).
