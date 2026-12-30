@@ -23,6 +23,12 @@ on:
       - '.github/workflows/android-sample.yml'
   workflow_dispatch:
     inputs:
+      release_tag:
+        description: Draft release tag for the exact Android ZIP to test
+        type: string
+      dev_package_run:
+        description: Android package workflow dispatch run ID for a dev ZIP
+        type: string
       live:
         description: 'Also read live Open-Meteo and the live SMN feed for Mexico City'
         type: boolean
@@ -30,6 +36,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: android-sample-${{ github.event.pull_request.number || github.ref }}
@@ -80,10 +87,21 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
-      - name: Build the Android zip and inspect it
+      - name: Download the selected Android ZIP
+        if: github.event_name == 'workflow_dispatch' && (inputs.release_tag != '' || inputs.dev_package_run != '')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          DEV_PACKAGE_RUN: ${{ inputs.dev_package_run }}
+        run: bash ci/android-package/download-verified-zip.sh dist
+      - name: Build the Android ZIP
+        if: github.event_name != 'workflow_dispatch' || (inputs.release_tag == '' && inputs.dev_package_run == '')
         run: |
           ./gradlew --warning-mode=all --stacktrace :engine:bundleAndroidMainAar :meridian-storage-sqlite:bundleAndroidMainAar
           ci/android-package/build-zip.sh "ci-${{ github.run_id }}" dist
+      - name: Inspect the exact ZIP and extract both AARs
+        run: |
           python3 -I ci/android-package/inspect.py dist/meridian-android-*.zip samples/android-app/gradle-aar.lockfile
           mkdir -p "$AAR_DIR"
           unzip -qj dist/meridian-android-*.zip '*.aar' -d "$AAR_DIR"
