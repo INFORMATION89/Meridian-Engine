@@ -1,8 +1,8 @@
 # Meridian — what to do next
 
-**Updated:** 2026-12-14
+**Updated:** 2026-12-29
 
-**Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. P1 is ready for owner feedback. Distributed Android qualification passes on emulators (physical phone pending); scientific blend evaluation remains open.
+**Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. P1 is ready for owner feedback. Distributed Android qualification passes on emulators and on one phone (Pixel 7, Android 18 Beta 1); scientific blend evaluation remains open.
 This file is the task list. Follow the active delivery priorities and task prerequisites; independent tasks may proceed separately. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## P1. macOS menu bar preview — built for owner feedback
@@ -11,7 +11,7 @@ This file is the task list. Follow the active delivery priorities and task prere
 - **First slice:** condition and temperature in the menu bar; location, apparent temperature, high/low, hourly/daily forecast; manual location and refresh, bounded automatic refresh, last successful result with original timestamp and stale indicator, errors, credits, engine version and quit. Best Match default. Keep any persistence opt-in; no location tracking, alerts notifications, maps, radar, model dashboard or auto-updater.
 - **Done when:** a runnable .app is available privately; deterministic JSON/error tests pass, one limited live smoke and physical Mac owner feedback are recorded separately, process cancellation/cleanup and freshness are verified, app size/idle memory/refresh latency and license contents are reported. Do not treat this as Android SDK or native engine qualification.
 - **Order:** finish an already active Android qualification batch if applicable; otherwise P1 can come first. Keep Android qualification and task 38's scientific gate unchanged. No public release.
-- **Evidence:** the [sample and build instructions](samples/macos-preview/README.md) record the local launch, offline tests, bundled CLI live result and measurements. The first slice stops for owner feedback. [PR #100](https://github.com/INFORMATION89/Meridian-Engine/pull/100)
+- **Evidence:** the [sample and build instructions](samples/macos-preview/README.md) record the local launch, offline tests, bundled CLI live result and measurements. The first slice stops for owner feedback. [PR #100](https://github.com/INFORMATION89/Meridian-Engine/pull/100). A follow-up on `codex/preview-hig-fixes` pins current conditions above bounded scrolling detail, shows the temperature in the menu bar and adds formatting tests; an on-screen check with fixtures passed, and dark appearance plus a live forecast are still pending.
 
 ## Models
 
@@ -28,7 +28,7 @@ Use the **Meridian-Engine** cloud environment (it allows `dl.google.com` for And
 
 ```text
 Repository: INFORMATION89/Meridian-Engine. Read AGENTS.md, then continue.md. Do task <N> only.
-Open the PR with .github/pull_request_template.md, push in 1-3 commits, and finish with the AGENTS.md report.
+Open the PR with .github/pull_request_template.md, push in 1-3 commits, and finish with the short report from AGENTS.md.
 ```
 
 Follow the model attribution rule in [AGENTS.md](AGENTS.md#model-attribution). Use the `Co-Authored-By` and `Claude-Session` trailers when working in Claude Code.
@@ -50,7 +50,7 @@ Follow the model attribution rule in [AGENTS.md](AGENTS.md#model-attribution). U
 - **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
 - PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
 - **Android distribution qualification (2026-12-14):** the distributed AARs, not the Gradle projects, now run the standalone sample. `ci/android-package/inspect.py` checks the zip (contents, classes, manifests, licence, credits, and that `THIRD-PARTY-NOTICES.md` lists exactly the modules an app ships; it found `kotlinx-coroutines-slf4j` missing, now listed). `samples/android-app` takes `-Pmeridian.aarDir=<dir>` (lock file `gradle-aar.lockfile`); `android-sample.yml` runs it on x86_64 emulators at API 29 and 36 and uploads a debug APK. Local arm64 emulators at API 29 and 36 passed, including a live read. No engine change.
-- **Next for Android:** the owner installs that APK on a phone (`ci/android-package/DEVICE-TEST.txt`) and reports the result. Then Solstice can adopt the zip when its live-data milestone is ready. Task 38 remains paused until a matched dataset and evaluation window are approved.
+- **Next for Android:** the owner's phone test passed on a Pixel 7 (recorded on [PR #103](https://github.com/INFORMATION89/Meridian-Engine/pull/103)). The rest of A1 is in the handoff linked under "Next". Solstice can adopt the zip when its live-data milestone is ready.
 - Known limits: the AAR classes are Java 21 bytecode and have no POMs; only AGP 9.3.1, Kotlin 2.4.21 and JDK 21 are tested; R8/minified builds are untested.
 - Still unverified: Android ARM64 devices, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices in a published release.
 
@@ -73,7 +73,7 @@ v0.1 as planned is a desktop CLI. It leaves out things a weather app needs: mobi
 
 ## Next: finish P1, then A1 (Android package) and U1 (US alerts)
 
-The plan is [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md): the steps that close P1, then A1, which tags `v0.1.0-alpha.1` as a draft release and checks that exact zip, and U1, which adds NWS alerts for the US. Solstice 1.0 waits for both (owner, 2026-12-21). The old progress estimates (2026-11-29) are dropped as out of date.
+**Start here:** [docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md](docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md) lists the open pull requests as 12 tasks, in order. The product plan is [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md): the steps that close P1, then A1, which tags `v0.1.0-alpha.1` as a draft release and checks that exact zip, and U1, which adds NWS alerts for the US. Solstice 1.0 waits for both (owner, 2026-12-21). The old progress estimates (2026-11-29) are dropped as out of date.
 
 ## M0.2 tasks
 
@@ -221,9 +221,15 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 - **Done when:** CLI tests and the packaging matrix pass.
 - **Status:** implemented by Sonnet. CLI tests, detekt, engine desktopTest and the examples pass locally. Live per-model coverage check added to `ci/cli_live_smoke.py`; Opus dispatches the live workflow. Also removed the file-wide suppress in `Blend.kt` (Z3) and fixed the single-model fixture answer. **Live:** the first run failed because Open-Meteo gives ECMWF IFS UV the unit `"undefined"`; Opus fixed the parser (`ffc2039`). [Live run 47724550156](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47724550156) on Windows and macOS: GFS, IFS and blend each 48 hours for Mexico City, 100 % non-null temperature, precipitation, wind and cloud.
 
-### 38. Compare the blend fairly — paused
+### 38. Compare the blend fairly — dataset approved, ready
 - **Archive gap:** the existing Mexico baseline uses 2025 observations. Open-Meteo Single Runs lists GFS coverage from April 2026. As recorded in the [model decision](docs/decisions/V0_1_SECOND_FORECAST_SOURCE.md), review a bounded 2025 NOAA GFS archive extract or propose a new matched evaluation window.
 - **Harness:** deleted in Z2; it reproduces at `4671353`. Port only what this comparison needs into a non-shipped `tools/` module.
+- **[Opus] Dataset recommendation (2026-12-14), approved by the owner on 2026-12-14.** Use a new matched window instead of the 2025 archive: **1 June to 30 September 2026** (rainy season, 122 daily 00 UTC runs).
+  - **Forecasts:** Open-Meteo [Single Runs API](https://open-meteo.com/en/docs/single-runs-api), `models=gfs_global,ecmwf_ifs` in one call per station and run. This is the same processed data the engine blends, so the result measures what ships. A test call for `run=2026-06-01T00:00` at Mexico City returned both models. Best Match is not available per run (the API answered "model run is not available"), so the comparison is blend vs GFS vs IFS; Best Match is left out and the report says so. IFS runs in the window are all Cycle 50R1 (from 12 May 2026). CC BY 4.0, free non-commercial tier: about 6,000 calls over several days, well inside the limits.
+  - **Observations:** NOAA NCEI [GHCNh](https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly), the successor of ISD (ISD stopped at 24 Aug 2025). Open, no account, from the NODD bucket [`noaa-ghcnh-pds`](https://registry.opendata.aws/noaa-ghcnh/). On 2026-12-14 its 2026 folder held 95 Mexican station files updated that day. Spot checks: Mexico City airport (`MXI0000MMMX`) has 870-1,080 reports a month all year with temperature, wind and humidity but no precipitation amounts; Tacubaya SYNOP (`MXM00076680`) has temperature and precipitation from April. Use SYNOP stations for precipitation and SYNOP plus ICAO stations for temperature and wind. Fix the station rule before looking at results: at least 80 % of hours with valid temperature in the window. Check the precipitation accumulation period in the GHCNh documentation before pairing. Not committed to Git; a download step and hash manifest pin it, as in M0.3.
+  - **Why not the 2025 NCAR GFS archive (`d084001`):** it needs our own GRIB decoding and interpolation (a new tool and probably a new dependency), measures a GFS pipeline different from Open-Meteo's, and is GB-scale.
+  - **Procedure:** pair each station, run and lead hour (days 1-3 hourly, days 1-10 daily) for GFS, IFS and the engine's equal-weight blend on identical pairs, with the station elevation passed to the API. Metrics: temperature and wind MAE and bias; precipitation occurrence (hit rate, false alarms, equitable threat score at 0.1 and 1 mm). Block-bootstrap by day for 95 % intervals. A gain is claimed only where the paired interval excludes zero; otherwise the report says "no detectable difference". It also states that one season and one country cannot prove the blend is better in general.
+  - **Owner decision (2026-12-14): approved.** This window and GHCNh replace the M0.3 ISD 2025 observations for task 38 only; the M0.3 baseline evidence stays as recorded. Acquisition is limited to the selected stations and the window. Adaptive weights, regional corrections and learning stay behind their own gates.
 - **Needs:** task 37.
 - **Do:** compare the blend with each model and Best Match on the Mexico sample. Report gains and losses honestly, with sample sizes. A small sample can't prove the blend is better, and the report must say so.
 - **Done when:** the report is merged and reproducible.
