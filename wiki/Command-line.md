@@ -34,6 +34,7 @@ Change what you see with these options:
 | `--days 1-10` | Number of days (10 by default) |
 | `--units imperial` | °F, inches and mph instead of °C, mm and km/h |
 | `--model gfs`, `--model ifs` | Use the NOAA GFS or ECMWF IFS model instead of Open-Meteo's best match |
+| `--model accuweather` | Use AccuWeather with your own key from the `MERIDIAN_ACCUWEATHER_KEY` environment variable (metric only, up to 12 hours and 5 days) |
 | `--json` | Print JSON for scripts instead of a table |
 | `--timeout 1-60` | Seconds to wait for the provider (15 by default) |
 

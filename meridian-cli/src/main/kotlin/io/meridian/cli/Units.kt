@@ -1,5 +1,6 @@
 package io.meridian.cli
 
+import io.meridian.ForecastModel
 import io.meridian.Problem
 import io.meridian.WeatherCondition
 import java.util.Locale
@@ -76,11 +77,24 @@ internal object ConditionText {
 }
 
 /** One plain sentence per problem. The live smoke check allow-lists these exact sentences (ci/cli_live_smoke.py). */
-internal fun Problem.sentence(): String = when (this) {
+internal fun Problem.sentence(model: ForecastModel = ForecastModel.BEST_MATCH): String =
+    if (model == ForecastModel.ACCUWEATHER) accuWeatherSentence() else openMeteoSentence()
+
+private fun Problem.accuWeatherSentence(): String = when (this) {
+    Problem.KEY_REJECTED -> "AccuWeather did not accept the key. Set MERIDIAN_ACCUWEATHER_KEY to your own AccuWeather API key."
+    Problem.RATE_LIMITED -> "AccuWeather is limiting requests or is unavailable. Check your plan's limit and try again later."
+    Problem.OFFLINE, Problem.TIMEOUT -> "Could not reach AccuWeather in time. Check your internet connection."
+    Problem.SOURCE_ERROR -> "AccuWeather is not available right now."
+    Problem.BAD_RESPONSE -> "AccuWeather sent data that Meridian could not use."
+    Problem.STORAGE_ERROR -> "Something went wrong inside Meridian."
+}
+
+private fun Problem.openMeteoSentence(): String = when (this) {
     Problem.RATE_LIMITED -> "Open-Meteo's free request limit was reached. Try again in a few minutes."
     Problem.TIMEOUT -> "Open-Meteo did not answer in time."
     Problem.OFFLINE -> "Could not reach Open-Meteo. Check your internet connection."
     Problem.SOURCE_ERROR -> "Open-Meteo is not available right now."
     Problem.BAD_RESPONSE -> "Open-Meteo sent data that Meridian could not use."
-    Problem.STORAGE_ERROR -> "Something went wrong inside Meridian."
+    // Open-Meteo takes no key, so this cannot happen here.
+    Problem.STORAGE_ERROR, Problem.KEY_REJECTED -> "Something went wrong inside Meridian."
 }
