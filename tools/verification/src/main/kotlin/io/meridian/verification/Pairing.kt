@@ -31,7 +31,7 @@ private const val KMH_PER_MS = 3.6
 private const val HOURLY_LEAD_HOURS = 72
 private const val HOURS_PER_DAY = 24
 const val DAILY_LEAD_DAYS = 10
-private const val MIN_OBSERVED_HOURS = 20
+const val MIN_OBSERVED_HOURS = 20
 
 enum class Daily(val label: String, val variable: Variable) {
     MAX_TEMPERATURE("daily maximum temperature", Variable.TEMPERATURE),
@@ -92,7 +92,10 @@ fun hourlySamples(station: String, date: LocalDate, run: Run, observed: Observat
 private fun dailyValue(daily: Daily, values: List<Double>): Double = if (daily == Daily.MIN_TEMPERATURE) values.min() else values.max()
 
 /** Local days 1..10 (day 1 is the run date): 24 forecast hours, at least 20 observed hours. */
-fun dailySamples(station: String, date: LocalDate, run: Run, observed: Observations, excluded: MutableMap<String, Int>): List<Sample> {
+fun dailySamples(
+    station: String, date: LocalDate, run: Run, observed: Observations, excluded: MutableMap<String, Int>,
+    minObservedHours: Int = MIN_OBSERVED_HOURS,
+): List<Sample> {
     val byDay = run.models.map { forecast -> forecast.hourly.groupBy { it.time.toLocalDateTime(run.zone).date } }
     val blendDays = run.blend.daily.associateBy { it.date }
     return Daily.entries.flatMap { daily ->
@@ -113,7 +116,7 @@ fun dailySamples(station: String, date: LocalDate, run: Run, observed: Observati
             val values = all(models + blended)
             val start = day.atStartOfDayIn(run.zone)
             val truth = (0 until HOURS_PER_DAY).mapNotNull { observed[daily.variable, start + it.hours] }
-            if (values == null || truth.size < MIN_OBSERVED_HOURS) {
+            if (values == null || truth.size < minObservedHours) {
                 val reason = if (values == null) "forecast missing" else "observation missing"
                 excluded.merge("${daily.label}: $reason", 1, Int::plus)
                 null

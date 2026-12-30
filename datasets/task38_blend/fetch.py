@@ -29,6 +29,8 @@ FIRST_RUN, LAST_RUN = dt.date(2026, 6, 1), dt.date(2026, 9, 30)
 HOURLY = ("temperature_2m,apparent_temperature,precipitation_probability,precipitation,wind_speed_10m,"
           "wind_direction_10m,wind_gusts_10m,cloud_cover,uv_index,weather_code,is_day")
 MIN_INTERVAL_S = 1.1  # at most one Open-Meteo request per second
+# The wind speed holdout (docs/designs/DAILY_MAXIMUM_WIND.md), fixed before its data was downloaded.
+HOLDOUT_FIRST_RUN, HOLDOUT_LAST_RUN = dt.date(2026, 10, 1), dt.date(2026, 12, 20)
 
 
 def runs():
@@ -162,8 +164,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("step", choices=["observations", "forecasts", "manifest", "select"])
     parser.add_argument("--data", default="~/Developer/meridian-eval-data")
+    parser.add_argument("--holdout", action="store_true", help="the wind holdout window, in DATA/wind-holdout")
     args = parser.parse_args()
     data = pathlib.Path(args.data).expanduser()
+    if args.holdout:
+        global FIRST_RUN, LAST_RUN, HERE
+        FIRST_RUN, LAST_RUN = HOLDOUT_FIRST_RUN, HOLDOUT_LAST_RUN
+        HERE = HERE.parent / "wind_holdout"
+        HERE.mkdir(exist_ok=True)
+        data = data / "wind-holdout"
     if args.step == "observations":
         observations(data, [f"{PREFIX}GHCNh_{station}_2026.psv" for station in STATIONS])
     else:

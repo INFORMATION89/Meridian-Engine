@@ -34,3 +34,19 @@ tasks.register<JavaExec>("blendEvaluation") {
         rootProject.file("docs/reports/TASK38_BLEND_RESULTS.md").path,
     )
 }
+
+// ./gradlew :tools:verification:windEvaluation [-Pholdout]  (writes docs/reports/WIND_SPEED_*.md)
+tasks.register<JavaExec>("windEvaluation") {
+    group = "verification"
+    description = "Scores the wind speed candidates on the June to September sample, or with -Pholdout on the holdout."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("io.meridian.verification.WindEvaluationKt")
+    val holdout = providers.gradleProperty("holdout").isPresent
+    val data = providers.gradleProperty("data").orElse(System.getProperty("user.home") + "/Developer/meridian-eval-data").get()
+    args(
+        if (holdout) "$data/wind-holdout" else data,
+        rootProject.file(if (holdout) "datasets/wind_holdout" else "datasets/task38_blend").path,
+        rootProject.file("docs/reports/WIND_SPEED_${if (holdout) "HOLDOUT" else "DIAGNOSTIC"}.md").path,
+        if (holdout) "holdout" else "diagnostic (June to September 2026, already seen)",
+    )
+}

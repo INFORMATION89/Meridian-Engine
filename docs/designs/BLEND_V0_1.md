@@ -31,7 +31,7 @@ public data class HourSpread(val time: Instant,
 - **Request:** one Open-Meteo request with both models (`models=` the GFS Global and ECMWF IFS HRES 9 km ids from the Open-Meteo docs; confirm both ids in the live check). It uses the shared budget at its real call weight.
 - **Per hour, per field:**
   - The mean of the models that have a value. With one, that value. With none, `null`.
-  - Wind is the mean of the u and v components, converted back to speed and direction. Gusts are a plain mean.
+  - Wind speed and gusts are plain means. Wind direction is that of the mean u and v components (D-002, [DAILY_MAXIMUM_WIND.md](DAILY_MAXIMUM_WIND.md)).
 - **Not blended:**
   - `precipitationProbabilityPercent` is `null`: deterministic models have none, and agreement is not a probability.
   - `uvIndex` and `isDay` come from the first model that has them.
@@ -75,7 +75,7 @@ public data class HourSpread(val time: Instant,
 - **Request.** `hourly` + `daily` only (no `current`: the blend takes its current from the blended hours). Call weight = the forecast weight times 2 models (the pricing page states no model multiplier, so this assumes one; it is cautious because the request has no current block).
 - **Cache keys.** `forecast:<lat>:<lon>` (Best Match, unchanged), `forecast:<MODEL>:<lat>:<lon>` for GFS/IFS, `blend:<lat>:<lon>`.
 - **Spread.** Population standard deviation. With fewer than two values at an hour every spread field is null.
-- **Wind.** Mean of u and v (`u = -speed*sin(dir)`, `v = -speed*cos(dir)`); a model with speed but no direction is left out of the wind mean. Direction is rounded to 6 decimals.
+- **Wind.** Speed is the mean of the models' speeds. Direction is that of the mean of u and v (`u = -speed*sin(dir)`, `v = -speed*cos(dir)`); a model with speed but no direction counts for speed only. Direction is `null` when the vectors cancel, and is rounded to 6 decimals.
 - **WeatherCondition mapping.** Blended precipitation >= 0.1 mm/h: rain, or snow at <= 0 °C. By intensity: below 2.5 mm/h light (`RAIN_LIGHT`/`SNOW_LIGHT`), below 7.6 moderate, else heavy. Otherwise cloud >= 88 % `OVERCAST`, >= 50 % `PARTLY_CLOUDY`, else `CLEAR` (null when cloud is null). `MAINLY_CLEAR` is not used. A day's condition is the highest-ordinal condition of its blended hours (snow above rain above cloud), not a vote.
 - **Daily.** Dates and sun times come from the first model that has them. A day with fewer than 24 blended hours has null values but keeps its date and sun times. A 23-hour local day (clock change) would therefore be null; Mexico has no clock change now.
 - **Current.** Humidity is null (not requested hourly). The blended hour that contains the source clock's `now`; null if none does.

@@ -36,17 +36,17 @@ class BlendTest {
     private val mexicoCity = LatLon(19.4326, -99.1332)
 
     /** Builds `{time, <variable>_<model>...}` hourly columns plus a daily block with sun times for each model. */
-    private fun body(hours: Int, vararg models: Pair<String, Map<String, List<Double?>>>): String {
+    private fun body(hours: Int, vararg models: Pair<String, Map<String, List<Double?>>>, from: Long = start, offset: Int = -21_600): String {
         val days = (hours + 23) / 24
         fun column(values: List<Double?>) = values.joinToString(",", "[", "]") { it?.toString() ?: "null" }
         val hourly = models.flatMap { (id, columns) -> columns.map { (key, values) -> "\"${key}_$id\":${column(values)}" } }
         val units = models.flatMap { (id, columns) -> columns.keys.map { "\"${it}_$id\":\"${UNITS.getValue(it).first()}\"" } }
         val daily = models.flatMapIndexed { index, (id, _) ->
-            listOf("sunrise", "sunset").map { "\"${it}_$id\":${column(List(days) { day -> (start + day * 86_400L + 3_600 * (index + 1)).toDouble() })}" }
+            listOf("sunrise", "sunset").map { "\"${it}_$id\":${column(List(days) { day -> (from + day * 86_400L + 3_600 * (index + 1)).toDouble() })}" }
         }
         val dailyUnits = models.flatMap { (id, _) -> listOf("sunrise", "sunset").map { "\"${it}_$id\":\"unixtime\"" } }
-        fun times(count: Int, step: Long) = (0 until count).joinToString(",", "[", "]") { (start + it * step).toString() }
-        return "{\"timezone\":\"America/Mexico_City\",\"utc_offset_seconds\":-21600," +
+        fun times(count: Int, step: Long) = (0 until count).joinToString(",", "[", "]") { (from + it * step).toString() }
+        return "{\"timezone\":\"America/Mexico_City\",\"utc_offset_seconds\":$offset," +
             "\"hourly_units\":{\"time\":\"unixtime\",${units.joinToString(",")}}," +
             "\"hourly\":{\"time\":${times(hours, 3_600)},${hourly.joinToString(",")}}," +
             "\"daily_units\":{\"time\":\"unixtime\",${dailyUnits.joinToString(",")}}," +
@@ -98,12 +98,42 @@ class BlendTest {
     }
 
     @Test
-    fun windBlendsAsVectorsSoNorthWestAndNorthEastGiveNorth() {
+    fun windDirectionBlendsAsVectorsAndSpeedAsAPlainMean() {
         val wind = { direction: Double -> mapOf("temperature_2m" to constant(1, 10.0), "wind_speed_10m" to constant(1, 10.0), "wind_direction_10m" to constant(1, direction), "wind_gusts_10m" to constant(1, 10.0 + direction / 35)) }
         val hour = blend(body(1, gfs to wind(350.0), ifs to wind(10.0)))!!.forecast.hourly.single()
         assertEquals(0.0, hour.windDirectionDegrees!!, 1e-9)
-        assertEquals(36.0 * kotlin.math.cos(10 * kotlin.math.PI / 180), hour.windKmh!!, 1e-9)
+        assertEquals(36.0, hour.windKmh!!, 1e-9)
         assertEquals(((10.0 + 350.0 / 35) + (10.0 + 10.0 / 35)) / 2 * 3.6, hour.gustKmh!!, 1e-9) // gusts: a plain mean
+    }
+
+    private fun wind(speeds: List<Double>, directions: List<Double>) = mapOf(
+        "temperature_2m" to constant(speeds.size, 10.0), "wind_speed_10m" to speeds, "wind_direction_10m" to directions,
+    )
+
+    @Test
+    fun opposingWindsKeepTheirSpeedAndHaveNoDirection() {
+        val hours = blend(
+            body(2, gfs to wind(listOf(10.0, 0.0), listOf(0.0, 90.0)), ifs to wind(listOf(10.0, 0.0), listOf(180.0, 90.0))),
+        )!!.forecast.hourly
+        assertEquals(listOf(36.0, 0.0), hours.map { it.windKmh }) // opposed, then calm
+        assertEquals(listOf(null, null), hours.map { it.windDirectionDegrees })
+    }
+
+    @Test
+    fun unequalOpposingWindsTakeTheStrongerDirectionAndTheMeanSpeed() {
+        val hour = blend(body(1, gfs to wind(listOf(10.0), listOf(90.0)), ifs to wind(listOf(4.0), listOf(270.0))))!!.forecast.hourly.single()
+        assertEquals(7.0 * 3.6, hour.windKmh!!, 1e-9)
+        assertEquals(90.0, hour.windDirectionDegrees!!, 1e-6)
+    }
+
+    @Test
+    fun theDailyMaximumWindIsTheLargestBlendedHourOnA24Or25HourDay() {
+        // Mexico City left summer time on 2022-10-30, a 25-hour day. The last hour of each model's day peaks.
+        for ((from, hours, offset) in listOf(Triple(start, 24, -21_600), Triple(1_667_106_000L, 25, -18_000))) {
+            val speeds = { peak: Double -> List(hours) { if (it == hours - 1) peak else 1.0 } }
+            val body = body(hours, gfs to wind(speeds(10.0), constant(hours, 0.0)), ifs to wind(speeds(4.0), constant(hours, 180.0)), from = from, offset = offset)
+            assertEquals(7.0 * 3.6, blend(body, from)!!.forecast.daily.first().maxWindKmh!!, 1e-9)
+        }
     }
 
     @Test
@@ -155,6 +185,15 @@ class BlendTest {
         assertNull(short.condition)
         // Sun times are copied from the first model (GFS: +1 h after midnight).
         assertEquals(Instant.fromEpochSeconds(start + 86_400 + 3_600), short.sunrise)
+    }
+
+    @Test
+    fun a23HourDayHasNoDailyMaximumWind() {
+        val spring = 1_648_965_600L // 2022-04-03 00:00 in Mexico City, when the clock skipped an hour
+        val model = wind(constant(23, 5.0), constant(23, 0.0))
+        val result = blend(body(23, gfs to model, ifs to model, from = spring), spring)!!
+        assertNull(result.forecast.daily.first().maxWindKmh)
+        assertEquals(18.0, result.forecast.hourly.last().windKmh)
     }
 
     @Test

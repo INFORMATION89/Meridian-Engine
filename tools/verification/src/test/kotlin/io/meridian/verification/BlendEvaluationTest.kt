@@ -83,7 +83,7 @@ class BlendEvaluationTest {
         assertEquals(listOf(-1.0, 3.0, 1.0), METHODS.indices.map { temperature.error(it) })
         val wind = hourly.first { it.quantity == Variable.WIND.label }
         assertEquals(5.0, wind.forecasts[0], 1e-9)
-        assertTrue(wind.forecasts[2] < 5.0) // vector mean of 350° and 10° is a little under 5 m/s
+        assertEquals(5.0, wind.forecasts[2], 1e-9) // speeds are averaged, so direction does not lower them
         val daily = dailySamples("S", RUN_DATE, run, observed, excluded)
         assertEquals(DAILY_LEAD_DAYS * Daily.entries.size, daily.size)
         assertEquals(22.0, daily.first().forecasts[2])

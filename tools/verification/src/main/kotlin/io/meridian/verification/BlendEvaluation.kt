@@ -21,7 +21,7 @@ class Coverage(val station: String, val reports: Int, val altimeter: Int, val st
     val used: Boolean get() = share >= MIN_COVERAGE
 }
 
-private fun sha256(file: File): String =
+internal fun sha256(file: File): String =
     MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
 
 private fun number(value: Double, signed: Boolean = false): String = String.format(Locale.ROOT, if (signed) "%+.3f" else "%.3f", value)
