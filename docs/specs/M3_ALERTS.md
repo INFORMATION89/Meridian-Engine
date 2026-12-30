@@ -2,7 +2,7 @@
 
 ## S4: Mexico alerts for Solstice-ready
 
-**Status:** proposed by Opus and approved by the owner on 2026-12-06 (task S4), including the rain-only limitation. S5 is done for desktop and the CLI (live runs 47603035841, 47624010853 and 47626714922; see continue.md); saving alerts on the device is S5b and the Android live read is S8. Sections below this one are the original 2026-11-23 proposal and apply only where this section points to them.
+**Status:** proposed by Opus and approved by the owner on 2026-12-06 (task S4), including the rain-only limitation. S5 is done for desktop and the CLI (live runs 47603035841, 47624010853 and 47626714922; see continue.md); saving alerts on the device is S5b and the Android live read is S8. The sections from "Original proposal" on are from 2026-11-23 and apply only where this section or U1 points to them.
 
 ### Source
 
@@ -55,6 +55,148 @@ Meridian reads the official CAP feed of Mexico's Servicio Meteorológico Naciona
 ### Done when (S5)
 
 Tests pass on the full platform matrix, and one documented live run per desktop system and the Android sample reads the real feed, within these limits.
+
+## U1: US alerts (NWS)
+
+**Status:** proposed on 2026-12-27 for task U1.1 of the [Android package plan](../handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md). Waits for the owner. Merging the PR that adds this section approves the three items under "What the owner is asked to approve". Nothing is built yet.
+
+**In short:** for a place in the US, Meridian asks the National Weather Service (NWS) which official alerts apply there, and passes them on unchanged. Mexico keeps working as it does today. Near the US and Mexico border, Meridian asks both.
+
+### What the owner is asked to approve
+
+1. **The source:** NWS directly, free and public domain, with the credit "Alerts: US National Weather Service, public domain". No NWS logo, and nothing that suggests NWS endorses the app.
+2. **What it sends:** the place rounded to two decimals, within about 1 km, goes to NWS for US places. Open-Meteo already gets the same rounded place for forecasts. Mexico's alerts still send nothing.
+3. **Two additions to Meridian's public API**, below: when the event ends, and a "partly covered" answer.
+
+### Source
+
+| Item | Finding |
+|---|---|
+| Address | `https://api.weather.gov/alerts/active?point=<lat>,<lon>&status=actual` |
+| Rights | Public domain. NWS asks that nobody changes the information and presents it as official, or implies its endorsement ([disclaimer](https://www.weather.gov/disclaimer)) |
+| Key and cost | None today. NWS says the User-Agent will be replaced by an API key one day, with no date ([API page](https://www.weather.gov/documentation/services-web-api)). If that happens, stop and ask the owner |
+| Limits | Not published. NWS asks for no more than one request every 30 seconds and may block apps that go over ([alerts page](https://www.weather.gov/documentation/services-web-alerts)) |
+| What it carries | Watches, warnings, advisories and statements of every kind, not only rain. Hazardous Weather Outlooks are left out on purpose ([API discussion](https://github.com/weather-gov/api/discussions/469)) |
+| Language | English in every example read. Whether any alert arrives in Spanish isn't confirmed |
+
+`api.weather.gov` couldn't be read from the environment this was written in, so nothing here comes from a live answer. "Live check" lists what to confirm before building.
+
+### Decisions
+
+**Ask by point, not by zone or for the whole country.** Many NWS alerts have no shape, only a list of zones. NWS says a point query finds the alerts for an exact place however they were made, and warns that zone queries can miss some ([geolocation guide](https://www.weather.gov/media/documentation/docs/NWS_Geolocation.pdf)). A national feed would send no location, but Meridian would have to ship every zone outline and keep them current. A missed warning is worse than sending a rounded place that Open-Meteo already gets.
+
+**Read GeoJSON, not CAP.** One request returns every alert with all the fields. CAP would need one request for the list and one more for each alert, against a limit NWS doesn't publish. GeoJSON also has the event's end time as a field of its own. The Mexico parser stays as it is.
+
+**Use Meridian's own User-Agent,** the one every source gets. It names the project and holds no personal contact.
+
+### API additions
+
+No version has been tagged yet, so adding these now breaks nobody.
+
+**1. `OfficialAlert.endsAtEpochMillis: Long?`, when the event itself should end.**
+NWS sends two times. `expires` is when the message goes stale, and `ends` is when the hazard should be over ([CAP guide](https://www.weather.gov/media/alert/CAP_v12_guide_03-07-2017.pdf)). A heat warning can last until Friday while its message expires tonight and gets replaced by a newer one. Solstice's alert card says "Until 8 PM", so with `expires` alone it would show the wrong time. It's null when the source doesn't say, which includes all of SMN today. An app then says nothing about the end, and never shows `expires` as the end.
+
+**2. `AlertCoverage.PARTIAL`, for a place with two sources when only one answered.**
+Without it, El Paso could show "no warnings" while NWS is down. The listed alerts are real, but there may be more. `Attribution`s name only the sources that answered. If both fail, the result is `Outcome.Failed`, as now.
+
+### Which source answers
+
+| Place | Asks | If a source fails |
+|---|---|---|
+| In the US, over 5 km from Mexico | NWS | Failed |
+| In Mexico, over 5 km from the US | SMN | Failed |
+| Within 5 km of the US and Mexico border, on either side | Both | `PARTIAL`, or failed if both do |
+| Up to 5 km off a US or Mexican coast | That country | Failed |
+| Up to 1 km over the Canadian border | NWS | Failed |
+| Anywhere else | Nobody | `NOT_COVERED`, nothing is sent |
+
+- **US means** the 50 states, Washington DC, Puerto Rico, the US Virgin Islands, Guam, the Northern Marianas and American Samoa.
+- **Why both sources near the border:** the bundled Mexico outline puts central El Paso inside Mexico, off by about 200 m (checked). No outline this small can choose one side there. Tijuana's center is 0.7 km from the border.
+- **Why only 1 km toward Canada:** Meridian has no Canadian source. With 5 km, Windsor and Niagara Falls would read "covered, no alerts", which is false. Both lie more than 1 km outside the outline.
+- **Outline:** Natural Earth 1:10m, as for Mexico. Coasts simplified to 2 km, which is less than the 5 km margin. The borders with Mexico and Canada stay unsimplified. A trial with everything at 2 km came to about 145 KB, against 48 KB for Mexico. The detailed borders add to that. Split any piece over 60 KB, because the JVM refuses text constants over 64 KB.
+- Mexico's border with Guatemala and Belize has the same 5 km problem today. That's a separate small fix.
+
+### Requests
+
+- **Only when the app asks.** Meridian never checks in the background.
+- **Same place: at most once every 2 minutes.** Until then the last answer is reused. Mexico's 15 minutes is too slow for tornado warnings, which are often shorter than an hour (inferred).
+- **All places together: at most 10 requests in any 5 minutes,** which averages out to NWS's 30 seconds. Past that, `RATE_LIMITED`.
+- If the answer's own caching time is longer, use that.
+- Write coordinates with two decimals and no trailing zeros.
+- The rest follows the other sources: timeouts, limited retries, 2 MB cap, same-host redirects only. Addresses, coordinates and alert text are never logged.
+
+### Processing
+
+- **Keep** `status` Actual, `scope` Public, `messageType` Alert or Update. Drop Test, Exercise, Draft, Cancel and anything else.
+- **Replaced alerts:** drop every alert that another one in the same answer lists in `references`. NWS lists all the earlier messages it replaces.
+- **Lifetime:** shown from `effective` (else `sent`) until `expires`. No `expires` means drop it and count it as invalid, as for SMN. An `ends` in the past doesn't hide an alert that hasn't expired.
+- **Area:** NWS already matched the place, so Meridian doesn't test it again. With a shape, `areaPrecision` is `POLYGON`. Without one, it's `REGION_CODE_ONLY`, a value the API already reserves.
+- **Rounding:** near the edge of a warning's shape, the rounded place can fall on the wrong side by up to about 0.75 km. Say so in the API docs.
+- **Text:** event, headline, description, instruction and area stay word for word. Meridian never translates or shortens them, and passes on the language tag.
+- **Never read:** `parameters`, which Meridian has no use for.
+- **Every hazard passes.** No filter by event. Order stays as in S4: severity, urgency, then start.
+- **Two sources, one storm:** SMN's and NWS's alerts are both listed, each with its own route (`SMN`, `NWS`). Never merged.
+- **Bad entries:** one unreadable alert is skipped and counted. An answer that isn't GeoJSON is `BAD_RESPONSE`.
+- **Saved copies** also keep which sources answered, so credits and `PARTIAL` survive offline.
+
+### Words to change with it
+
+- `Meridian.alerts()` says the coordinates never leave the device. That stays true only for Mexico.
+- `README.md`, `wiki/Where-the-data-comes-from.md`, `ci/android-package/CREDITS.md` and the zip's `README.txt`: the source, the credit and the rounded place.
+- The app contract in the Android package plan asks for refreshes about every 15 minutes. Allow alerts more often.
+- **Solstice:** its privacy text names NWS. Alerts in the US show in English even when the app is in Spanish. It also says that it doesn't replace the phone's own emergency alerts.
+
+### Tests
+
+Offline, with recorded and made-up answers:
+
+- a warning with a shape, a zone-only advisory, an empty answer
+- an Update that replaces another, a Cancel, a Test, an expired alert, one with no `expires`
+- `ends` later than `expires`, and `ends` missing
+- a broken entry among good ones, HTML instead of GeoJSON, 400, 404, 429 and 500 answers
+- both sources near the border: both answer, one fails, both fail
+- the 2-minute and 10-request limits
+- no coordinates in logs or errors, and none sent for Mexico City or Toronto
+
+Places the outline must get right:
+
+| Place | Expected |
+|---|---|
+| Los Angeles, San Diego, Key West, Avalon (Catalina), Honolulu, Anchorage, San Juan, Hagåtña, Pago Pago, Saipan, Detroit | NWS |
+| Tijuana center, San Ysidro, El Paso, Ciudad Juárez, Mexicali | Both |
+| Rosarito, Mexico City | SMN |
+| Windsor and Niagara Falls (Ontario), Toronto | Nobody |
+
+### Live check
+
+In GitHub Actions, beside `smn-alert-live.yml`. Log only coverage, counts and problem codes. A record option saves redacted fixtures. Confirm first, before building the parser:
+
+1. The fields: `ends`, `references`, `geometry`, `scope`, `language`. The list used here comes from a [third-party copy of the schema](https://apis.io/json-structure/weather-gov/weather-gov-alert-structure/).
+2. What NWS answers for a point just outside the US, such as central Tijuana. An empty list and an error mean different things. If it refuses such points, treat that as "no NWS alerts here", not as a failure.
+3. That Guam, American Samoa and Puerto Rico work.
+4. That a point query finds zone alerts: take three active zone alerts from different states, ask for a point inside each, and expect to see them. Include a fire weather alert when there is one, because point queries missed those in 2021.
+5. Whether any alert arrives in Spanish.
+
+If 1 or 4 fails, stop and bring it to the owner.
+
+### Tasks
+
+| # | Work | Done when |
+|---|---|---|
+| 1 | Live check and recorded fixtures | The five answers are written into this spec |
+| 2 | Outline for the US and the source rules | The places above pass |
+| 3 | NWS source and the two API additions | The offline tests pass |
+| 4 | Text changes, credits and one live run on each desktop system and the Android sample | Results are in the PR |
+
+Tasks 1 and 2 don't depend on each other. Task 3 changes public types, so it's an [Opus] task under `AGENTS.md`. The owner merges, then the next alpha tag carries it.
+
+### Not included
+
+Notifications and background checks (Solstice's job), emergency phone alerts, Hazardous Weather Outlooks, open-sea forecasts and Canadian alerts.
+
+### Read for this
+
+NWS pages linked above, the NWS [CAP training](https://www.weather.gov/media/wrn/calendar/2023NWS-CAP-User-Training.pdf) and [May 2025 change notice](https://www.weather.gov/media/notification/pdf_2025/scn25-44_API_latest_changesmay22_2025.pdf). The S4 section above, Meridian's alert code and the Android package plan. Solstice's alert docs. Natural Earth's country outlines (public domain), used for the distances and sizes.
 
 ## Original proposal (2026-11-23)
 
