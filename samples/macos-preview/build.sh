@@ -44,7 +44,7 @@ PLIST
 sdk=$(xcrun --sdk macosx --show-sdk-path)
 xcrun swiftc -swift-version 6 -O -parse-as-library -sdk "$sdk" -target "$(uname -m)-apple-macosx13.0" \
   -module-cache-path "$staging/modules" \
-  "$sample_dir"/{Forecast,CommandRunner,PreviewModel,PreviewApp}.swift \
+  "$sample_dir"/{Forecast,Formatting,CommandRunner,PreviewModel,Panel,PreviewApp}.swift \
   -o "$app/Contents/MacOS/MeridianDesktopPreview"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"

@@ -46,7 +46,12 @@ If a refresh fails, the app keeps the last forecast on screen and marks it **Las
 | Return | Search now |
 | Escape | Clear the search field. Press it again to close the panel. |
 | ⌘R | Refresh the forecast |
+| ⌘? | Open this help page |
 | ⌘Q | Quit |
+
+## Get help
+
+Click **Help** at the bottom of the panel, or press ⌘? while the panel is open, to open this page in your browser.
 
 ## Quit
 
