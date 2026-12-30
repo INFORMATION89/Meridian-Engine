@@ -123,6 +123,8 @@ Physical Android and iOS devices, Android ARM64 devices, native desktop librarie
 
 Build with JDK 21 and the Gradle wrapper. Read [AGENTS.md](AGENTS.md), [RULES.md](RULES.md) and [CLEAN_ROOM.md](CLEAN_ROOM.md) before changing code.
 
+Public API dumps live in `engine/api` and `meridian-storage-sqlite/api`. CI runs `checkKotlinAbi` on both modules and fails when a public signature changes. After an intended public API change, run `./gradlew :engine:updateKotlinAbi :meridian-storage-sqlite:updateKotlinAbi` and commit the updated dump.
+
 ## License
 
 Apache 2.0. See [LICENSE](LICENSE), and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for dependency licenses and data attribution.

@@ -1,3 +1,5 @@
+@file:OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 
 plugins {
@@ -7,6 +9,10 @@ plugins {
 }
 
 kotlin {
+    abiValidation {
+        // Linux and Windows do not build Apple targets; keep their reference dump entries.
+        keepLocallyUnsupportedTargets.set(true)
+    }
     jvmToolchain(21)
     explicitApi()
     compilerOptions { allWarningsAsErrors.set(true) }
