@@ -9,7 +9,7 @@ name: Android sample app
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, claude/android-distribution-qualification-24ffd4]
     paths:
       - 'samples/android-app/**'
       - 'engine/**'
@@ -93,6 +93,8 @@ jobs:
         run: ./gradlew --warning-mode=all --stacktrace :samples:android-app:assembleDebug
       - name: Build the sample and its test APK from the AARs
         run: ./gradlew --warning-mode=all --stacktrace -Pmeridian.aarDir="$AAR_DIR" :samples:android-app:assembleDebug :samples:android-app:assembleDebugAndroidTest
+      - name: Build the minified release sample and test APK from the AARs
+        run: ./gradlew --warning-mode=all --stacktrace -Pmeridian.aarDir="$AAR_DIR" -Pmeridian.releaseTest=true :samples:android-app:assembleRelease :samples:android-app:assembleReleaseAndroidTest
       - name: Collect the phone test APK
         if: matrix.api == 36
         run: |
