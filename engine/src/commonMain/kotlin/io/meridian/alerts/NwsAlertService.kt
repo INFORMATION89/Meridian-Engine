@@ -9,6 +9,7 @@ import io.meridian.SourceException
 import io.meridian.SourceHttp
 import io.meridian.Attribution
 import io.meridian.openmeteo.fixed
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -99,9 +100,18 @@ internal class NwsAlertService(
             val until = fetchedAt + freshFor(reply, fetchedAt)
             return Cached(until, fetchedAt, page).also { cache[point] = it }
         } catch (failure: SourceException) {
-            startedAt?.let { cache[point] = Cached(it + POINT_INTERVAL, it, null, failure.problem) }
+            remember(point, startedAt, failure.problem)
             throw failure
+        } catch (cancelled: CancellationException) {
+            // The request went out but no answer came: the place still waits, and the reason is a timeout.
+            remember(point, startedAt, Problem.TIMEOUT)
+            throw cancelled
         }
+    }
+
+    /** Keeps a failed point for the rest of its interval, once its request went out. */
+    private fun remember(point: String, startedAt: Long?, problem: Problem) {
+        if (startedAt != null) cache[point] = Cached(startedAt + POINT_INTERVAL, startedAt, null, problem)
     }
 
     private fun readPage(reply: SourceHttp.Reply, rounded: Point): NwsAlertPage {

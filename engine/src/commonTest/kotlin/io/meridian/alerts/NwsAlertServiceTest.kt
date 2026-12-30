@@ -21,7 +21,9 @@ import io.meridian.Storage
 import io.meridian.testEngine
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -40,9 +42,11 @@ class NwsAlertServiceTest {
     private var nwsStatus = HttpStatusCode.OK
     private var nwsBody = """{"type":"FeatureCollection","features":[]}"""
     private var smnStatus = HttpStatusCode.OK
+    private var hang = false
     private val client = HttpClient(MockEngine { request ->
         requests += request.url.toString()
         if (request.url.host == "api.weather.gov") {
+            if (hang) awaitCancellation()
             assertEquals("application/geo+json", request.headers[HttpHeaders.Accept])
             respond(nwsBody, nwsStatus, headersOf(HttpHeaders.CacheControl, maxAge))
         } else {
@@ -102,6 +106,20 @@ class NwsAlertServiceTest {
             nwsStatus = HttpStatusCode.OK
             second.read(losAngeles)
             assertEquals(11, requests.size)
+        }
+    }
+
+    @Test
+    fun anUnansweredRequestWaitsOutTheIntervalAsATimeout() = runBlocking {
+        client.use {
+            val nws = service()
+            hang = true
+            assertEquals(null, withTimeoutOrNull(100) { nws.read(losAngeles) })
+            hang = false
+            assertEquals(Problem.TIMEOUT, assertFailsWith<SourceException> { nws.read(losAngeles) }.problem)
+            assertEquals(1, requests.size)
+            clock.advanceBy(120_000)
+            assertEquals(0, nws.read(losAngeles).alerts.size)
         }
     }
 
