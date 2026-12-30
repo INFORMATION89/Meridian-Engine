@@ -26,6 +26,8 @@ Create one `Meridian` for the whole app and close it when the app shuts down. Ev
 
 The library is experimental and its API can change before version 0.1.0. There is no published package yet.
 
+AccuWeather is an optional second forecast source that works only with your user's own API key. Meridian ships none. The [README](https://github.com/INFORMATION89/Meridian-Engine/blob/main/README.md#optional-accuweather-with-the-users-own-key) explains how to pass the key, the AccuWeather logo your app must show and what to do when the user removes the key.
+
 ## What your app has to do
 
 - Show the source credits that come with each result wherever you show that data.

@@ -10,6 +10,10 @@ if [ -n "${AAR_DIR:-}" ]; then gradle+=("-Pmeridian.aarDir=$AAR_DIR"); fi
 
 "${gradle[@]}" :samples:android-app:connectedDebugAndroidTest
 
+if [ -n "${AAR_DIR:-}" ]; then
+  "${gradle[@]}" -Pmeridian.releaseTest=true :samples:android-app:connectedReleaseAndroidTest
+fi
+
 if [ "${LIVE:-false}" = "true" ]; then
   adb logcat -c
   "${gradle[@]}" :samples:android-app:connectedDebugAndroidTest \
