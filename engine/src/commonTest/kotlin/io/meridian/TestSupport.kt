@@ -2,6 +2,7 @@
 
 package io.meridian
 
+import io.meridian.accuweather.AccuWeatherSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -20,7 +21,8 @@ internal fun testEngine(
     geocoder: Geocoder = Geocoder { _, _, _ -> error("no geocoder") },
     store: MeridianStorageInternals.Backend? = storage.open(clock),
     timeout: Duration = 15.seconds,
-): Meridian = Meridian(forecast, alerts, geocoder, store, clock).also { it.timeout = timeout }
+    accuWeather: AccuWeatherSource? = null,
+): Meridian = Meridian(forecast, alerts, geocoder, store, clock, accuWeather).also { it.timeout = timeout }
 
 /** An in-memory store that records writes and can be made to fail or wait. */
 internal class SpyStore(clock: Clock) : MeridianStorageInternals.Backend {

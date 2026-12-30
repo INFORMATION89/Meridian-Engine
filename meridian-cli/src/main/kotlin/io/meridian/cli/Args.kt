@@ -138,7 +138,8 @@ internal object Args {
                         "best" -> ForecastModel.BEST_MATCH
                         "gfs" -> ForecastModel.GFS_GLOBAL
                         "ifs" -> ForecastModel.ECMWF_IFS
-                        else -> throw UsageException("--model must be gfs, ifs or best.")
+                        "accuweather" -> ForecastModel.ACCUWEATHER
+                        else -> throw UsageException("--model must be gfs, ifs, accuweather or best.")
                     }
                     "--saved" -> {
                         val n = intOf(name, valueOf(name, inline), 1..PlaceStore.LIMIT)
@@ -158,6 +159,11 @@ internal object Args {
         val onlyForForecast = views.any { it != View.HOURLY } || model != ForecastModel.BEST_MATCH
         if (blend && onlyForForecast) {
             throw UsageException("blend shows the hourly view of both models; it takes no --current, --daily or --model.")
+        }
+        if (model == ForecastModel.ACCUWEATHER) {
+            // AccuWeather's terms forbid changing its data, and there is no AccuWeather sample data.
+            if (units != Units.METRIC) throw UsageException("--model accuweather shows metric units only.")
+            if (fixtures) throw UsageException("--model accuweather has no sample data, so it takes no --fixtures.")
         }
         val place = if (saved != null) {
             if (positional.isNotEmpty()) throw UsageException("Give either a place or --saved, not both.")
@@ -343,6 +349,8 @@ internal object Args {
         |  --days <1-10>                  Days in the daily view (default 10)
         |  --units metric|imperial        Display units (default metric)
         |  --model gfs|ifs|best           Forecast model: NOAA GFS, ECMWF IFS or Open-Meteo's best match (default best)
+        |  --model accuweather            AccuWeather with your own API key from ${'$'}MERIDIAN_ACCUWEATHER_KEY
+        |                                 (metric only, up to 12 hours and 5 days)
         |  --saved <1-20>                 Use a place from the saved list (see: meridian places)
         |  --json                         JSON output (schema meridian-cli/2; blend uses meridian-cli/3)
         |  --timeout <1-60>               Request timeout in seconds (default 15)

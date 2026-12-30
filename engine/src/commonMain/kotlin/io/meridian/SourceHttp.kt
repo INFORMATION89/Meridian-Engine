@@ -33,6 +33,8 @@ private val SERVER_ERRORS = 500..599
 internal class SourceHttp(
     private val client: HttpClient,
     private val pause: suspend (Long) -> Unit = { delay(it) },
+    private val authorization: String? = null,
+    private val refusal: (status: Int) -> Problem? = { null },
     private val charge: suspend (weight: Double) -> Boolean = { true },
 ) {
     private class Reply(val status: Int, val headers: Headers, val body: String?)
@@ -46,6 +48,7 @@ internal class SourceHttp(
             if (!charge(weight)) throw SourceException(Problem.RATE_LIMITED)
             val reply = attempt(url, maxBytes, accept, tries) ?: continue
             reply.body?.let { return it }
+            refusal(reply.status)?.let { throw SourceException(it) }
             url = retry(reply, url, tries)
         }
     }
@@ -75,6 +78,7 @@ internal class SourceHttp(
         client.prepareGet(url) {
             header(HttpHeaders.UserAgent, MERIDIAN_USER_AGENT)
             header(HttpHeaders.Accept, accept)
+            authorization?.let { header(HttpHeaders.Authorization, it) }
         }.execute { response ->
             if (!response.status.isSuccess()) return@execute Reply(response.status.value, response.headers, null)
             val length = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
