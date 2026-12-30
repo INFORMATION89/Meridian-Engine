@@ -119,8 +119,8 @@ Read from the NWS documentation only. `api.weather.gov` was not reachable from t
 
 | # | Who | Task | Done when |
 |---|---|---|---|
-| U1.1 | Agent [Opus] | **Written 2026-12-27, waits for U1.2.** Add a "U1: US alerts (NWS)" section to `docs/specs/M3_ALERTS.md` in the same shape as its S4 section: source, terms, what the owner approves, request rules, processing, fixtures, live check. Answer the design questions above. | The spec PR is open with a plain-language summary for the owner. |
-| U1.2 | Owner | Approve the NWS source, the credit line and the location rule in the spec PR. | Your yes is recorded in the spec. |
+| U1.1 | Agent [Opus] | **Done 2026-12-27.** Write the U1 spec in `docs/specs/M3_ALERTS.md`. | Spec merged in [PR #115](https://github.com/INFORMATION89/Meridian-Engine/pull/115). |
+| U1.2 | Owner | **Done 2026-12-27.** Approve the NWS source, credit and location rule. | Marco approved by merging [PR #115](https://github.com/INFORMATION89/Meridian-Engine/pull/115). |
 | U1.3 | Agent | Build the NWS source in the engine, with redacted recorded fixtures (a record input on the live workflow, as SMN has), offline tests for zone-only, polygon, expired, Cancel and Update messages, border places, and a no-coordinates-logged test. Add the credit to `ci/android-package/CREDITS.md` and the README. `alerts()` keeps its signature. | Tests pass on the full platform matrix and the LOC budget change is stated in the PR. |
 | U1.4 | Agent | Live check: extend `smn-alert-live.yml`, or add an NWS twin, to read Los Angeles, San Diego, Tijuana and Mexico City on ubuntu, windows and macOS, logging only coverage, counts and problem codes. Run the Android sample's live read for Los Angeles too. | One recorded live run per desktop and one Android run, with the results in the PR. |
 | U1.5 | Owner | Merge U1.3, then tag the next alpha (`v0.1.0-alpha.2` if alpha.1 is already out) and repeat A1.9 and A1.10 for it. | Solstice has an approved tag with Mexico and US alerts. |
@@ -131,4 +131,4 @@ Read from the NWS documentation only. `api.weather.gov` was not reachable from t
 2. **Mac check (P1.5)** and **phone check (A1.2):** about five minutes each.
 3. **First version name:** `v0.1.0-alpha.1` is the recommendation. The alternative, `v0.0.1`, works too but does not say which release it leads to.
 4. **Draft or public:** the recommendation is to keep every alpha as a draft and make only v0.1.0 public, as S6 says.
-5. **US alerts (U1.2):** approve the NWS source once the spec explains its terms and what location it sends.
+5. **US alerts (U1.2):** Marco approved the source, credit and location rule on 2026-12-27 by merging PR #115.
