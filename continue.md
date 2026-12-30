@@ -232,6 +232,7 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 ### AW1. Optional AccuWeather source, bring your own key (owner approved 2026-12-29)
 - **Design:** [decision record](docs/decisions/ACCUWEATHER_OPTIONAL_SOURCE.md), binding. Sonnet implements it. Meridian ships no key; the app passes one. AccuWeather never enters the blend.
 - **Done when:** the record's tests pass on the full matrix, the owner's manual live check with their own key passes, and the integration guide covers the key, logo and `clearStoredData()`.
+- **Status:** implemented by Sonnet; engine desktopTest, CLI tests and detekt pass locally. Waiting for the full matrix, Opus review and the owner's live check.
 
 ### 39. [Opus] Final release review
 - **Needs:** tasks 31–38.

@@ -35,6 +35,12 @@ Install
           val forecast = meridian.forecast(LatLon(19.4326, -99.1332)) // a suspend call
       }
 
+   Optional AccuWeather forecasts need your user's own API key, and Meridian ships none:
+   Meridian.create(storage, accuWeatherKey = usersKey), then
+   meridian.forecast(location, model = ForecastModel.ACCUWEATHER). Wherever that data appears,
+   show AccuWeather's name and logo linked to accuweather.com. When the user removes the key,
+   create an engine without it and call clearStoredData().
+
 4. Read "Using Meridian in an app" in the repository's README for errors, caching and refresh.
 
 5. Show the credits in CREDITS.md wherever you show the data. Each result also carries them

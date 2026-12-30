@@ -67,7 +67,10 @@ internal object Cli {
     }
 
     private fun <T> withEngine(fixtures: Boolean, block: suspend (Meridian) -> T): T = runBlocking {
-        val engine = if (fixtures) MeridianFixtures.create(FixtureScenario.ALL_AVAILABLE, FixtureClock(FIXTURE_NOW_MILLIS)) else Meridian.create()
+        val engine = if (fixtures) MeridianFixtures.create(FixtureScenario.ALL_AVAILABLE, FixtureClock(FIXTURE_NOW_MILLIS)) else {
+            // The key comes from the environment only, so it stays out of shell history.
+            Meridian.create(accuWeatherKey = System.getenv("MERIDIAN_ACCUWEATHER_KEY"))
+        }
         engine.use { block(it) }
     }
 
@@ -98,8 +101,12 @@ internal object Cli {
         val request: suspend () -> Outcome<Any> = { if (c.blend) engine.blend(where) else engine.forecast(where, model = c.model) }
         return when (val outcome = within(c.timeoutSeconds, request)) {
             is Outcome.Failed -> {
-                console.err.println(outcome.problem.sentence())
-                if (c.json) console.out.print(JsonRenderer.error(outcome.problem.name.lowercase(), emptyMap(), target.credit, schema(c)))
+                console.err.println(outcome.problem.sentence(c.model))
+                if (c.json) {
+                    val code = outcome.problem.name.lowercase()
+                    val weather = outcome.attributions.singleOrNull()
+                    console.out.print(JsonRenderer.error(code, emptyMap(), target.credit, schema(c), FailedSource(c.model, weather)))
+                }
                 exitFor(outcome.problem)
             }
             is Outcome.Ok -> show(c, target, outcome, console, style)

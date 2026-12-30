@@ -3,6 +3,8 @@
 package io.meridian
 
 import io.ktor.client.HttpClient
+import io.meridian.accuweather.ACCUWEATHER_ATTRIBUTION
+import io.meridian.accuweather.AccuWeatherSource
 import io.meridian.alerts.SMN_ATTRIBUTION
 import io.meridian.alerts.SmnAlertService
 import io.meridian.openmeteo.GEONAMES_ATTRIBUTION
@@ -73,7 +75,7 @@ public sealed interface Outcome<out T : Any> {
     public data class Failed(val problem: Problem, val attributions: List<Attribution>) : Outcome<Nothing>
 }
 
-public enum class Problem { OFFLINE, TIMEOUT, RATE_LIMITED, SOURCE_ERROR, BAD_RESPONSE, STORAGE_ERROR }
+public enum class Problem { OFFLINE, TIMEOUT, RATE_LIMITED, SOURCE_ERROR, BAD_RESPONSE, STORAGE_ERROR, KEY_REJECTED }
 
 /** The credit a data source's licence requires wherever its data is shown. */
 public data class Attribution(val text: String, val url: String, val licence: String, val licenceUrl: String)
@@ -126,19 +128,26 @@ private val json = Json
  * Weather, place search and official alerts. Creating an engine does no network or disk work.
  * Results never throw for source or storage failures; they are [Outcome.Failed].
  */
+@Suppress("LongParameterList") // The sources are separate so each can be faked.
 public class Meridian internal constructor(
     private val source: ForecastSource,
     private val alertSource: AlertSource,
     private val geocoder: Geocoder,
     private val store: MeridianStorageInternals.Backend?,
     private val clock: Clock,
+    private val accuWeather: AccuWeatherSource? = null,
 ) : AutoCloseable {
     public companion object {
-        /** An engine with Open-Meteo forecasts and place search and SMN alerts for Mexico. */
-        public fun create(storage: Storage = Storage.None): Meridian =
-            create(storage, createOpenMeteoHttpClient(), Clock.System)
+        /**
+         * An engine with Open-Meteo forecasts and place search and SMN alerts for Mexico.
+         * [accuWeatherKey] is the user's own AccuWeather API key, which turns on
+         * [ForecastModel.ACCUWEATHER]. It is held in memory only. When the user removes it, create a
+         * new engine and call [clearStoredData].
+         */
+        public fun create(storage: Storage = Storage.None, accuWeatherKey: String? = null): Meridian =
+            create(storage, createOpenMeteoHttpClient(), Clock.System, accuWeatherKey)
 
-        internal fun create(storage: Storage, client: HttpClient, clock: Clock): Meridian {
+        internal fun create(storage: Storage, client: HttpClient, clock: Clock, accuWeatherKey: String? = null): Meridian {
             val budget = OpenMeteoBudget()
             return Meridian(
                 OpenMeteoSource(client, clock, budget),
@@ -146,6 +155,7 @@ public class Meridian internal constructor(
                 OpenMeteoGeocoder(client, clock, budget),
                 storage.open(clock),
                 clock,
+                accuWeatherKey?.trim()?.takeIf { it.isNotEmpty() }?.let { AccuWeatherSource(client, it) },
             ).also { it.release = client::close }
         }
     }
@@ -172,7 +182,13 @@ public class Meridian internal constructor(
     public suspend fun forecast(location: LatLon, cache: Cache = Cache.NetworkOnly, model: ForecastModel = ForecastModel.BEST_MATCH):
         Outcome<Forecast> = running {
         val key = "forecast:" + (if (model == ForecastModel.BEST_MATCH) "" else "${model.name}:") + rounded(location)
-        load(key, cache, Forecast.serializer(), listOf(OPEN_METEO_ATTRIBUTION)) { source.forecast(location, model) }
+        if (model != ForecastModel.ACCUWEATHER) {
+            load(key, cache, Forecast.serializer(), listOf(OPEN_METEO_ATTRIBUTION)) { source.forecast(location, model) }
+        } else if (accuWeather == null) {
+            Outcome.Failed(Problem.KEY_REJECTED, listOf(ACCUWEATHER_ATTRIBUTION))
+        } else {
+            load(key, cache, Forecast.serializer(), listOf(ACCUWEATHER_ATTRIBUTION)) { accuWeather.forecast(location) }
+        }
     }
 
     /** An equal-weight blend of NOAA GFS Global and ECMWF IFS HRES 9 km (one request) and their spread; never degrades to one model. */

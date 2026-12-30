@@ -177,7 +177,7 @@ internal object TextRenderer {
         lines += ""
         // The weather credit is always the last line.
         r.locationCredit?.let { lines += style.dim(it) }
-        lines += style.dim(r.weather.creditLine(Attribution.CHANGES))
+        lines += style.dim(r.weather.creditLine(Attribution.CHANGES.takeIf { r.model != ForecastModel.ACCUWEATHER }))
         return lines.joinToString("\n") + "\n"
     }
 
@@ -255,13 +255,18 @@ internal fun ForecastModel.label() = when (this) {
     ForecastModel.BEST_MATCH -> "Open-Meteo best match"
     ForecastModel.GFS_GLOBAL -> "NOAA GFS"
     ForecastModel.ECMWF_IFS -> "ECMWF IFS"
+    ForecastModel.ACCUWEATHER -> "AccuWeather"
 }
 
 private fun Blend.describe() = "equal-weight blend of ${models.joinToString(" and ") { it.label() }}"
 
+/** The model a failed forecast asked for, and the credit the engine gave with the failure. */
+internal class FailedSource(val model: ForecastModel = ForecastModel.BEST_MATCH, val weather: SourceAttribution? = null)
+
 internal object JsonRenderer {
     const val SCHEMA = "meridian-cli/2"
     const val BLEND_SCHEMA = "meridian-cli/3"
+    private const val MODEL_ACCUWEATHER = "accuweather"
 
     private fun num(c: Cell, units: Units): JsonElement =
         c.value?.let { JsonUnquotedLiteral(Conversions.format(it, Conversions.decimals(c.kind, units))) } ?: JsonNull
@@ -282,12 +287,13 @@ internal object JsonRenderer {
         put("direction", "°")
     }
 
-    private fun attribution(credit: SourceAttribution?) = buildJsonObject {
+    /** [changed] is false for AccuWeather, whose values pass through as it sent them. */
+    private fun attribution(credit: SourceAttribution?, changed: Boolean) = buildJsonObject {
         put("text", credit?.text ?: Attribution.WEATHER_TEXT)
         put("url", credit?.url ?: Attribution.WEATHER_URL)
         put("licence", credit?.licence ?: Attribution.LICENCE)
         put("licenceUrl", credit?.licenceUrl ?: Attribution.LICENCE_URL)
-        put("changes", Attribution.CHANGES)
+        if (changed) put("changes", Attribution.CHANGES)
     }
 
     fun render(r: Report): String {
@@ -295,6 +301,7 @@ internal object JsonRenderer {
         val root = buildJsonObject {
             put("schema", if (r.blend != null) BLEND_SCHEMA else SCHEMA)
             if (r.fixtures) put("fixtures", true)
+            if (r.model == ForecastModel.ACCUWEATHER) put("model", MODEL_ACCUWEATHER)
             put("units", units(u))
             put("place", buildJsonObject {
                 put("name", r.label)
@@ -307,7 +314,7 @@ internal object JsonRenderer {
             put("fetchedAt", Fmt.iso(kotlin.time.Instant.fromEpochMilliseconds(r.fetchedAt.toEpochMilli()), r.zone))
             for (view in View.entries.filter { it in r.views }) put(view.name.lowercase(), body(r, view))
             r.blend?.let { put("blend", blend(r, it)) }
-            put("attribution", attribution(r.weather))
+            put("attribution", attribution(r.weather, r.model != ForecastModel.ACCUWEATHER))
             r.locationCredit?.let { put("locationAttribution", it) }
         }
         return root.toString() + "\n"
@@ -352,10 +359,19 @@ internal object JsonRenderer {
     private fun isDay(value: Boolean?): JsonElement = value?.let { JsonPrimitive(it) } ?: JsonNull
 
     /** A failure or an ambiguous place, as JSON. */
-    fun error(code: String, extra: Map<String, JsonElement>, locationCredit: String?, schema: String = SCHEMA): String = buildJsonObject {
+    fun error(
+        code: String,
+        extra: Map<String, JsonElement>,
+        locationCredit: String?,
+        schema: String = SCHEMA,
+        source: FailedSource = FailedSource(),
+    ): String = buildJsonObject {
+        val accuWeather = source.model == ForecastModel.ACCUWEATHER
         put("schema", schema)
+        if (accuWeather) put("model", MODEL_ACCUWEATHER)
         put("error", JsonObject(mapOf("code" to JsonPrimitive(code)) + extra))
-        put("attribution", attribution(null))
+        // A timeout in the CLI carries no attribution, so Open-Meteo's is used; AccuWeather's is left out.
+        if (source.weather != null || !accuWeather) put("attribution", attribution(source.weather, !accuWeather))
         put("locationAttribution", locationCredit)
     }.toString() + "\n"
 
