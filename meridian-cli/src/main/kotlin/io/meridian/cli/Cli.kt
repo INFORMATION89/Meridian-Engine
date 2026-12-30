@@ -11,6 +11,7 @@ import io.meridian.MeridianFixtures
 import io.meridian.Outcome
 import io.meridian.Place as FoundPlace
 import io.meridian.Problem
+import io.meridian.Storage
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.PrintStream
@@ -69,7 +70,7 @@ internal object Cli {
     private fun <T> withEngine(fixtures: Boolean, block: suspend (Meridian) -> T): T = runBlocking {
         val engine = if (fixtures) MeridianFixtures.create(FixtureScenario.ALL_AVAILABLE, FixtureClock(FIXTURE_NOW_MILLIS)) else {
             // The key comes from the environment only, so it stays out of shell history.
-            Meridian.create(accuWeatherKey = System.getenv("MERIDIAN_ACCUWEATHER_KEY"))
+            Meridian.create(Storage.None, System.getenv("MERIDIAN_ACCUWEATHER_KEY").orEmpty())
         }
         engine.use { block(it) }
     }

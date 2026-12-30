@@ -83,11 +83,11 @@ The consuming app keeps the interface, refresh policy and settings. Meridian ret
 Meridian ships no AccuWeather key. If your user has one from [AccuWeather's developer site](https://developer.accuweather.com/), pass it when you create the engine and ask for that model:
 
 ```kotlin
-val meridian = Meridian.create(accuWeatherKey = usersKey) // add your storage as the first argument
+val meridian = Meridian.create(Storage.None, accuWeatherKey = usersKey) // or your own storage
 val forecast = meridian.forecast(location, model = ForecastModel.ACCUWEATHER)
 ```
 
-From Swift it is `Meridian.companion.create(storage:accuWeatherKey:)`, with `nil` for no key, and the model `.accuweather`.
+From Swift it is `Meridian.companion.create(storage:accuWeatherKey:)` with the model `.accuweather`. Without a key, keep using `create(storage:)`.
 
 - **The key.** Meridian keeps it in memory only and sends it only to AccuWeather, over HTTPS. Storing it safely is your app's job. AccuWeather advises against keys inside client apps, so decide whether to put your own server in between. A missing or refused key gives `KEY_REJECTED`.
 - **Credit.** Every screen that shows this data must show AccuWeather's name and logo (at least 70 px wide), linked to [accuweather.com](https://www.accuweather.com/). Drawing the logo is your app's job.

@@ -138,13 +138,15 @@ public class Meridian internal constructor(
     private val accuWeather: AccuWeatherSource? = null,
 ) : AutoCloseable {
     public companion object {
+        /** An engine with Open-Meteo forecasts and place search and SMN alerts for Mexico. */
+        public fun create(storage: Storage = Storage.None): Meridian = create(storage, createOpenMeteoHttpClient(), Clock.System)
+
         /**
-         * An engine with Open-Meteo forecasts and place search and SMN alerts for Mexico.
-         * [accuWeatherKey] is the user's own AccuWeather API key, which turns on
-         * [ForecastModel.ACCUWEATHER]. It is held in memory only. When the user removes it, create a
-         * new engine and call [clearStoredData].
+         * The same engine, plus [ForecastModel.ACCUWEATHER] with the user's own AccuWeather API key.
+         * A blank [accuWeatherKey] leaves it off. The key is held in memory only. When the user
+         * removes it, create a new engine and call [clearStoredData].
          */
-        public fun create(storage: Storage = Storage.None, accuWeatherKey: String? = null): Meridian =
+        public fun create(storage: Storage, accuWeatherKey: String): Meridian =
             create(storage, createOpenMeteoHttpClient(), Clock.System, accuWeatherKey)
 
         internal fun create(storage: Storage, client: HttpClient, clock: Clock, accuWeatherKey: String? = null): Meridian {
