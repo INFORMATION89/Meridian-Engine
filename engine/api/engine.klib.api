@@ -156,6 +156,7 @@ final enum class io.meridian/FixtureScenario : kotlin/Enum<io.meridian/FixtureSc
 }
 
 final enum class io.meridian/ForecastModel : kotlin/Enum<io.meridian/ForecastModel> { // io.meridian/ForecastModel|null[0]
+    enum entry ACCUWEATHER // io.meridian/ForecastModel.ACCUWEATHER|null[0]
     enum entry BEST_MATCH // io.meridian/ForecastModel.BEST_MATCH|null[0]
     enum entry ECMWF_IFS // io.meridian/ForecastModel.ECMWF_IFS|null[0]
     enum entry GFS_GLOBAL // io.meridian/ForecastModel.GFS_GLOBAL|null[0]
@@ -174,6 +175,7 @@ final enum class io.meridian/ForecastModel : kotlin/Enum<io.meridian/ForecastMod
 
 final enum class io.meridian/Problem : kotlin/Enum<io.meridian/Problem> { // io.meridian/Problem|null[0]
     enum entry BAD_RESPONSE // io.meridian/Problem.BAD_RESPONSE|null[0]
+    enum entry KEY_REJECTED // io.meridian/Problem.KEY_REJECTED|null[0]
     enum entry OFFLINE // io.meridian/Problem.OFFLINE|null[0]
     enum entry RATE_LIMITED // io.meridian/Problem.RATE_LIMITED|null[0]
     enum entry SOURCE_ERROR // io.meridian/Problem.SOURCE_ERROR|null[0]
@@ -721,6 +723,7 @@ final class io.meridian/Meridian : kotlin/AutoCloseable { // io.meridian/Meridia
 
     final object Companion { // io.meridian/Meridian.Companion|null[0]
         final fun create(io.meridian/Storage = ...): io.meridian/Meridian // io.meridian/Meridian.Companion.create|create(io.meridian.Storage){}[0]
+        final fun create(io.meridian/Storage, kotlin/String): io.meridian/Meridian // io.meridian/Meridian.Companion.create|create(io.meridian.Storage;kotlin.String){}[0]
     }
 }
 

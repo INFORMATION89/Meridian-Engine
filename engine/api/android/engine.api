@@ -397,6 +397,7 @@ public final class io/meridian/Forecast$Companion {
 }
 
 public final class io/meridian/ForecastModel : java/lang/Enum {
+	public static final field ACCUWEATHER Lio/meridian/ForecastModel;
 	public static final field BEST_MATCH Lio/meridian/ForecastModel;
 	public static final field Companion Lio/meridian/ForecastModel$Companion;
 	public static final field ECMWF_IFS Lio/meridian/ForecastModel;
@@ -530,6 +531,7 @@ public final class io/meridian/Meridian : java/lang/AutoCloseable {
 
 public final class io/meridian/Meridian$Companion {
 	public final fun create (Lio/meridian/Storage;)Lio/meridian/Meridian;
+	public final fun create (Lio/meridian/Storage;Ljava/lang/String;)Lio/meridian/Meridian;
 	public static synthetic fun create$default (Lio/meridian/Meridian$Companion;Lio/meridian/Storage;ILjava/lang/Object;)Lio/meridian/Meridian;
 }
 
@@ -674,6 +676,7 @@ public final class io/meridian/Place {
 
 public final class io/meridian/Problem : java/lang/Enum {
 	public static final field BAD_RESPONSE Lio/meridian/Problem;
+	public static final field KEY_REJECTED Lio/meridian/Problem;
 	public static final field OFFLINE Lio/meridian/Problem;
 	public static final field RATE_LIMITED Lio/meridian/Problem;
 	public static final field SOURCE_ERROR Lio/meridian/Problem;
