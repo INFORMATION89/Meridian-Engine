@@ -26,10 +26,11 @@ Open question for the owner (not blocking): whether showing AccuWeather next to 
 
 ## Design
 
-The public API gains one optional parameter, one enum value each in `ForecastModel` and `Problem`, and nothing else.
+The public API gains one `create` overload, one enum value each in `ForecastModel` and `Problem`, and nothing else. The existing `create(storage)` stays unchanged, because Kotlin default arguments don't reach Swift and a changed signature would break existing apps.
 
 ```kotlin
-public fun create(storage: Storage = Storage.None, accuWeatherKey: String? = null): Meridian
+public fun create(storage: Storage = Storage.None): Meridian                 // unchanged
+public fun create(storage: Storage, accuWeatherKey: String): Meridian       // blank key = off
 
 public enum class ForecastModel { BEST_MATCH, GFS_GLOBAL, ECMWF_IFS, ACCUWEATHER }
 
@@ -52,7 +53,7 @@ public enum class Problem { OFFLINE, TIMEOUT, RATE_LIMITED, SOURCE_ERROR, BAD_RE
   - The key is never written to disk, logs, exceptions, `toString()` or cache keys.
   - A test asserts that the key string doesn't appear in any stored record or error text.
 - **CLI:** `meridian forecast <place> --model accuweather` reads the key from the `MERIDIAN_ACCUWEATHER_KEY` environment variable only (not a flag, so it stays out of shell history). The JSON schema adds the `accuweather` model value.
-- **Swift facade:** the same optional key on create, and the same model value.
+- **Swift facade:** the same `create(storage:accuWeatherKey:)` overload and the same model value.
 - **No new dependency.** The adapter reuses the Ktor client and kotlinx-serialization.
 
 ## Tests and evidence
