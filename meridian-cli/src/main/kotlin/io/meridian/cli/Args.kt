@@ -9,6 +9,17 @@ internal enum class Units { METRIC, IMPERIAL }
 internal sealed interface Place {
     class Coordinates(val latitude: Double, val longitude: Double) : Place
     class Name(val text: String) : Place
+
+    /** A place in the CLI's saved list, by 1-based index. */
+    class Saved(val index: Int) : Place
+}
+
+/** What `meridian places` does. */
+internal sealed interface PlacesAction {
+    object List : PlacesAction
+    data class Add(val place: Place, val label: String?) : PlacesAction
+    data class Remove(val selector: String) : PlacesAction
+    object Clear : PlacesAction
 }
 
 internal sealed interface Command {
@@ -40,6 +51,14 @@ internal sealed interface Command {
         /** Built-in synthetic alert feed, no network. For tests and CI. */
         val fixtures: Boolean,
     ) : Command
+
+    /** `meridian places`: the CLI-owned saved-place list. */
+    data class Places(
+        val action: PlacesAction,
+        val json: Boolean,
+        val timeoutSeconds: Int,
+        val fixtures: Boolean,
+    ) : Command
 }
 
 /** A mistake in how the command was typed. [message] is one plain sentence. */
@@ -58,6 +77,7 @@ internal object Args {
             "forecast" -> return forecast(args.drop(1))
             "blend" -> return forecast(args.drop(1), blend = true)
             "alerts" -> return alerts(args.drop(1))
+            "places" -> return places(args.drop(1))
             else -> throw UsageException("Unknown command \"${args[0]}\". Try: meridian --help")
         }
     }
@@ -78,6 +98,7 @@ internal object Args {
         var timeout = 15
         var fixtures = false
         var model = ForecastModel.BEST_MATCH
+        var saved: Int? = null
 
         var i = 0
         fun valueOf(name: String, inline: String?): String {
@@ -119,6 +140,10 @@ internal object Args {
                         "ifs" -> ForecastModel.ECMWF_IFS
                         else -> throw UsageException("--model must be gfs, ifs or best.")
                     }
+                    "--saved" -> {
+                        val n = intOf(name, valueOf(name, inline), 1..PlaceStore.LIMIT)
+                        saved = n
+                    }
                     "--help" -> return Command.Help
                     else -> throw UsageException("Unknown option \"$name\". Try: meridian --help")
                 }
@@ -134,7 +159,10 @@ internal object Args {
         if (blend && onlyForForecast) {
             throw UsageException("blend shows the hourly view of both models; it takes no --current, --daily or --model.")
         }
-        val place = when {
+        val place = if (saved != null) {
+            if (positional.isNotEmpty()) throw UsageException("Give either a place or --saved, not both.")
+            Place.Saved(saved)
+        } else when {
             positional.isEmpty() -> throw UsageException("Give a latitude and longitude, or a place name in quotes.")
             positional.size == 1 && looksLikeNumber(positional[0]) ->
                 throw UsageException("Give both a latitude and a longitude.")
@@ -204,6 +232,86 @@ internal object Args {
         return Command.Alerts(lat, lon, lang, timeout, summary, fixtures)
     }
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth", "ThrowsCount", "MagicNumber") // Option loop.
+    private fun places(args: List<String>): Command {
+        var json = false
+        var timeout = 15
+        var fixtures = false
+        var label: String? = null
+        val positional = mutableListOf<String>()
+        var i = 0
+        fun valueOf(name: String, inline: String?): String {
+            if (inline != null) return inline
+            i++
+            if (i >= args.size) throw UsageException("$name needs a value.")
+            return args[i]
+        }
+        while (i < args.size) {
+            val token = args[i]
+            if (token.startsWith("--")) {
+                val eq = token.indexOf('=')
+                val name = if (eq >= 0) token.substring(0, eq) else token
+                val inline = if (eq >= 0) token.substring(eq + 1) else null
+                when (name) {
+                    "--json" -> json = true
+                    "--fixtures" -> fixtures = true
+                    "--label" -> label = valueOf(name, inline).trim().also {
+                        if (it.isEmpty()) throw UsageException("--label needs a name.")
+                    }
+                    "--timeout" -> {
+                        val n = valueOf(name, inline).toIntOrNull()
+                        if (n == null || n !in 1..60) throw UsageException("--timeout must be a whole number from 1 to 60.")
+                        timeout = n
+                    }
+                    "--help" -> return Command.Help
+                    else -> throw UsageException("Unknown option \"$name\". Try: meridian --help")
+                }
+            } else if (token.startsWith("-") && !looksLikeNumber(token)) {
+                throw UsageException("Unknown option \"$token\". Try: meridian --help")
+            } else {
+                positional += token
+            }
+            i++
+        }
+        val action = when (positional.firstOrNull()) {
+            null, "list" -> {
+                if (positional.size > 1) throw UsageException("places list takes no values.")
+                if (label != null) throw UsageException("--label is only for places add.")
+                PlacesAction.List
+            }
+            "add" -> {
+                val rest = positional.drop(1)
+                val place = when {
+                    rest.isEmpty() -> throw UsageException("Give a place name, or a latitude and longitude, to save.")
+                    rest.size == 1 && looksLikeNumber(rest[0]) -> throw UsageException("Give both a latitude and a longitude.")
+                    rest.size == 1 -> {
+                        val name = rest[0].trim()
+                        if (name.length !in 2..100) throw UsageException("The place name must have 2 to 100 characters.")
+                        Place.Name(name)
+                    }
+                    rest.size == 2 -> Place.Coordinates(
+                        coordinate("latitude", rest[0], 90.0),
+                        coordinate("longitude", rest[1], 180.0),
+                    )
+                    else -> throw UsageException("Too many values. For example: meridian places add \"Mexico City\"")
+                }
+                PlacesAction.Add(place, label)
+            }
+            "remove" -> {
+                if (positional.size != 2) throw UsageException("Give one saved place index or name to remove.")
+                if (label != null) throw UsageException("--label is only for places add.")
+                PlacesAction.Remove(positional[1])
+            }
+            "clear" -> {
+                if (positional.size > 1) throw UsageException("places clear takes no values.")
+                if (label != null) throw UsageException("--label is only for places add.")
+                PlacesAction.Clear
+            }
+            else -> throw UsageException("Unknown places command \"${positional[0]}\". Try: meridian places list")
+        }
+        return Command.Places(action, json, timeout, fixtures)
+    }
+
     @Suppress("ComplexCondition") // One range test.
     private fun coordinate(name: String, text: String, limit: Double): Double {
         val v = text.toDoubleOrNull()
@@ -221,6 +329,10 @@ internal object Args {
         |  meridian forecast "<place name>" [options]
         |  meridian blend <latitude> <longitude> | "<place name>" [--hours <1-48>] [--units ...] [--json]
         |  meridian alerts --lat <latitude> --lon <longitude> [--lang <tag>] [--timeout <1-60>] [--summary]
+        |  meridian places [list] [--json]
+        |  meridian places add <place name> | <latitude> <longitude> [--label <name>] [--json]
+        |  meridian places remove <index|name> [--json]
+        |  meridian places clear [--json]
         |  meridian --version | --help
         |
         |Place names must have 2 to 100 characters after trimming.
@@ -231,12 +343,16 @@ internal object Args {
         |  --days <1-10>                  Days in the daily view (default 10)
         |  --units metric|imperial        Display units (default metric)
         |  --model gfs|ifs|best           Forecast model: NOAA GFS, ECMWF IFS or Open-Meteo's best match (default best)
+        |  --saved <1-20>                 Use a place from the saved list (see: meridian places)
         |  --json                         JSON output (schema meridian-cli/2; blend uses meridian-cli/3)
         |  --timeout <1-60>               Request timeout in seconds (default 15)
         |  --fixtures                     Use built-in sample data, no network (for tests)
         |
         |blend: hourly values as an equal-weight blend of NOAA GFS and ECMWF IFS, with the min-max
         |temperature range and model agreement (the share of models that expect rain; not a probability).
+        |
+        |places: a short named list kept in ${'$'}MERIDIAN_HOME/places.json (default
+        |~/.config/meridian/places.json). Use --saved <index> with forecast or blend.
         |
         |alerts: official Mexico alerts (SMN). Outside Mexico it reports "not covered" and
         |asks the network for nothing. --summary prints only coverage, alert count and problem

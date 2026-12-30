@@ -129,4 +129,16 @@ class CliBehaviourTest {
             assertIs<GeoLookup.NotFound>(GeoLookup.choose("Nowhere", emptyList()))
         }
     }
+
+    @Test
+    fun styleOnlyDecoratesATerminalWithoutNoColor() {
+        assertEquals(Style.ANSI, Style.of(tty = true, noColor = null, term = "xterm-256color"))
+        assertEquals(Style.PLAIN, Style.of(tty = false, noColor = null, term = "xterm-256color"))
+        assertEquals(Style.ANSI, Style.of(tty = true, noColor = "", term = "xterm-256color")) // an empty NO_COLOR does nothing
+        assertEquals(Style.PLAIN, Style.of(tty = true, noColor = "1", term = "xterm-256color"))
+        assertEquals(Style.PLAIN, Style.of(tty = true, noColor = null, term = "dumb"))
+        assertEquals("\u001B[1mHourly\u001B[0m", Style.ANSI.bold("Hourly"))
+        assertEquals("Hourly", Style.PLAIN.bold("Hourly"))
+        assertEquals("Hourly", Style.PLAIN.dim("Hourly"))
+    }
 }
