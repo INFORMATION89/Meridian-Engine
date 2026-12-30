@@ -24,6 +24,8 @@ internal object InstantMillisSerializer : KSerializer<Instant> {
  * Timestamps follow Open-Meteo: instantaneous values (temperature, humidity, wind speed and
  * direction, cloud cover, condition) are valid at `time`; precipitation and gusts cover the
  * period before `time` (`Current.interval`, one hour for [Hour]).
+ *
+ * An AccuWeather forecast keeps AccuWeather's own periods, and a [Day] combines its day and night.
  */
 @Serializable
 public data class Forecast(val timeZone: String, val current: Current?, val hourly: List<Hour>, val daily: List<Day>)

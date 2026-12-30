@@ -69,7 +69,7 @@ The consuming app keeps the interface, refresh policy and settings. Meridian ret
 - **One engine per app.** Create it once (`Meridian.create()`, or `Meridian.create(Storage.sqlite(context))` on Android to save forecasts). Creating it does no network or disk work. Call `close()` at shutdown: it is safe to call twice, and calls still running then throw `EngineClosedException`.
 - **Calls are `suspend`.** Call them from any coroutine scope, including the UI's; reading the providers' responses happens off your thread. Cancelling your coroutine cancels the request and saves nothing.
 - **Check input first.** An out-of-range `LatLon`, a place query shorter than 2 or longer than 100 characters, a `limit` outside 1–10 or a bad language tag throws `IllegalArgumentException`.
-- **Failures are results.** A call returns `Outcome.Failed(problem)` with `OFFLINE`, `TIMEOUT` (15 s), `RATE_LIMITED`, `SOURCE_ERROR`, `BAD_RESPONSE` or `STORAGE_ERROR` instead of throwing. (`clearStoredData()` is the exception: it throws `IllegalStateException` if it cannot clear.)
+- **Failures are results.** A call returns `Outcome.Failed(problem)` with `OFFLINE`, `TIMEOUT` (15 s), `RATE_LIMITED`, `SOURCE_ERROR`, `BAD_RESPONSE`, `STORAGE_ERROR` or `KEY_REJECTED` (AccuWeather only) instead of throwing. (`clearStoredData()` is the exception: it throws `IllegalStateException` if it cannot clear.)
 - **Say how old data is.** `fetchedAt` is when the data was originally fetched; `stale = true` means the network failed and you got the saved copy.
 - **Pick a cache policy.** `NetworkOnly` (default) always asks. `PreferFresh` reuses a saved forecast under 15 minutes old, else asks, and does not fall back if that fails. `AllowStale(maxAge)` asks first and falls back to a saved forecast up to `maxAge` old (kept 7 days at most). A typical app uses `AllowStale(7.days)` to refresh and `PreferFresh` when reopening. Saved data is keyed by coordinates rounded to two decimals, stays in Android's no-backup folder, and `clearStoredData()` wipes it for every engine sharing it.
 - **Expect gaps.** Every weather value can be `null`, and so can `Forecast.current`: show a dash, never 0. Units are in the names (°C, km/h, mm, %). An hour's rain and gusts cover the hour before its `time`; `Day.date` is in the place's `timeZone`. Words and icons for `WeatherCondition` are yours.
@@ -77,6 +77,23 @@ The consuming app keeps the interface, refresh policy and settings. Meridian ret
 - **Show the credits.** Display every entry of `attributions` wherever the data appears. Open-Meteo's free service is for non-commercial use.
 - **Refresh modestly.** Meridian has no scheduler; your app decides when to ask, for example no more than every 15 minutes per place. A built-in Open-Meteo budget (about three forecasts a minute) returns `RATE_LIMITED` when exceeded.
 - **Bring the location.** Meridian never reads GPS; pass the coordinates your app has.
+
+#### Optional: AccuWeather with the user's own key
+
+Meridian ships no AccuWeather key. If your user has one from [AccuWeather's developer site](https://developer.accuweather.com/), pass it when you create the engine and ask for that model:
+
+```kotlin
+val meridian = Meridian.create(Storage.None, accuWeatherKey = usersKey) // or your own storage
+val forecast = meridian.forecast(location, model = ForecastModel.ACCUWEATHER)
+```
+
+From Swift it is `Meridian.companion.create(storage:accuWeatherKey:)` with the model `.accuweather`. Without a key, keep using `create(storage:)`.
+
+- **The key.** Meridian keeps it in memory only and sends it only to AccuWeather, over HTTPS. Storing it safely is your app's job. AccuWeather advises against keys inside client apps, so decide whether to put your own server in between. A missing or refused key gives `KEY_REJECTED`.
+- **Credit.** Every screen that shows this data must show AccuWeather's name and logo (at least 70 px wide), linked to [accuweather.com](https://www.accuweather.com/). Drawing the logo is your app's job.
+- **Removing the key.** Close the engine, create one without the key and call `clearStoredData()`.
+- **Limits.** Each refresh uses three calls from the user's plan, four the first time for a place. The forecast covers 12 hours and 5 days. Some values can be `null`.
+- **AccuWeather's terms.** The user's plan is bound by the [terms of use](https://developer.accuweather.com/documentation/terms-of-use). Do not mix this data with other weather data, change it, or use it to train machine learning. It is never part of `blend()`.
 
 ### Install on Android
 
