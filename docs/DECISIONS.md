@@ -15,6 +15,8 @@ In a blend, the day's peak wind is NOAA GFS alone, and empty when GFS has no ful
 Owner (chat, 2026-12-30): "the menu bar app works fine, go with your wind fix"
 The blend reports wind speed as the plain average of the models' speeds, hourly and daily, and takes the direction from the averaged wind vector. Turned down: changing only the daily peak. Before it ships, the fix follows the test plan in PR #120 with this order set in advance: (1) this fix, (2) the mean of each model's daily maximum, (3) the current blend or GFS alone. It must be no worse than GFS on any lead day.
 
+Replaced by D-003: this fix failed its holdout test (#132); the hourly wind stays the vector mean.
+
 ## D-001 (2026-12-30): Menu bar preview accepted
 Owner (chat, 2026-12-30): "the menu bar app works fine"
 P1 is done. The owner uses the Mac menu bar preview day to day.

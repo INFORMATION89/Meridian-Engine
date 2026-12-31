@@ -11,8 +11,9 @@ Meridian returns source credits with its results. Show the credits for each sour
 
 ## What Meridian sends
 
-- When you search for a place, Meridian sends the name you typed to the place search.
-- When you ask for a forecast, it sends the place's coordinates to Open-Meteo.
+- When you search for a place, Meridian sends the name you typed to Open-Meteo's geocoding.
+- When you ask for a forecast, it sends the place's coordinates, rounded to two decimal places, to Open-Meteo.
+- With your own AccuWeather key, Meridian sends the place's coordinates, rounded to two decimal places, to AccuWeather. The key goes only to AccuWeather.
 - When you ask for alerts in Mexico, Meridian contacts SMN without sending your coordinates. For US alerts it sends the place rounded to two decimal places to NWS. Within 5 km of the US and Mexico border, it asks both. Outside covered areas it sends nothing.
 - Near a warning boundary, the rounded NWS point can fall on the other side by up to about 0.75 km. A `PARTIAL` result means only one of the two sources answered. More alerts may be missing. Use the returned attributions for the sources that answered.
 

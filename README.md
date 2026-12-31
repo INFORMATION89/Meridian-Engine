@@ -22,7 +22,7 @@ try {
 - Models: Open-Meteo Best Match, NOAA GFS and ECMWF IFS, plus an experimental equal-weight blend of GFS and IFS.
 - Storage: optional on Android and JVM desktop. Saved forecasts keep the time they were fetched.
 
-The blend shows where models disagree, including a temperature range. Agreement between rain models is not a calibrated probability of rain. Whether blending improves accuracy remains under evaluation.
+The blend shows where models disagree, including a temperature range. The daily peak wind comes from GFS alone, and is empty for a day when GFS does not have all 24 hours. Hourly wind is still blended. Agreement between rain models is not a calibrated probability of rain. Whether blending improves accuracy remains under evaluation.
 
 ## Try it
 
@@ -119,6 +119,18 @@ dependencies {
 
 The engine AAR adds the `INTERNET` permission to your app. Show the credits from `CREDITS.md`, and keep the licence and notice files with your app. The zip's `README.txt` has a first call; [the sample app](samples/android-app) is a complete example.
 
+## What leaves the device
+
+Meridian makes these requests:
+
+- Forecasts and blends, from Open-Meteo: the place, rounded to two decimal places.
+- Place search, from Open-Meteo's geocoding: the text you typed.
+- AccuWeather, only with your own key: the place, rounded to two decimal places. The key goes only to AccuWeather.
+- US alerts, from NWS: the place, rounded to two decimal places.
+- Mexico alerts, from SMN: no location. Meridian downloads SMN's national feed and checks your place on the device.
+
+Meridian has no telemetry, analytics or crash reporting.
+
 ## Platforms
 
 | Platform | Artifact | Verified so far |
@@ -128,6 +140,15 @@ The engine AAR adds the `INTERNET` permission to your app. Show the credits from
 | macOS, Windows, Linux | JVM library and CLI | Runtime tested on macOS ARM64, Windows x64 and Linux x64 |
 
 Physical Android and iOS devices, Android ARM64 devices, native desktop libraries and final mobile notices are still unverified. An internal [macOS menu bar preview](samples/macos-preview/README.md) uses the CLI for now.
+
+Also unverified or missing:
+
+- Only Android Gradle plugin 9.3.1, Kotlin 2.4.21 and JDK 21 are tested.
+- The iOS device slice has not run on a device.
+- iOS has no saving on the device.
+- There is no public `Package.swift`.
+- The CLI and the Mac app are not signed with a developer certificate and not notarized.
+- Alerts near the Canada border use a 1 km tolerance.
 
 ## Documentation
 

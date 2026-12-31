@@ -136,7 +136,7 @@ Any other code is invalid (section 5). The CLI shows day or night from `is_day` 
 ## 7. Calls, budget and cache
 
 - **One HTTP call per engine request:** the adapter gathers all requested features into one call, so the source receives one request even though M0.2 calls `fetchFeature` once per feature. A failure gives the same problem for each requested feature.
-- **Cache:** the M0.2 in-memory response cache with the `FeatureCacheKey` (2-decimal coordinates). Expiry is 15 minutes for current and 60 minutes for hourly and daily (models update every few hours). In the CLI the cache lives only as long as one process (`StorageOption.none()` or `inMemory()`), with nothing on disk.
+- **Cache:** the M0.2 in-memory response cache with the `FeatureCacheKey` (2-decimal coordinates). Expiry is 15 minutes for current, hourly and daily values. In the CLI the cache lives only as long as one process (`StorageOption.none()` or `inMemory()`), with nothing on disk.
 - **Request budget (per engine, in memory, by weight):** 10 per minute, 100 per hour and 1,000 per day. That is a tenth of the free limits, because those are shared per IP. Before each call the adapter checks the request's weight. If the call would go over, no request is sent and the feature gets `RATE_LIMITED`. The numbers are configurable but can't be set above the free limits.
 - **Retries, all inside the request timeout (default 15 s):**
   - HTTP 429 gives `RATE_LIMITED`. Wait for `Retry-After` if it is 5 s or less, otherwise 1 s and then 2 s, with at most 2 retries.
