@@ -4,6 +4,10 @@ Only what the owner decided from 2026-12-29 on, newest first, each with their ow
 
 Technical decisions, and everything decided earlier, are in [decisions/](decisions/) and the [master plan](../PLAN.md).
 
+## D-004 (2026-12-31): v0.1.0-alpha.1 approved for Solstice
+Owner (chat, 2026-12-31): "Yes, Solstice can start building with v0.1.0-alpha.1. Keep it as a draft release and record my yes in continue.md. Solstice 1.0 waits for alpha.2, with US alerts and the new peak wind."
+Solstice may vendor the `v0.1.0-alpha.1` zips. The release stays a draft. Solstice 1.0 needs `v0.1.0-alpha.2`.
+
 ## D-002 (2026-12-30): Wind speed in the blend
 Owner (chat, 2026-12-30): "the menu bar app works fine, go with your wind fix"
 The blend reports wind speed as the plain average of the models' speeds, hourly and daily, and takes the direction from the averaged wind vector. Turned down: changing only the daily peak. Before it ships, the fix follows the test plan in PR #120 with this order set in advance: (1) this fix, (2) the mean of each model's daily maximum, (3) the current blend or GFS alone. It must be no worse than GFS on any lead day.
