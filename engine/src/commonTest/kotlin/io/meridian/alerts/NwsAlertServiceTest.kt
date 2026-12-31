@@ -89,6 +89,21 @@ class NwsAlertServiceTest {
     }
 
     @Test
+    fun aLongProviderFreshnessIsCappedAtFifteenMinutes() = runBlocking {
+        client.use {
+            maxAge = "public, max-age=86400"
+            val nws = service()
+            nws.read(losAngeles)
+            clock.advanceBy(15 * 60_000L - 1)
+            nws.read(losAngeles)
+            assertEquals(1, requests.size)
+            clock.advanceBy(1)
+            nws.read(losAngeles)
+            assertEquals(2, requests.size)
+        }
+    }
+
+    @Test
     fun capCountsRetriesAndIsSharedAcrossServices() = runBlocking {
         client.use {
             nwsStatus = HttpStatusCode.ServiceUnavailable

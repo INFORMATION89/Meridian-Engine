@@ -38,6 +38,9 @@ private const val MILLIS_PER_SECOND = 1_000
 private val POINT_INTERVAL = 2.minutes.inWholeMilliseconds
 private val BUDGET_WINDOW = 5.minutes.inWholeMilliseconds
 
+// A new or lifted warning must show within this time, however long NWS says a reply stays fresh.
+private val MAX_FRESH_SECONDS = 15.minutes.inWholeSeconds
+
 /** Every outbound attempt, including a retry or redirect, consumes the shared sliding window. */
 internal class NwsRequestBudget {
     private val lock = Mutex()
@@ -142,7 +145,7 @@ internal class NwsAlertService(
                 value?.trim()?.trim('"')?.toLongOrNull()?.takeIf { name.trim().equals("max-age", ignoreCase = true) }
             } ?: 0L
         val age = reply.headers[HttpHeaders.Age]?.toLongOrNull()?.coerceAtLeast(0) ?: 0L
-        val limitSeconds = (Long.MAX_VALUE - fetchedAt.coerceAtLeast(0)) / MILLIS_PER_SECOND
+        val limitSeconds = minOf(MAX_FRESH_SECONDS, (Long.MAX_VALUE - fetchedAt.coerceAtLeast(0)) / MILLIS_PER_SECOND)
         val remainingSeconds = (maxAge.coerceAtLeast(0) - age).coerceIn(0, limitSeconds)
         return maxOf(POINT_INTERVAL, remainingSeconds * MILLIS_PER_SECOND)
     }

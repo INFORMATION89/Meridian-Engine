@@ -1,0 +1,19 @@
+# Decisions
+
+Only what the owner decided from 2026-12-29 on, newest first, each with their own words. The commit check refuses an entry without them, or with words they didn't write in the same session. If they said it somewhere else, name the place and date.
+
+Technical decisions, and everything decided earlier, are in [decisions/](decisions/) and the [master plan](../PLAN.md).
+
+## D-002 (2026-12-30): Wind speed in the blend
+Owner (chat, 2026-12-30): "the menu bar app works fine, go with your wind fix"
+The blend reports wind speed as the plain average of the models' speeds, hourly and daily, and takes the direction from the averaged wind vector. Turned down: changing only the daily peak. Before it ships, the fix follows the test plan in PR #120 with this order set in advance: (1) this fix, (2) the mean of each model's daily maximum, (3) the current blend or GFS alone. It must be no worse than GFS on any lead day.
+
+## D-001 (2026-12-30): Menu bar preview accepted
+Owner (chat, 2026-12-30): "the menu bar app works fine"
+P1 is done. The owner uses the Mac menu bar preview day to day.
+
+<!--
+## D-001 (2027-01-10): Short title
+Owner: "what they said"   or   Owner (chat, 2027-01-10): "what they said"
+What it means for Meridian, and what was turned down.
+-->

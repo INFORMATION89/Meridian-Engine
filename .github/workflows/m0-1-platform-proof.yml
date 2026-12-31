@@ -124,7 +124,7 @@ jobs:
         run: ./gradlew --version
       - name: Build, test and execute packaged JVM consumer
         run: |
-          ./gradlew --warning-mode=all --stacktrace :engine:desktopTest :meridian-storage-sqlite:desktopTest :desktop-consumer:installDist
+          ./gradlew --warning-mode=all --stacktrace :engine:desktopTest :meridian-storage-sqlite:desktopTest :tools:verification:test :desktop-consumer:installDist
           ./desktop-consumer/build/install/desktop-consumer/bin/desktop-consumer
       - name: Package and launch self-contained desktop app image
         run: |
@@ -272,6 +272,8 @@ jobs:
           exit 1
       - name: Verify committed Gradle Wrapper
         run: ./gradlew --version
+      - name: Check public ABI dumps
+        run: ./gradlew --warning-mode=all --stacktrace :engine:checkKotlinAbi :meridian-storage-sqlite:checkKotlinAbi
       - name: Build iOS frameworks, execute simulator tests and test macOS JVM consumer
         run: |
           ./gradlew --warning-mode=all --stacktrace :engine:assembleMeridianSharedDebugXCFramework :engine:iosSimulatorArm64Test :engine:desktopTest :meridian-storage-sqlite:desktopTest :desktop-consumer:installDist
@@ -395,6 +397,8 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.fork || github.job == 'android') }}
+      - name: Check public ABI dumps
+        run: ./gradlew --warning-mode=all --stacktrace :engine:checkKotlinAbi :meridian-storage-sqlite:checkKotlinAbi
       - name: Run Android host-side common tests
         run: ./gradlew --warning-mode=all --stacktrace :engine:testAndroidHostTest
       - name: Run Android x86_64 emulator instrumentation tests

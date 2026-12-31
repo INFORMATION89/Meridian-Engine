@@ -4,3 +4,7 @@ meridian-cli/src/test/resources/examples/* text eol=lf
 
 # The frozen split manifest is verified byte for byte on every OS.
 datasets/m0_3_mexico_sample/splits.json text eol=lf
+
+# These run in a shell on every computer.
+scripts/python.sh text eol=lf
+.githooks/* text eol=lf

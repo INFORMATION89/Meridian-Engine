@@ -16,9 +16,12 @@ import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
-/** The forecast model behind a result. [BEST_MATCH] is Open-Meteo's own selection and the default. */
+/**
+ * The forecast model behind a result. [BEST_MATCH] is Open-Meteo's own selection and the default.
+ * [ACCUWEATHER] is AccuWeather's forecast and needs the user's own key; it is never blended.
+ */
 @Serializable
-public enum class ForecastModel { BEST_MATCH, GFS_GLOBAL, ECMWF_IFS }
+public enum class ForecastModel { BEST_MATCH, GFS_GLOBAL, ECMWF_IFS, ACCUWEATHER }
 
 /** An equal-weight blend of [models] (wind as vectors); [spread] has one entry per hour. Precipitation probability is null. */
 @Serializable

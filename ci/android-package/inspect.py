@@ -28,6 +28,9 @@ ALLOWED_HOSTS = {
     "smn.conagua.gob.mx",
     "api.weather.gov",
     "www.weather.gov",
+    "dataservice.accuweather.com",  # optional bring-your-own-key source (AW1)
+    "www.accuweather.com",  # attribution link AccuWeather's terms require
+    "developer.accuweather.com",  # terms-of-use link in the attribution
     "creativecommons.org",
     "github.com",  # the project address in the User-Agent header
     "www.w3.org",  # XML namespace in the fixture feed
