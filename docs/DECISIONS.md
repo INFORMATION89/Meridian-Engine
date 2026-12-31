@@ -4,6 +4,10 @@ Only what the owner decided from 2026-12-29 on, newest first, each with their ow
 
 Technical decisions, and everything decided earlier, are in [decisions/](decisions/) and the [master plan](../PLAN.md).
 
+## D-005 (2026-12-31): Solstice 1.0 uses v0.1.0-alpha.2
+Owner (chat with another session, 2026-12-31): "Yes to both", answering the suggestion "countdown after 1.0 and yes to alpha.2".
+Solstice 1.0 builds on the `v0.1.0-alpha.2` draft, which has US alerts and the GFS daily peak wind. The release stays a draft. A rain countdown (shorter rain steps) waits until after Solstice 1.0.
+
 ## D-004 (2026-12-31): v0.1.0-alpha.1 approved for Solstice
 Owner (chat, 2026-12-31): "Yes, Solstice can start building with v0.1.0-alpha.1. Keep it as a draft release and record my yes in continue.md. Solstice 1.0 waits for alpha.2, with US alerts and the new peak wind."
 Solstice may vendor the `v0.1.0-alpha.1` zips. The release stays a draft. Solstice 1.0 needs `v0.1.0-alpha.2`.
