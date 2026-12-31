@@ -60,7 +60,16 @@ Done before this list: P1, A1 (alpha.1 approved, D-004), U1 and the GFS peak win
 ### T2. [Opus] Final release review (task 39)
 - See task 39 below. Its prerequisites (31–38) are done.
 - Model: strong (Opus: licences, privacy and the public API before a public release)
-- State: in progress (Opus coordinator with a Sonnet helper, 2026-12-31)
+- State: done (2026-12-31): [docs/reports/V0_1_RELEASE_REVIEW.md](docs/reports/V0_1_RELEASE_REVIEW.md). Nothing blocks the alpha drafts; R1–R4 below come before a public v0.1.0.
+
+### T3. Credit every data source in the shipped files (review R1, R4 notices)
+- Goal: every package names all the data sources it uses. Where: `THIRD-PARTY-NOTICES.md`, both `CREDITS.md`, iOS `README.txt`, `inspect.py`. Limits: wording of credits stays as each source requires. Done when: `inspect.py` also checks the NWS credit and the alpha.2 zip still passes it. Model: light. State: open
+
+### T4. Put the licence and notices in the CLI packages (review R2)
+- Goal: a downloaded CLI carries `LICENSE` and `THIRD-PARTY-NOTICES.md`. Where: `.github/workflows/meridian-cli.yml` (jpackage `--app-content`). Limits: no new dependency. Done when: the workflow checks both files are in the app image on all three systems. Model: standard. State: open
+
+### T5. Make the README and specs match the code (review R3, R4, known limits)
+- Goal: what the README says leaves the device, and how the blend's wind works, is true. Where: `README.md`, `wiki/Where-the-data-comes-from.md`, `docs/DECISIONS.md` (mark D-002 replaced by D-003), `docs/specs/M1_FORECAST.md`, `docs/specs/M3_ALERTS.md`, a note atop `docs/reports/S9_SOLSTICE_READY_REVIEW.md`. Limits: follow `docs/WRITING.md`; no code. Done when: each R3/R4 item in the review is fixed. Model: light. State: open
 
 ## M0.2 tasks
 
@@ -221,7 +230,7 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 - **Done when:** the record's tests pass on the full matrix, the owner's manual live check with their own key passes, and the integration guide covers the key, logo and `clearStoredData()`.
 - **Status:** merged ([#130](https://github.com/INFORMATION89/Meridian-Engine/pull/130)); the full matrix passed and the README covers the key, logo and `clearStoredData()`. Waiting only for the owner's live check with their own key.
 
-### 39. [Opus] Final release review
+### 39. [Opus] Final release review — done 2026-12-31 (T2)
 - **Needs:** tasks 31–38.
 - **Do:** review the whole release: licences and credits, privacy, the README, and known limits.
 - **Done when:** the findings are fixed or answered.
