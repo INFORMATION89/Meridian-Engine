@@ -231,6 +231,11 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 - **Needs:** task 39.
 - **Do:** version 0.1.0, changelog, a CLI usage README, the notice files with every source credit and dependency licence, CI-built packages for Windows, macOS and Linux, and a draft GitHub release. Nothing is published.
 - **Done when:** the draft release and packages exist and pass a last smoke check.
+- **State (2026-12-31):** version, changelog, [CLI README](meridian-cli/README.md) and notices are done; CI builds and smoke-checks the three packages. Stopped before the draft release: agent runs do not create releases.
 
 ### 41. Owner: approve and publish v0.1.0
 - **Do:** the agent summarises the release in plain language. On yes, the agent publishes the GitHub release. Publishing is the owner's decision only.
+
+### 42. CLI help and guide say alerts cover Mexico only (found by the agent)
+- **Do:** update the `--help` text in `meridian-cli` `Args.kt` and `wiki/Command-line.md` to include US alerts.
+- **Done when:** both match what `meridian alerts` does.
