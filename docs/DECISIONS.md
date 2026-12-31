@@ -4,6 +4,10 @@ Only what the owner decided from 2026-12-29 on, newest first, each with their ow
 
 Technical decisions, and everything decided earlier, are in [decisions/](decisions/) and the [master plan](../PLAN.md).
 
+## D-006 (2026-12-31): Air quality comes from Open-Meteo
+Owner: "Yes, use Open-Meteo for air quality".
+Meridian gets air quality from Open-Meteo's free air quality service, which needs no key and uses Copernicus (CAMS) data. The Copernicus and Open-Meteo credits show wherever the data appears. Tasks AQ1 to AQ4 in `continue.md`.
+
 ## D-005 (2026-12-31): Solstice 1.0 uses v0.1.0-alpha.2
 Owner (chat with another session, 2026-12-31): "Yes to both", answering the suggestion "countdown after 1.0 and yes to alpha.2".
 Solstice 1.0 builds on the `v0.1.0-alpha.2` draft, which has US alerts and the GFS daily peak wind. The release stays a draft. A rain countdown (shorter rain steps) waits until after Solstice 1.0.
