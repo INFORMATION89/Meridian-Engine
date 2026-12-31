@@ -47,7 +47,7 @@ v0.1 as planned is a desktop CLI. It leaves out things a weather app needs: mobi
 
 ## Tasks (2026-12-31)
 
-Done before this list: P1, A1 (alpha.1 approved, D-004), U1 and the GFS peak wind (alpha.2 approved for Solstice 1.0, D-005). History: [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md).
+Done before this list: P1, A1 (alpha.1 approved, D-004), U1 and the GFS peak wind (alpha.2 approved for Solstice 1.0: "Yes to both", owner, 2026-12-31, D-005). History: [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md).
 
 ### T1. Finish the storm and wind notes in PR #120
 - Goal: the storm test results and an up-to-date Android/US alerts plan are on `main`, so the next session reads the real state.
