@@ -86,6 +86,12 @@ The detail comes from the approved M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUN
 - Nothing adaptive is enabled: no blending, adaptive weights, corrections or local learning. AI is not needed to ingest, match, compute or reproduce.
 - Tasks 16 onward depend on task 15's dataset choice and on the owner's yes to that dataset's licence.
 
+### T6. Chance of rain in the blended forecast (owner, 2026-12-31, for Solstice 1.0)
+- Goal: `blend()` gives a chance of rain per hour and day; today it gives none (`Blend.kt:26`), only how many models show rain. Where: `Blend.kt`, README, ABI dump. Limits: a public type change, so Opus reviews; label the number as what it is, never a calibrated probability without a test. Done when: tests cover the new field and its source is in the README. Model: standard. State: waiting for the owner's choice of method (STATUS.md)
+
+### T7. Air quality (owner, 2026-12-31, for Solstice 1.0)
+- Goal: an app can show air quality for a place. Where: a new source next to `openmeteo/`, public API, credits, `inspect.py` hosts. Limits: a new data source needs the owner's yes to its licence first (release rules). Done when: offline fixture tests pass and the credit ships in every package. Model: standard (Opus for the public API). State: waiting for the owner's yes to the source (STATUS.md)
+
 ### Tasks 14-19: done 2026-11-28 to 2026-11-29
 Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
 - 14 Owner approved the plan (Mexico first). 15 Datasets chosen: `docs/decisions/M0_3_DATASET_ADMISSION.md`.
