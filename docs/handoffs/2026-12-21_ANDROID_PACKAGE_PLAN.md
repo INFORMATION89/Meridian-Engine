@@ -8,11 +8,12 @@
 ## Where things stand
 
 - **Solstice-ready (S1 to S10) is approved and merged.** The standalone Android sample shows now, hourly and 10-day forecasts, place search, a forecast for caller-supplied coordinates, the last forecast offline and SMN rain alerts for Mexico. CI runs it on one API 35 x86_64 emulator, built from the Gradle projects.
-- **P1, the macOS menu bar preview,** has its follow-ups merged (#101, #107, #110, #114). It closes after the owner's own check on the Mac.
-- **Android distribution qualification merged in [#103](https://github.com/INFORMATION89/Meridian-Engine/pull/103).** The owner's phone check passed on a Pixel 7 (Android 18 Beta 1). The R8 check and release notes template merged in [#118](https://github.com/INFORMATION89/Meridian-Engine/pull/118). Checksum-verified testing of an existing ZIP is green in [#119](https://github.com/INFORMATION89/Meridian-Engine/pull/119) and waits for the owner's merge.
-- **U1:** [#115](https://github.com/INFORMATION89/Meridian-Engine/pull/115) approved the spec. [#116](https://github.com/INFORMATION89/Meridian-Engine/pull/116) holds the provider probe and fixtures. [#117](https://github.com/INFORMATION89/Meridian-Engine/pull/117) adds the engine work; Opus reviewed it on 2026-12-30 and fixed one timeout label. `main` still has SMN only.
-- **A1.5** is open in [#126](https://github.com/INFORMATION89/Meridian-Engine/pull/126). **Tags and releases stay on hold** until the owner authorizes them. Rain nowcasting, training, new sources and data requests stay on hold too.
-- **Research handoffs.** The [daily maximum wind proposal](../designs/DAILY_MAXIMUM_WIND.md) needs owner approval before implementation. The [storm test results](../research/STORM_TEST_RESULTS.md) record the Mexico stop and US unclear decisions.
+- **P1 is done.** The owner accepted the macOS menu bar preview ([D-001](../DECISIONS.md)).
+- **A1:** `v0.1.0-alpha.1` is a draft release, and its Android zip passed on API 29 and 36. The owner approved it for Solstice ([D-004](../DECISIONS.md)).
+- **U1 is merged** ([#117](https://github.com/INFORMATION89/Meridian-Engine/pull/117)). Live checks passed on [three desktops](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/53027953108) and on [Android](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/53027956775).
+- **The daily peak wind in the blend comes from GFS alone** ([D-003](../DECISIONS.md), [#135](https://github.com/INFORMATION89/Meridian-Engine/pull/135)).
+- **`v0.1.0-alpha.2` is tagged as a draft release** and its zips passed. The owner's yes for it is pending ([#136](https://github.com/INFORMATION89/Meridian-Engine/pull/136)). Solstice 1.0 waits for alpha.2.
+- **Rain nowcasting and training stay on hold.** The [storm test results](../research/STORM_TEST_RESULTS.md) record the Mexico stop and US unclear decisions.
 
 Who does what: **Owner** steps are product decisions or need the owner's own Mac, phone or GitHub rights. **Agent** steps are for any session and follow `AGENTS.md` (Sonnet unless marked [Opus]). No agent merges, pushes a tag or publishes a release.
 
@@ -124,15 +125,13 @@ Read from the NWS documentation only. `api.weather.gov` was not reachable from t
 
 | # | Who | Task | Done when |
 |---|---|---|---|
-| U1.1 | Agent [Opus] | **Done in #115.** Add a "U1: US alerts (NWS)" section to `docs/specs/M3_ALERTS.md` in the same shape as its S4 section: source, terms, what the owner approves, request rules, processing, fixtures, live check. Answer the design questions above. | The spec PR is open with a plain-language summary for the owner. |
-| U1.2 | Owner | **Approved in #115.** Scope includes the NWS source, credit and rounded-point rule. | Your yes is recorded in the spec. |
+| U1.1 | Agent [Opus] | **Done 2026-12-27.** Write the U1 spec in `docs/specs/M3_ALERTS.md`. | Spec merged in [PR #115](https://github.com/INFORMATION89/Meridian-Engine/pull/115). |
+| U1.2 | Owner | **Done 2026-12-27.** Approve the NWS source, credit and location rule. | Marco approved by merging [PR #115](https://github.com/INFORMATION89/Meridian-Engine/pull/115). |
 | U1.3 | Agent [Opus] | [#117](https://github.com/INFORMATION89/Meridian-Engine/pull/117). Build the NWS source in the engine, with redacted recorded fixtures (a record input on the live workflow, as SMN has), offline tests for zone-only, polygon, expired, Cancel and Update messages, border places, and a no-coordinates-logged test. Add the credit to `ci/android-package/CREDITS.md` and the README. `alerts()` keeps its signature. | Tests pass on the full platform matrix and the LOC budget change is stated in the PR. |
 | U1.4 | Agent | [#117](https://github.com/INFORMATION89/Meridian-Engine/pull/117). Live check: extend `smn-alert-live.yml`, or add an NWS twin, to read Los Angeles, San Diego, Tijuana and Mexico City on ubuntu, windows and macOS, logging only coverage, counts and problem codes. Run the Android sample's live read for Los Angeles too. | One recorded live run per desktop and one Android run, with the results in the PR. |
 | U1.5 | Owner | Merge U1.3, then tag the next alpha (`v0.1.0-alpha.2` if alpha.1 is already out) and repeat A1.9 and A1.10 for it. | Solstice has an approved tag with Mexico and US alerts. |
 
 ## Next owner and agent actions
 
-1. Check the menu bar app on the Mac (P1.5).
-2. Merge #116, then #117 after merging `main` into it. Merge #119 and #126 when approved.
-3. Decide on the daily maximum wind proposal.
-4. Approve the tag `v0.1.0-alpha.1` (A1.8). An agent then checks that exact zip (A1.9).
+1. **Owner:** say whether Solstice should use `v0.1.0-alpha.2` (A1.10).
+2. **Agent:** record the answer in [#136](https://github.com/INFORMATION89/Meridian-Engine/pull/136).

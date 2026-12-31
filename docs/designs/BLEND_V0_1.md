@@ -41,7 +41,8 @@ public data class HourSpread(val time: Instant,
   - Otherwise cloud ≥ 88 % is overcast, ≥ 50 % partly cloudy, and below that clear.
   - The implementer maps these to the existing `WeatherCondition` entries and lists the mapping in the PR.
 - **Daily:**
-  - Made from the blended hours in the forecast's time zone: max and min temperature, summed precipitation, max wind and gust, max UV.
+  - Made from the blended hours in the forecast's time zone: max and min temperature, summed precipitation, max gust, max UV.
+  - The daily peak wind is not blended: it is the largest of GFS Global's own hourly speeds, and `null` when GFS is missing or has under 24 of them (D-003). GFS was more accurate than the blend and the other candidates ([#132](https://github.com/INFORMATION89/Meridian-Engine/pull/132)).
   - Sunrise and sunset are copied from the first model.
   - A day with fewer than 24 blended hours has its fields `null`.
 - **Current:** the blended hour that contains `fetchedAt`.

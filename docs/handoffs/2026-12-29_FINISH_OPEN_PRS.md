@@ -30,6 +30,34 @@ Do the tasks in order. Merge only what the owner has approved in your session. W
 | 11 | Sonnet | **API change check, A1.5** in the Android plan. New pull request. Stop and ask if it needs a new dependency. | Changing a public signature fails CI until its dump is updated. |
 | 12 | Sonnet | **Close P1**, steps P1.4, P1.6 and P1.7 in the Android plan. Build the menu bar app from `main` and give the owner the zip and the five-step check. | The owner has the zip. P1 closes after the owner's report. |
 
+## State on 2026-12-30
+
+Checked by Claude Opus 5.5 against live GitHub state.
+
+- **Done:**
+  - 1: #110 and #114 merged.
+  - 2: #109 merged.
+  - 3: #118 merged.
+  - 7: #105 and #106 merged.
+  - 8: #104 merged.
+  - 10: #121 merged.
+- **Green, waiting for the owner's merge:**
+  - 4: #119.
+  - 5: #116. One duplicate job was cancelled; the rest passed.
+  - 11: #126.
+- **6, done:** the [Opus review of #117](https://github.com/INFORMATION89/Meridian-Engine/pull/117#issuecomment-8217443070) is posted.
+  - Commit `8a81ee2` fixes a timeout that showed as "rate limited" for two minutes.
+  - Two judgment calls are listed in the review for the owner.
+  - It is still a draft and needs `main` merged in before it merges.
+- **9, done:** the [Opus review of #120](https://github.com/INFORMATION89/Meridian-Engine/pull/120#issuecomment-8217469343) is posted.
+  - `main` is merged into #120.
+  - Commit `c92365e` brings the Android plan's status up to date.
+  - The owner decides on the wind proposal.
+- **12, P1.4 done:** the menu bar app was built from `main` at `5a42c3e`.
+  - The preview checks passed, with CLI 0.1.0 packaged locally on macOS arm64.
+  - The zip (`a5ef178d…`) went to the owner with the five-step check.
+  - P1.6 and P1.7 wait for the owner's report (P1.5).
+
 ## Only the owner
 
 - Check the menu bar app on the Mac (P1.5).

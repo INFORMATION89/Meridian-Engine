@@ -2,10 +2,10 @@
 
 **Updated:** 2026-12-29
 
-**Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. P1 is ready for owner feedback. Distributed Android qualification passes on emulators and on one phone (Pixel 7, Android 18 Beta 1); scientific blend evaluation remains open.
+**Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. P1 is done: the owner uses the menu bar preview daily and reports it works (2026-12-30). Distributed Android qualification passes on emulators and on one phone (Pixel 7, Android 18 Beta 1); scientific blend evaluation remains open.
 This file is the task list. Follow the active delivery priorities and task prerequisites; independent tasks may proceed separately. Live GitHub state wins over this file; update this file when a task finishes.
 
-## P1. macOS menu bar preview — built for owner feedback
+## P1. macOS menu bar preview — done (owner, 2026-12-30)
 
 - **Goal:** a runnable private SwiftUI menu bar app for everyday engine testing. Keep it isolated from the core; use the packaged CLI's versioned JSON (forecast schema `meridian-cli/2`) through safe asynchronous subprocess calls. Prefer [MenuBarExtra](https://developer.apple.com/documentation/swiftui/menubarextra); no native engine ABI or new weather networking.
 - **First slice:** condition and temperature in the menu bar; location, apparent temperature, high/low, hourly/daily forecast; manual location and refresh, bounded automatic refresh, last successful result with original timestamp and stale indicator, errors, credits, engine version and quit. Best Match default. Keep any persistence opt-in; no location tracking, alerts notifications, maps, radar, model dashboard or auto-updater.
@@ -73,7 +73,7 @@ v0.1 as planned is a desktop CLI. It leaves out things a weather app needs: mobi
 
 ## Next: finish P1, then A1 (Android package) and U1 (US alerts)
 
-**Start here:** [docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md](docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md) lists the open pull requests as 12 tasks, in order. The product plan is [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md): the steps that close P1, then A1, which tags `v0.1.0-alpha.1` as a draft release and checks that exact zip, and U1, which adds NWS alerts for the US. Solstice 1.0 waits for both (owner, 2026-12-21). The old progress estimates (2026-11-29) are dropped as out of date.
+**Start here:** [docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md](docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md) lists the open pull requests as 12 tasks, in order. The product plan is [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md): the steps that close P1, then A1, which tags `v0.1.0-alpha.1` as a draft release and checks that exact zip, and U1, which adds NWS alerts for the US. Solstice 1.0 waits for both (owner, 2026-12-21). **A1.8 and A1.9 done (2026-12-30):** the owner approved `v0.1.0-alpha.1`, tagged from `main` at `cf10ee4`. Its draft release holds `meridian-android-v0.1.0-alpha.1.zip` (542,288 bytes, SHA-256 `7b72efc884818fd77c9a5d39d4a3e6f1cfcda830ae739c74022db58bd89d96a5`), which passed `inspect.py` and the sample's debug and minified tests on API 29 and API 36 ([run 52865335072](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/52865335072)). Its wind is the current blend. **A1.10 done (owner, 2026-12-31):** "Yes, Solstice can start building with v0.1.0-alpha.1. Keep it as a draft release." Solstice 1.0 waits for `v0.1.0-alpha.2`, with US alerts (U1) and the GFS daily peak wind (D-003). The old progress estimates (2026-11-29) are dropped as out of date.
 
 ## M0.2 tasks
 
@@ -112,7 +112,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`.
 - **HTTP client rule (decided 2026-11-28 by Opus):** the real HTTP client keeps using the system proxy settings, because users behind a proxy would otherwise get no weather. Copy only `waitsForConnectivity = false` from the Darwin probe (fail fast when offline; Meridian's own cache handles offline). The empty `connectionProxyDictionary` stays in the test probe client only.
 - Each source's credit is shown wherever its values appear (Open-Meteo: "Weather data by Open-Meteo.com", linked, CC BY 4.0).
 - Stay inside free limits: a per-source request budget stops calls before the limit, and responses are cached by the M0.2 rules.
-- No AccuWeather or other source code before the owner's yes in task 33.
+- AccuWeather only as the optional bring-your-own-key source in task AW1, never in the blend.
 
 ### M1: first forecast path (Open-Meteo)
 
@@ -183,16 +183,10 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 
 ### 33. [Opus] Choose the second free source — done 2026-12-02 (PR #60)
 - **Decision:** NOAA GFS Global and ECMWF IFS HRES through one Open-Meteo service are approved for the first blend trial. See [the decision record](docs/decisions/V0_1_SECOND_FORECAST_SOURCE.md).
-- **Needs:** can start any time after task 24.
-- **Do:** compare free candidates such as AccuWeather's free tier, MET Norway (Yr), and a second model from Open-Meteo. Check terms (free and non-commercial use, caching, redistribution, keys, rate limits), Mexico coverage, and **independence**: a source fed by the same model as the first adds little to a blend. Explain the options to the owner in plain language with pros, cons and a recommendation.
-- **Done when:** the owner has chosen, and an admission record like `docs/decisions/M0_3_DATASET_ADMISSION.md` is merged.
 
 ### 34. Second source adapter (done)
 - **Merged:** [PR #61](https://github.com/INFORMATION89/Meridian-Engine/pull/61) added internal GFS and IFS requests. Both returned 10-day Mexico City forecasts, all 39 focused JVM tests passed, and the CLI fixture check passed. IFS daily UV stayed missing where the provider returned no values.
 - **Platform verification:** [PR #65](https://github.com/INFORMATION89/Meridian-Engine/pull/65) fixed the manifest and Windows failures from the first run. The [full matrix](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47040689304/attempts/2) then passed on `main` at `07c2876`.
-- **Needs:** task 33.
-- **Do:** the same as tasks 25 and 26 for the second source, including its fixtures, credit and limits. If it needs an API key, the user supplies it through configuration and it is never stored in the repository.
-- **Done when:** its tests pass on the full matrix.
 
 ### 34b. [Any model] Platform run for task 34 (done)
 - The post-fix manual run on `main` passed. See the link under task 34.
@@ -221,7 +215,7 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 - **Done when:** CLI tests and the packaging matrix pass.
 - **Status:** implemented by Sonnet. CLI tests, detekt, engine desktopTest and the examples pass locally. Live per-model coverage check added to `ci/cli_live_smoke.py`; Opus dispatches the live workflow. Also removed the file-wide suppress in `Blend.kt` (Z3) and fixed the single-model fixture answer. **Live:** the first run failed because Open-Meteo gives ECMWF IFS UV the unit `"undefined"`; Opus fixed the parser (`ffc2039`). [Live run 47724550156](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47724550156) on Windows and macOS: GFS, IFS and blend each 48 hours for Mexico City, 100 % non-null temperature, precipitation, wind and cloud.
 
-### 38. Compare the blend fairly — evaluated, in review
+### 38. Compare the blend fairly — done ([PR #104](https://github.com/INFORMATION89/Meridian-Engine/pull/104))
 - **Result (2026-12-14):** [report](docs/reports/TASK38_BLEND_EVALUATION.md). On 14 airports the blend had lower temperature errors than GFS and IFS and slightly lower hourly wind errors; its daily maximum wind is worse than GFS. Precipitation not evaluated (GHCNh SYNOP rows mix sites). No engine change. **Finding for the blend design:** this calls the blend's vector-averaged wind aggregation into question; any change (e.g. scalar speed averaging) needs its own Opus design and owner approval.
 - **[Opus] Dataset recommendation (2026-12-14), approved by the owner on 2026-12-14.** Use a new matched window instead of the 2025 archive: **1 June to 30 September 2026** (rainy season, 122 daily 00 UTC runs).
   - **Forecasts:** Open-Meteo [Single Runs API](https://open-meteo.com/en/docs/single-runs-api), `models=gfs_global,ecmwf_ifs` in one call per station and run. This is the same processed data the engine blends, so the result measures what ships. A test call for `run=2026-06-01T00:00` at Mexico City returned both models. Best Match is not available per run (the API answered "model run is not available"), so the comparison is blend vs GFS vs IFS; Best Match is left out and the report says so. IFS runs in the window are all Cycle 50R1 (from 12 May 2026). CC BY 4.0, free non-commercial tier: about 6,000 calls over several days, well inside the limits.
@@ -234,6 +228,11 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 - **Done when:** the report is merged and reproducible.
 
 **Independent international follow-up (2026-12-17).** The [US and Dutch baseline](docs/reports/INTERNATIONAL.md) covers 19 stations, including six with wind. Next, replicate the peak-wind comparison on another network and season. This leaves the Mexico gate and production blend unchanged.
+
+### AW1. Optional AccuWeather source, bring your own key (owner approved 2026-12-29)
+- **Design:** [decision record](docs/decisions/ACCUWEATHER_OPTIONAL_SOURCE.md), binding. Sonnet implements it. Meridian ships no key; the app passes one. AccuWeather never enters the blend.
+- **Done when:** the record's tests pass on the full matrix, the owner's manual live check with their own key passes, and the integration guide covers the key, logo and `clearStoredData()`.
+- **Status:** implemented by Sonnet; engine desktopTest, CLI tests and detekt pass locally. Waiting for the full matrix, Opus review and the owner's live check.
 
 ### 39. [Opus] Final release review
 - **Needs:** tasks 31–38.

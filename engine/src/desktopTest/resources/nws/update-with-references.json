@@ -1,0 +1,61 @@
+{
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6a143fceba2f72207db9388276b98c633bbe7cd4.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6a143fceba2f72207db9388276b98c633bbe7cd4.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.6a143fceba2f72207db9388276b98c633bbe7cd4.001.1",
+                "areaDesc": "Inland Levy",
+                "geocode": {
+                    "SAME": [
+                        "012075"
+                    ],
+                    "UGC": [
+                        "FLZ239"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/FLZ239"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d637b83efca9b062844e70e543e4ee18a8c35161.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d637b83efca9b062844e70e543e4ee18a8c35161.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-28T11:30:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-28T11:35:00-05:00",
+                "effective": "2026-12-28T11:35:00-05:00",
+                "onset": "2026-12-29T01:00:00-05:00",
+                "expires": "2026-12-29T08:00:00-05:00",
+                "ends": "2026-12-29T08:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Frost Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Tampa Bay Ruskin FL",
+                "headline": "Frost Advisory issued December 28 at 11:35AM EST until December 29 at 8:00AM EST by NWS Tampa Bay Ruskin FL",
+                "description": "* WHAT...Temperatures as low as 36 will result in frost\nformation.\n\n* WHERE...Inland Levy County.\n\n* WHEN...From 1 AM to 8 AM EST Tuesday.\n\n* IMPACTS...Frost could harm sensitive outdoor vegetation.\nSensitive outdoor plants may be killed if left uncovered.",
+                "instruction": "Take steps now to protect tender plants from the cold.",
+                "response": "Prepare",
+                "note": null,
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "FRY"
+                    ]
+                }
+            }
+        }

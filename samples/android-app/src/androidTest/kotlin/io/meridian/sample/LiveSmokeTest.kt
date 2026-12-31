@@ -3,6 +3,7 @@ package io.meridian.sample
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.meridian.AlertCoverage
 import io.meridian.LatLon
 import io.meridian.Meridian
 import io.meridian.Outcome
@@ -35,6 +36,12 @@ class LiveSmokeTest {
             Log.i(TAG, "alerts coverage=$coverage count=$count problems=${(alerts as? Outcome.Failed)?.problem ?: "none"}")
 
             assertTrue("Live forecast returned nothing usable", forecast is Outcome.Ok)
+
+            val usAlerts = engine.alerts(LatLon(34.05, -118.24))
+            val usCoverage = (usAlerts as? Outcome.Ok)?.value?.coverage
+            val usCount = (usAlerts as? Outcome.Ok)?.value?.alerts?.size ?: 0
+            Log.i(TAG, "US alerts coverage=$usCoverage count=$usCount problems=${(usAlerts as? Outcome.Failed)?.problem ?: "none"}")
+            assertTrue("US alert source did not cover Los Angeles", usCoverage == AlertCoverage.COVERED)
         }
     }
 

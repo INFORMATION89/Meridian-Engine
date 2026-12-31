@@ -2,6 +2,7 @@ package io.meridian.cli
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -50,11 +51,11 @@ class CliAlertsTest {
     }
 
     @Test
-    fun sanDiegoIsNotCoveredAndExitsZero() {
-        val run = runCli("alerts", "--lat", "32.72", "--lon", "-117.16", "--fixtures")
+    fun placeOutsideMexicoInSmnFixtureHasNoCreditAndExitsZero() {
+        val run = runCli("alerts", "--lat", "43.65", "--lon", "-79.38", "--fixtures")
         assertEquals(0, run.code, run.err)
         assertTrue("Coverage: not_covered" in run.out && "Alerts:" !in run.out)
-        assertTrue("Servicio Meteorológico Nacional" in run.out)
+        assertFalse("Servicio Meteorológico Nacional" in run.out)
     }
 
     @Test

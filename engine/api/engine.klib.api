@@ -1,0 +1,881 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Meridian-MER-0.1:engine>
+open annotation class io.meridian/InternalMeridianApi : kotlin/Annotation { // io.meridian/InternalMeridianApi|null[0]
+    constructor <init>() // io.meridian/InternalMeridianApi.<init>|<init>(){}[0]
+}
+
+final enum class io.meridian/AlertCategory : kotlin/Enum<io.meridian/AlertCategory> { // io.meridian/AlertCategory|null[0]
+    enum entry CBRNE // io.meridian/AlertCategory.CBRNE|null[0]
+    enum entry ENV // io.meridian/AlertCategory.ENV|null[0]
+    enum entry FIRE // io.meridian/AlertCategory.FIRE|null[0]
+    enum entry GEO // io.meridian/AlertCategory.GEO|null[0]
+    enum entry HEALTH // io.meridian/AlertCategory.HEALTH|null[0]
+    enum entry INFRA // io.meridian/AlertCategory.INFRA|null[0]
+    enum entry MET // io.meridian/AlertCategory.MET|null[0]
+    enum entry OTHER // io.meridian/AlertCategory.OTHER|null[0]
+    enum entry RESCUE // io.meridian/AlertCategory.RESCUE|null[0]
+    enum entry SAFETY // io.meridian/AlertCategory.SAFETY|null[0]
+    enum entry SECURITY // io.meridian/AlertCategory.SECURITY|null[0]
+    enum entry TRANSPORT // io.meridian/AlertCategory.TRANSPORT|null[0]
+
+    final val entries // io.meridian/AlertCategory.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.meridian/AlertCategory> // io.meridian/AlertCategory.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.meridian/AlertCategory // io.meridian/AlertCategory.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.meridian/AlertCategory> // io.meridian/AlertCategory.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // io.meridian/AlertCategory.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/AlertCategory> // io.meridian/AlertCategory.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // io.meridian/AlertCategory.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class io.meridian/AlertCertainty : kotlin/Enum<io.meridian/AlertCertainty> { // io.meridian/AlertCertainty|null[0]
+    enum entry LIKELY // io.meridian/AlertCertainty.LIKELY|null[0]
+    enum entry OBSERVED // io.meridian/AlertCertainty.OBSERVED|null[0]
+    enum entry POSSIBLE // io.meridian/AlertCertainty.POSSIBLE|null[0]
+    enum entry UNKNOWN // io.meridian/AlertCertainty.UNKNOWN|null[0]
+    enum entry UNLIKELY // io.meridian/AlertCertainty.UNLIKELY|null[0]
+
+    final val entries // io.meridian/AlertCertainty.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.meridian/AlertCertainty> // io.meridian/AlertCertainty.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.meridian/AlertCertainty // io.meridian/AlertCertainty.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.meridian/AlertCertainty> // io.meridian/AlertCertainty.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // io.meridian/AlertCertainty.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/AlertCertainty> // io.meridian/AlertCertainty.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // io.meridian/AlertCertainty.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class io.meridian/AlertCoverage : kotlin/Enum<io.meridian/AlertCoverage> { // io.meridian/AlertCoverage|null[0]
+    enum entry COVERED // io.meridian/AlertCoverage.COVERED|null[0]
+    enum entry NOT_COVERED // io.meridian/AlertCoverage.NOT_COVERED|null[0]
+    enum entry PARTIAL // io.meridian/AlertCoverage.PARTIAL|null[0]
+
+    final val entries // io.meridian/AlertCoverage.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.meridian/AlertCoverage> // io.meridian/AlertCoverage.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.meridian/AlertCoverage // io.meridian/AlertCoverage.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.meridian/AlertCoverage> // io.meridian/AlertCoverage.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // io.meridian/AlertCoverage.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/AlertCoverage> // io.meridian/AlertCoverage.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // io.meridian/AlertCoverage.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class io.meridian/AlertMessageType : kotlin/Enum<io.meridian/AlertMessageType> { // io.meridian/AlertMessageType|null[0]
+    enum entry ALERT // io.meridian/AlertMessageType.ALERT|null[0]
+    enum entry UPDATE // io.meridian/AlertMessageType.UPDATE|null[0]
+
+    final val entries // io.meridian/AlertMessageType.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.meridian/AlertMessageType> // io.meridian/AlertMessageType.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.meridian/AlertMessageType // io.meridian/AlertMessageType.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.meridian/AlertMessageType> // io.meridian/AlertMessageType.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // io.meridian/AlertMessageType.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/AlertMessageType> // io.meridian/AlertMessageType.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // io.meridian/AlertMessageType.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class io.meridian/AlertSeverity : kotlin/Enum<io.meridian/AlertSeverity> { // io.meridian/AlertSeverity|null[0]
+    enum entry EXTREME // io.meridian/AlertSeverity.EXTREME|null[0]
+    enum entry MINOR // io.meridian/AlertSeverity.MINOR|null[0]
+    enum entry MODERATE // io.meridian/AlertSeverity.MODERATE|null[0]
+    enum entry SEVERE // io.meridian/AlertSeverity.SEVERE|null[0]
+    enum entry UNKNOWN // io.meridian/AlertSeverity.UNKNOWN|null[0]
+
+    final val entries // io.meridian/AlertSeverity.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.meridian/AlertSeverity> // io.meridian/AlertSeverity.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.meridian/AlertSeverity // io.meridian/AlertSeverity.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.meridian/AlertSeverity> // io.meridian/AlertSeverity.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // io.meridian/AlertSeverity.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/AlertSeverity> // io.meridian/AlertSeverity.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // io.meridian/AlertSeverity.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class io.meridian/AlertUrgency : kotlin/Enum<io.meridian/AlertUrgency> { // io.meridian/AlertUrgency|null[0]
+    enum entry EXPECTED // io.meridian/AlertUrgency.EXPECTED|null[0]
+    enum entry FUTURE // io.meridian/AlertUrgency.FUTURE|null[0]
+    enum entry IMMEDIATE // io.meridian/AlertUrgency.IMMEDIATE|null[0]
+    enum entry PAST // io.meridian/AlertUrgency.PAST|null[0]
+    enum entry UNKNOWN // io.meridian/AlertUrgency.UNKNOWN|null[0]
+
+    final val entries // io.meridian/AlertUrgency.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.meridian/AlertUrgency> // io.meridian/AlertUrgency.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.meridian/AlertUrgency // io.meridian/AlertUrgency.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.meridian/AlertUrgency> // io.meridian/AlertUrgency.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // io.meridian/AlertUrgency.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/AlertUrgency> // io.meridian/AlertUrgency.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // io.meridian/AlertUrgency.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class io.meridian/AreaPrecision : kotlin/Enum<io.meridian/AreaPrecision> { // io.meridian/AreaPrecision|null[0]
+    enum entry CIRCLE // io.meridian/AreaPrecision.CIRCLE|null[0]
+    enum entry POLYGON // io.meridian/AreaPrecision.POLYGON|null[0]
+    enum entry REGION_CODE_ONLY // io.meridian/AreaPrecision.REGION_CODE_ONLY|null[0]
+
+    final val entries // io.meridian/AreaPrecision.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.meridian/AreaPrecision> // io.meridian/AreaPrecision.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.meridian/AreaPrecision // io.meridian/AreaPrecision.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.meridian/AreaPrecision> // io.meridian/AreaPrecision.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // io.meridian/AreaPrecision.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/AreaPrecision> // io.meridian/AreaPrecision.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // io.meridian/AreaPrecision.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class io.meridian/FixtureScenario : kotlin/Enum<io.meridian/FixtureScenario> { // io.meridian/FixtureScenario|null[0]
+    enum entry ALL_AVAILABLE // io.meridian/FixtureScenario.ALL_AVAILABLE|null[0]
+    enum entry AVAILABLE_THEN_FAILS // io.meridian/FixtureScenario.AVAILABLE_THEN_FAILS|null[0]
+    enum entry SOURCE_FAILS // io.meridian/FixtureScenario.SOURCE_FAILS|null[0]
+    enum entry SOURCE_WAITS_UNTIL_CANCELLED // io.meridian/FixtureScenario.SOURCE_WAITS_UNTIL_CANCELLED|null[0]
+
+    final val entries // io.meridian/FixtureScenario.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.meridian/FixtureScenario> // io.meridian/FixtureScenario.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.meridian/FixtureScenario // io.meridian/FixtureScenario.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.meridian/FixtureScenario> // io.meridian/FixtureScenario.values|values#static(){}[0]
+}
+
+final enum class io.meridian/ForecastModel : kotlin/Enum<io.meridian/ForecastModel> { // io.meridian/ForecastModel|null[0]
+    enum entry ACCUWEATHER // io.meridian/ForecastModel.ACCUWEATHER|null[0]
+    enum entry BEST_MATCH // io.meridian/ForecastModel.BEST_MATCH|null[0]
+    enum entry ECMWF_IFS // io.meridian/ForecastModel.ECMWF_IFS|null[0]
+    enum entry GFS_GLOBAL // io.meridian/ForecastModel.GFS_GLOBAL|null[0]
+
+    final val entries // io.meridian/ForecastModel.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.meridian/ForecastModel> // io.meridian/ForecastModel.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.meridian/ForecastModel // io.meridian/ForecastModel.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.meridian/ForecastModel> // io.meridian/ForecastModel.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // io.meridian/ForecastModel.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/ForecastModel> // io.meridian/ForecastModel.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // io.meridian/ForecastModel.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class io.meridian/Problem : kotlin/Enum<io.meridian/Problem> { // io.meridian/Problem|null[0]
+    enum entry BAD_RESPONSE // io.meridian/Problem.BAD_RESPONSE|null[0]
+    enum entry KEY_REJECTED // io.meridian/Problem.KEY_REJECTED|null[0]
+    enum entry OFFLINE // io.meridian/Problem.OFFLINE|null[0]
+    enum entry RATE_LIMITED // io.meridian/Problem.RATE_LIMITED|null[0]
+    enum entry SOURCE_ERROR // io.meridian/Problem.SOURCE_ERROR|null[0]
+    enum entry STORAGE_ERROR // io.meridian/Problem.STORAGE_ERROR|null[0]
+    enum entry TIMEOUT // io.meridian/Problem.TIMEOUT|null[0]
+
+    final val entries // io.meridian/Problem.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.meridian/Problem> // io.meridian/Problem.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.meridian/Problem // io.meridian/Problem.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.meridian/Problem> // io.meridian/Problem.values|values#static(){}[0]
+}
+
+final enum class io.meridian/WeatherCondition : kotlin/Enum<io.meridian/WeatherCondition> { // io.meridian/WeatherCondition|null[0]
+    enum entry CLEAR // io.meridian/WeatherCondition.CLEAR|null[0]
+    enum entry DRIZZLE_DENSE // io.meridian/WeatherCondition.DRIZZLE_DENSE|null[0]
+    enum entry DRIZZLE_LIGHT // io.meridian/WeatherCondition.DRIZZLE_LIGHT|null[0]
+    enum entry DRIZZLE_MODERATE // io.meridian/WeatherCondition.DRIZZLE_MODERATE|null[0]
+    enum entry FOG // io.meridian/WeatherCondition.FOG|null[0]
+    enum entry FREEZING_DRIZZLE_DENSE // io.meridian/WeatherCondition.FREEZING_DRIZZLE_DENSE|null[0]
+    enum entry FREEZING_DRIZZLE_LIGHT // io.meridian/WeatherCondition.FREEZING_DRIZZLE_LIGHT|null[0]
+    enum entry FREEZING_RAIN_HEAVY // io.meridian/WeatherCondition.FREEZING_RAIN_HEAVY|null[0]
+    enum entry FREEZING_RAIN_LIGHT // io.meridian/WeatherCondition.FREEZING_RAIN_LIGHT|null[0]
+    enum entry MAINLY_CLEAR // io.meridian/WeatherCondition.MAINLY_CLEAR|null[0]
+    enum entry OVERCAST // io.meridian/WeatherCondition.OVERCAST|null[0]
+    enum entry PARTLY_CLOUDY // io.meridian/WeatherCondition.PARTLY_CLOUDY|null[0]
+    enum entry RAIN_HEAVY // io.meridian/WeatherCondition.RAIN_HEAVY|null[0]
+    enum entry RAIN_LIGHT // io.meridian/WeatherCondition.RAIN_LIGHT|null[0]
+    enum entry RAIN_MODERATE // io.meridian/WeatherCondition.RAIN_MODERATE|null[0]
+    enum entry RAIN_SHOWERS_LIGHT // io.meridian/WeatherCondition.RAIN_SHOWERS_LIGHT|null[0]
+    enum entry RAIN_SHOWERS_MODERATE // io.meridian/WeatherCondition.RAIN_SHOWERS_MODERATE|null[0]
+    enum entry RAIN_SHOWERS_VIOLENT // io.meridian/WeatherCondition.RAIN_SHOWERS_VIOLENT|null[0]
+    enum entry RIME_FOG // io.meridian/WeatherCondition.RIME_FOG|null[0]
+    enum entry SNOW_GRAINS // io.meridian/WeatherCondition.SNOW_GRAINS|null[0]
+    enum entry SNOW_HEAVY // io.meridian/WeatherCondition.SNOW_HEAVY|null[0]
+    enum entry SNOW_LIGHT // io.meridian/WeatherCondition.SNOW_LIGHT|null[0]
+    enum entry SNOW_MODERATE // io.meridian/WeatherCondition.SNOW_MODERATE|null[0]
+    enum entry SNOW_SHOWERS_HEAVY // io.meridian/WeatherCondition.SNOW_SHOWERS_HEAVY|null[0]
+    enum entry SNOW_SHOWERS_LIGHT // io.meridian/WeatherCondition.SNOW_SHOWERS_LIGHT|null[0]
+    enum entry THUNDERSTORM // io.meridian/WeatherCondition.THUNDERSTORM|null[0]
+    enum entry THUNDERSTORM_HAIL_HEAVY // io.meridian/WeatherCondition.THUNDERSTORM_HAIL_HEAVY|null[0]
+    enum entry THUNDERSTORM_HAIL_LIGHT // io.meridian/WeatherCondition.THUNDERSTORM_HAIL_LIGHT|null[0]
+    enum entry THUNDERSTORM_HEAVY // io.meridian/WeatherCondition.THUNDERSTORM_HEAVY|null[0]
+
+    final val entries // io.meridian/WeatherCondition.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.meridian/WeatherCondition> // io.meridian/WeatherCondition.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.meridian/WeatherCondition // io.meridian/WeatherCondition.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.meridian/WeatherCondition> // io.meridian/WeatherCondition.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // io.meridian/WeatherCondition.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/WeatherCondition> // io.meridian/WeatherCondition.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // io.meridian/WeatherCondition.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+sealed interface <#A: out kotlin/Any> io.meridian/Outcome { // io.meridian/Outcome|null[0]
+    final class <#A1: out kotlin/Any> Ok : io.meridian/Outcome<#A1> { // io.meridian/Outcome.Ok|null[0]
+        constructor <init>(#A1, kotlin.time/Instant, kotlin/Boolean, kotlin.collections/List<io.meridian/Attribution>) // io.meridian/Outcome.Ok.<init>|<init>(1:0;kotlin.time.Instant;kotlin.Boolean;kotlin.collections.List<io.meridian.Attribution>){}[0]
+
+        final val attributions // io.meridian/Outcome.Ok.attributions|{}attributions[0]
+            final fun <get-attributions>(): kotlin.collections/List<io.meridian/Attribution> // io.meridian/Outcome.Ok.attributions.<get-attributions>|<get-attributions>(){}[0]
+        final val fetchedAt // io.meridian/Outcome.Ok.fetchedAt|{}fetchedAt[0]
+            final fun <get-fetchedAt>(): kotlin.time/Instant // io.meridian/Outcome.Ok.fetchedAt.<get-fetchedAt>|<get-fetchedAt>(){}[0]
+        final val stale // io.meridian/Outcome.Ok.stale|{}stale[0]
+            final fun <get-stale>(): kotlin/Boolean // io.meridian/Outcome.Ok.stale.<get-stale>|<get-stale>(){}[0]
+        final val value // io.meridian/Outcome.Ok.value|{}value[0]
+            final fun <get-value>(): #A1 // io.meridian/Outcome.Ok.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): #A1 // io.meridian/Outcome.Ok.component1|component1(){}[0]
+        final fun component2(): kotlin.time/Instant // io.meridian/Outcome.Ok.component2|component2(){}[0]
+        final fun component3(): kotlin/Boolean // io.meridian/Outcome.Ok.component3|component3(){}[0]
+        final fun component4(): kotlin.collections/List<io.meridian/Attribution> // io.meridian/Outcome.Ok.component4|component4(){}[0]
+        final fun copy(#A1 = ..., kotlin.time/Instant = ..., kotlin/Boolean = ..., kotlin.collections/List<io.meridian/Attribution> = ...): io.meridian/Outcome.Ok<#A1> // io.meridian/Outcome.Ok.copy|copy(1:0;kotlin.time.Instant;kotlin.Boolean;kotlin.collections.List<io.meridian.Attribution>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Outcome.Ok.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.meridian/Outcome.Ok.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.meridian/Outcome.Ok.toString|toString(){}[0]
+    }
+
+    final class Failed : io.meridian/Outcome<kotlin/Nothing> { // io.meridian/Outcome.Failed|null[0]
+        constructor <init>(io.meridian/Problem, kotlin.collections/List<io.meridian/Attribution>) // io.meridian/Outcome.Failed.<init>|<init>(io.meridian.Problem;kotlin.collections.List<io.meridian.Attribution>){}[0]
+
+        final val attributions // io.meridian/Outcome.Failed.attributions|{}attributions[0]
+            final fun <get-attributions>(): kotlin.collections/List<io.meridian/Attribution> // io.meridian/Outcome.Failed.attributions.<get-attributions>|<get-attributions>(){}[0]
+        final val problem // io.meridian/Outcome.Failed.problem|{}problem[0]
+            final fun <get-problem>(): io.meridian/Problem // io.meridian/Outcome.Failed.problem.<get-problem>|<get-problem>(){}[0]
+
+        final fun component1(): io.meridian/Problem // io.meridian/Outcome.Failed.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/List<io.meridian/Attribution> // io.meridian/Outcome.Failed.component2|component2(){}[0]
+        final fun copy(io.meridian/Problem = ..., kotlin.collections/List<io.meridian/Attribution> = ...): io.meridian/Outcome.Failed // io.meridian/Outcome.Failed.copy|copy(io.meridian.Problem;kotlin.collections.List<io.meridian.Attribution>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Outcome.Failed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.meridian/Outcome.Failed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.meridian/Outcome.Failed.toString|toString(){}[0]
+    }
+}
+
+sealed interface io.meridian/Cache { // io.meridian/Cache|null[0]
+    final class AllowStale : io.meridian/Cache { // io.meridian/Cache.AllowStale|null[0]
+        constructor <init>(kotlin.time/Duration) // io.meridian/Cache.AllowStale.<init>|<init>(kotlin.time.Duration){}[0]
+
+        final val maxAge // io.meridian/Cache.AllowStale.maxAge|{}maxAge[0]
+            final fun <get-maxAge>(): kotlin.time/Duration // io.meridian/Cache.AllowStale.maxAge.<get-maxAge>|<get-maxAge>(){}[0]
+
+        final fun component1(): kotlin.time/Duration // io.meridian/Cache.AllowStale.component1|component1(){}[0]
+        final fun copy(kotlin.time/Duration = ...): io.meridian/Cache.AllowStale // io.meridian/Cache.AllowStale.copy|copy(kotlin.time.Duration){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Cache.AllowStale.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.meridian/Cache.AllowStale.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.meridian/Cache.AllowStale.toString|toString(){}[0]
+    }
+
+    final object NetworkOnly : io.meridian/Cache { // io.meridian/Cache.NetworkOnly|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Cache.NetworkOnly.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.meridian/Cache.NetworkOnly.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.meridian/Cache.NetworkOnly.toString|toString(){}[0]
+    }
+
+    final object PreferFresh : io.meridian/Cache { // io.meridian/Cache.PreferFresh|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Cache.PreferFresh.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.meridian/Cache.PreferFresh.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.meridian/Cache.PreferFresh.toString|toString(){}[0]
+    }
+}
+
+final class io.meridian/AlertId { // io.meridian/AlertId|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // io.meridian/AlertId.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val identifier // io.meridian/AlertId.identifier|{}identifier[0]
+        final fun <get-identifier>(): kotlin/String // io.meridian/AlertId.identifier.<get-identifier>|<get-identifier>(){}[0]
+    final val sender // io.meridian/AlertId.sender|{}sender[0]
+        final fun <get-sender>(): kotlin/String // io.meridian/AlertId.sender.<get-sender>|<get-sender>(){}[0]
+
+    final fun component1(): kotlin/String // io.meridian/AlertId.component1|component1(){}[0]
+    final fun component2(): kotlin/String // io.meridian/AlertId.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ...): io.meridian/AlertId // io.meridian/AlertId.copy|copy(kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/AlertId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.meridian/AlertId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.meridian/AlertId.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.meridian/AlertId> { // io.meridian/AlertId.$serializer|null[0]
+        final val descriptor // io.meridian/AlertId.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.meridian/AlertId.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.meridian/AlertId.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.meridian/AlertId // io.meridian/AlertId.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.meridian/AlertId) // io.meridian/AlertId.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.meridian.AlertId){}[0]
+    }
+
+    final object Companion { // io.meridian/AlertId.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/AlertId> // io.meridian/AlertId.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.meridian/Alerts { // io.meridian/Alerts|null[0]
+    constructor <init>(io.meridian/AlertCoverage, kotlin.collections/List<io.meridian/OfficialAlert>) // io.meridian/Alerts.<init>|<init>(io.meridian.AlertCoverage;kotlin.collections.List<io.meridian.OfficialAlert>){}[0]
+
+    final val alerts // io.meridian/Alerts.alerts|{}alerts[0]
+        final fun <get-alerts>(): kotlin.collections/List<io.meridian/OfficialAlert> // io.meridian/Alerts.alerts.<get-alerts>|<get-alerts>(){}[0]
+    final val coverage // io.meridian/Alerts.coverage|{}coverage[0]
+        final fun <get-coverage>(): io.meridian/AlertCoverage // io.meridian/Alerts.coverage.<get-coverage>|<get-coverage>(){}[0]
+
+    final fun component1(): io.meridian/AlertCoverage // io.meridian/Alerts.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<io.meridian/OfficialAlert> // io.meridian/Alerts.component2|component2(){}[0]
+    final fun copy(io.meridian/AlertCoverage = ..., kotlin.collections/List<io.meridian/OfficialAlert> = ...): io.meridian/Alerts // io.meridian/Alerts.copy|copy(io.meridian.AlertCoverage;kotlin.collections.List<io.meridian.OfficialAlert>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Alerts.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.meridian/Alerts.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.meridian/Alerts.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.meridian/Alerts> { // io.meridian/Alerts.$serializer|null[0]
+        final val descriptor // io.meridian/Alerts.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.meridian/Alerts.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.meridian/Alerts.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.meridian/Alerts // io.meridian/Alerts.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.meridian/Alerts) // io.meridian/Alerts.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.meridian.Alerts){}[0]
+    }
+
+    final object Companion { // io.meridian/Alerts.Companion|null[0]
+        final val $childSerializers // io.meridian/Alerts.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/Alerts> // io.meridian/Alerts.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.meridian/Attribution { // io.meridian/Attribution|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String) // io.meridian/Attribution.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val licence // io.meridian/Attribution.licence|{}licence[0]
+        final fun <get-licence>(): kotlin/String // io.meridian/Attribution.licence.<get-licence>|<get-licence>(){}[0]
+    final val licenceUrl // io.meridian/Attribution.licenceUrl|{}licenceUrl[0]
+        final fun <get-licenceUrl>(): kotlin/String // io.meridian/Attribution.licenceUrl.<get-licenceUrl>|<get-licenceUrl>(){}[0]
+    final val text // io.meridian/Attribution.text|{}text[0]
+        final fun <get-text>(): kotlin/String // io.meridian/Attribution.text.<get-text>|<get-text>(){}[0]
+    final val url // io.meridian/Attribution.url|{}url[0]
+        final fun <get-url>(): kotlin/String // io.meridian/Attribution.url.<get-url>|<get-url>(){}[0]
+
+    final fun component1(): kotlin/String // io.meridian/Attribution.component1|component1(){}[0]
+    final fun component2(): kotlin/String // io.meridian/Attribution.component2|component2(){}[0]
+    final fun component3(): kotlin/String // io.meridian/Attribution.component3|component3(){}[0]
+    final fun component4(): kotlin/String // io.meridian/Attribution.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): io.meridian/Attribution // io.meridian/Attribution.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Attribution.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.meridian/Attribution.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.meridian/Attribution.toString|toString(){}[0]
+}
+
+final class io.meridian/Blend { // io.meridian/Blend|null[0]
+    constructor <init>(io.meridian/Forecast, kotlin.collections/List<io.meridian/HourSpread>, kotlin.collections/List<io.meridian/ForecastModel>) // io.meridian/Blend.<init>|<init>(io.meridian.Forecast;kotlin.collections.List<io.meridian.HourSpread>;kotlin.collections.List<io.meridian.ForecastModel>){}[0]
+
+    final val forecast // io.meridian/Blend.forecast|{}forecast[0]
+        final fun <get-forecast>(): io.meridian/Forecast // io.meridian/Blend.forecast.<get-forecast>|<get-forecast>(){}[0]
+    final val models // io.meridian/Blend.models|{}models[0]
+        final fun <get-models>(): kotlin.collections/List<io.meridian/ForecastModel> // io.meridian/Blend.models.<get-models>|<get-models>(){}[0]
+    final val spread // io.meridian/Blend.spread|{}spread[0]
+        final fun <get-spread>(): kotlin.collections/List<io.meridian/HourSpread> // io.meridian/Blend.spread.<get-spread>|<get-spread>(){}[0]
+
+    final fun component1(): io.meridian/Forecast // io.meridian/Blend.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<io.meridian/HourSpread> // io.meridian/Blend.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<io.meridian/ForecastModel> // io.meridian/Blend.component3|component3(){}[0]
+    final fun copy(io.meridian/Forecast = ..., kotlin.collections/List<io.meridian/HourSpread> = ..., kotlin.collections/List<io.meridian/ForecastModel> = ...): io.meridian/Blend // io.meridian/Blend.copy|copy(io.meridian.Forecast;kotlin.collections.List<io.meridian.HourSpread>;kotlin.collections.List<io.meridian.ForecastModel>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Blend.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.meridian/Blend.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.meridian/Blend.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.meridian/Blend> { // io.meridian/Blend.$serializer|null[0]
+        final val descriptor // io.meridian/Blend.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.meridian/Blend.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.meridian/Blend.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.meridian/Blend // io.meridian/Blend.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.meridian/Blend) // io.meridian/Blend.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.meridian.Blend){}[0]
+    }
+
+    final object Companion { // io.meridian/Blend.Companion|null[0]
+        final val $childSerializers // io.meridian/Blend.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/Blend> // io.meridian/Blend.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.meridian/CallHandle { // io.meridian/CallHandle|null[0]
+    final fun cancel() // io.meridian/CallHandle.cancel|cancel(){}[0]
+}
+
+final class io.meridian/Current { // io.meridian/Current|null[0]
+    constructor <init>(kotlin.time/Instant, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, io.meridian/WeatherCondition?, kotlin/Boolean?) // io.meridian/Current.<init>|<init>(kotlin.time.Instant;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;io.meridian.WeatherCondition?;kotlin.Boolean?){}[0]
+
+    final val apparentTemperatureC // io.meridian/Current.apparentTemperatureC|{}apparentTemperatureC[0]
+        final fun <get-apparentTemperatureC>(): kotlin/Double? // io.meridian/Current.apparentTemperatureC.<get-apparentTemperatureC>|<get-apparentTemperatureC>(){}[0]
+    final val cloudPercent // io.meridian/Current.cloudPercent|{}cloudPercent[0]
+        final fun <get-cloudPercent>(): kotlin/Double? // io.meridian/Current.cloudPercent.<get-cloudPercent>|<get-cloudPercent>(){}[0]
+    final val condition // io.meridian/Current.condition|{}condition[0]
+        final fun <get-condition>(): io.meridian/WeatherCondition? // io.meridian/Current.condition.<get-condition>|<get-condition>(){}[0]
+    final val gustKmh // io.meridian/Current.gustKmh|{}gustKmh[0]
+        final fun <get-gustKmh>(): kotlin/Double? // io.meridian/Current.gustKmh.<get-gustKmh>|<get-gustKmh>(){}[0]
+    final val humidityPercent // io.meridian/Current.humidityPercent|{}humidityPercent[0]
+        final fun <get-humidityPercent>(): kotlin/Double? // io.meridian/Current.humidityPercent.<get-humidityPercent>|<get-humidityPercent>(){}[0]
+    final val isDay // io.meridian/Current.isDay|{}isDay[0]
+        final fun <get-isDay>(): kotlin/Boolean? // io.meridian/Current.isDay.<get-isDay>|<get-isDay>(){}[0]
+    final val precipitationMm // io.meridian/Current.precipitationMm|{}precipitationMm[0]
+        final fun <get-precipitationMm>(): kotlin/Double? // io.meridian/Current.precipitationMm.<get-precipitationMm>|<get-precipitationMm>(){}[0]
+    final val temperatureC // io.meridian/Current.temperatureC|{}temperatureC[0]
+        final fun <get-temperatureC>(): kotlin/Double? // io.meridian/Current.temperatureC.<get-temperatureC>|<get-temperatureC>(){}[0]
+    final val time // io.meridian/Current.time|{}time[0]
+        final fun <get-time>(): kotlin.time/Instant // io.meridian/Current.time.<get-time>|<get-time>(){}[0]
+    final val windDirectionDegrees // io.meridian/Current.windDirectionDegrees|{}windDirectionDegrees[0]
+        final fun <get-windDirectionDegrees>(): kotlin/Double? // io.meridian/Current.windDirectionDegrees.<get-windDirectionDegrees>|<get-windDirectionDegrees>(){}[0]
+    final val windKmh // io.meridian/Current.windKmh|{}windKmh[0]
+        final fun <get-windKmh>(): kotlin/Double? // io.meridian/Current.windKmh.<get-windKmh>|<get-windKmh>(){}[0]
+
+    final fun component1(): kotlin.time/Instant // io.meridian/Current.component1|component1(){}[0]
+    final fun component10(): io.meridian/WeatherCondition? // io.meridian/Current.component10|component10(){}[0]
+    final fun component11(): kotlin/Boolean? // io.meridian/Current.component11|component11(){}[0]
+    final fun component2(): kotlin/Double? // io.meridian/Current.component2|component2(){}[0]
+    final fun component3(): kotlin/Double? // io.meridian/Current.component3|component3(){}[0]
+    final fun component4(): kotlin/Double? // io.meridian/Current.component4|component4(){}[0]
+    final fun component5(): kotlin/Double? // io.meridian/Current.component5|component5(){}[0]
+    final fun component6(): kotlin/Double? // io.meridian/Current.component6|component6(){}[0]
+    final fun component7(): kotlin/Double? // io.meridian/Current.component7|component7(){}[0]
+    final fun component8(): kotlin/Double? // io.meridian/Current.component8|component8(){}[0]
+    final fun component9(): kotlin/Double? // io.meridian/Current.component9|component9(){}[0]
+    final fun copy(kotlin.time/Instant = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., io.meridian/WeatherCondition? = ..., kotlin/Boolean? = ...): io.meridian/Current // io.meridian/Current.copy|copy(kotlin.time.Instant;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;io.meridian.WeatherCondition?;kotlin.Boolean?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Current.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.meridian/Current.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.meridian/Current.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.meridian/Current> { // io.meridian/Current.$serializer|null[0]
+        final val descriptor // io.meridian/Current.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.meridian/Current.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.meridian/Current.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.meridian/Current // io.meridian/Current.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.meridian/Current) // io.meridian/Current.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.meridian.Current){}[0]
+    }
+
+    final object Companion { // io.meridian/Current.Companion|null[0]
+        final val $childSerializers // io.meridian/Current.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/Current> // io.meridian/Current.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.meridian/Day { // io.meridian/Day|null[0]
+    constructor <init>(kotlinx.datetime/LocalDate, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, io.meridian/WeatherCondition?, kotlin.time/Instant?, kotlin.time/Instant?) // io.meridian/Day.<init>|<init>(kotlinx.datetime.LocalDate;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;io.meridian.WeatherCondition?;kotlin.time.Instant?;kotlin.time.Instant?){}[0]
+
+    final val condition // io.meridian/Day.condition|{}condition[0]
+        final fun <get-condition>(): io.meridian/WeatherCondition? // io.meridian/Day.condition.<get-condition>|<get-condition>(){}[0]
+    final val date // io.meridian/Day.date|{}date[0]
+        final fun <get-date>(): kotlinx.datetime/LocalDate // io.meridian/Day.date.<get-date>|<get-date>(){}[0]
+    final val maxGustKmh // io.meridian/Day.maxGustKmh|{}maxGustKmh[0]
+        final fun <get-maxGustKmh>(): kotlin/Double? // io.meridian/Day.maxGustKmh.<get-maxGustKmh>|<get-maxGustKmh>(){}[0]
+    final val maxTemperatureC // io.meridian/Day.maxTemperatureC|{}maxTemperatureC[0]
+        final fun <get-maxTemperatureC>(): kotlin/Double? // io.meridian/Day.maxTemperatureC.<get-maxTemperatureC>|<get-maxTemperatureC>(){}[0]
+    final val maxWindKmh // io.meridian/Day.maxWindKmh|{}maxWindKmh[0]
+        final fun <get-maxWindKmh>(): kotlin/Double? // io.meridian/Day.maxWindKmh.<get-maxWindKmh>|<get-maxWindKmh>(){}[0]
+    final val minTemperatureC // io.meridian/Day.minTemperatureC|{}minTemperatureC[0]
+        final fun <get-minTemperatureC>(): kotlin/Double? // io.meridian/Day.minTemperatureC.<get-minTemperatureC>|<get-minTemperatureC>(){}[0]
+    final val precipitationMm // io.meridian/Day.precipitationMm|{}precipitationMm[0]
+        final fun <get-precipitationMm>(): kotlin/Double? // io.meridian/Day.precipitationMm.<get-precipitationMm>|<get-precipitationMm>(){}[0]
+    final val precipitationProbabilityPercent // io.meridian/Day.precipitationProbabilityPercent|{}precipitationProbabilityPercent[0]
+        final fun <get-precipitationProbabilityPercent>(): kotlin/Double? // io.meridian/Day.precipitationProbabilityPercent.<get-precipitationProbabilityPercent>|<get-precipitationProbabilityPercent>(){}[0]
+    final val sunrise // io.meridian/Day.sunrise|{}sunrise[0]
+        final fun <get-sunrise>(): kotlin.time/Instant? // io.meridian/Day.sunrise.<get-sunrise>|<get-sunrise>(){}[0]
+    final val sunset // io.meridian/Day.sunset|{}sunset[0]
+        final fun <get-sunset>(): kotlin.time/Instant? // io.meridian/Day.sunset.<get-sunset>|<get-sunset>(){}[0]
+    final val uvIndexMax // io.meridian/Day.uvIndexMax|{}uvIndexMax[0]
+        final fun <get-uvIndexMax>(): kotlin/Double? // io.meridian/Day.uvIndexMax.<get-uvIndexMax>|<get-uvIndexMax>(){}[0]
+
+    final fun component1(): kotlinx.datetime/LocalDate // io.meridian/Day.component1|component1(){}[0]
+    final fun component10(): kotlin.time/Instant? // io.meridian/Day.component10|component10(){}[0]
+    final fun component11(): kotlin.time/Instant? // io.meridian/Day.component11|component11(){}[0]
+    final fun component2(): kotlin/Double? // io.meridian/Day.component2|component2(){}[0]
+    final fun component3(): kotlin/Double? // io.meridian/Day.component3|component3(){}[0]
+    final fun component4(): kotlin/Double? // io.meridian/Day.component4|component4(){}[0]
+    final fun component5(): kotlin/Double? // io.meridian/Day.component5|component5(){}[0]
+    final fun component6(): kotlin/Double? // io.meridian/Day.component6|component6(){}[0]
+    final fun component7(): kotlin/Double? // io.meridian/Day.component7|component7(){}[0]
+    final fun component8(): kotlin/Double? // io.meridian/Day.component8|component8(){}[0]
+    final fun component9(): io.meridian/WeatherCondition? // io.meridian/Day.component9|component9(){}[0]
+    final fun copy(kotlinx.datetime/LocalDate = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., io.meridian/WeatherCondition? = ..., kotlin.time/Instant? = ..., kotlin.time/Instant? = ...): io.meridian/Day // io.meridian/Day.copy|copy(kotlinx.datetime.LocalDate;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;io.meridian.WeatherCondition?;kotlin.time.Instant?;kotlin.time.Instant?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Day.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.meridian/Day.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.meridian/Day.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.meridian/Day> { // io.meridian/Day.$serializer|null[0]
+        final val descriptor // io.meridian/Day.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.meridian/Day.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.meridian/Day.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.meridian/Day // io.meridian/Day.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.meridian/Day) // io.meridian/Day.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.meridian.Day){}[0]
+    }
+
+    final object Companion { // io.meridian/Day.Companion|null[0]
+        final val $childSerializers // io.meridian/Day.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/Day> // io.meridian/Day.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.meridian/EngineClosedException : kotlin/IllegalStateException { // io.meridian/EngineClosedException|null[0]
+    constructor <init>() // io.meridian/EngineClosedException.<init>|<init>(){}[0]
+}
+
+final class io.meridian/FixtureClock : kotlin.time/Clock { // io.meridian/FixtureClock|null[0]
+    constructor <init>(kotlin/Long) // io.meridian/FixtureClock.<init>|<init>(kotlin.Long){}[0]
+
+    final fun advanceBy(kotlin/Long) // io.meridian/FixtureClock.advanceBy|advanceBy(kotlin.Long){}[0]
+    final fun now(): kotlin.time/Instant // io.meridian/FixtureClock.now|now(){}[0]
+}
+
+final class io.meridian/FixtureObserver { // io.meridian/FixtureObserver|null[0]
+    constructor <init>() // io.meridian/FixtureObserver.<init>|<init>(){}[0]
+
+    final val cancelled // io.meridian/FixtureObserver.cancelled|{}cancelled[0]
+        final fun <get-cancelled>(): kotlin/Boolean // io.meridian/FixtureObserver.cancelled.<get-cancelled>|<get-cancelled>(){}[0]
+    final val started // io.meridian/FixtureObserver.started|{}started[0]
+        final fun <get-started>(): kotlin/Boolean // io.meridian/FixtureObserver.started.<get-started>|<get-started>(){}[0]
+}
+
+final class io.meridian/Forecast { // io.meridian/Forecast|null[0]
+    constructor <init>(kotlin/String, io.meridian/Current?, kotlin.collections/List<io.meridian/Hour>, kotlin.collections/List<io.meridian/Day>) // io.meridian/Forecast.<init>|<init>(kotlin.String;io.meridian.Current?;kotlin.collections.List<io.meridian.Hour>;kotlin.collections.List<io.meridian.Day>){}[0]
+
+    final val current // io.meridian/Forecast.current|{}current[0]
+        final fun <get-current>(): io.meridian/Current? // io.meridian/Forecast.current.<get-current>|<get-current>(){}[0]
+    final val daily // io.meridian/Forecast.daily|{}daily[0]
+        final fun <get-daily>(): kotlin.collections/List<io.meridian/Day> // io.meridian/Forecast.daily.<get-daily>|<get-daily>(){}[0]
+    final val hourly // io.meridian/Forecast.hourly|{}hourly[0]
+        final fun <get-hourly>(): kotlin.collections/List<io.meridian/Hour> // io.meridian/Forecast.hourly.<get-hourly>|<get-hourly>(){}[0]
+    final val timeZone // io.meridian/Forecast.timeZone|{}timeZone[0]
+        final fun <get-timeZone>(): kotlin/String // io.meridian/Forecast.timeZone.<get-timeZone>|<get-timeZone>(){}[0]
+
+    final fun component1(): kotlin/String // io.meridian/Forecast.component1|component1(){}[0]
+    final fun component2(): io.meridian/Current? // io.meridian/Forecast.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<io.meridian/Hour> // io.meridian/Forecast.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<io.meridian/Day> // io.meridian/Forecast.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., io.meridian/Current? = ..., kotlin.collections/List<io.meridian/Hour> = ..., kotlin.collections/List<io.meridian/Day> = ...): io.meridian/Forecast // io.meridian/Forecast.copy|copy(kotlin.String;io.meridian.Current?;kotlin.collections.List<io.meridian.Hour>;kotlin.collections.List<io.meridian.Day>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Forecast.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.meridian/Forecast.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.meridian/Forecast.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.meridian/Forecast> { // io.meridian/Forecast.$serializer|null[0]
+        final val descriptor // io.meridian/Forecast.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.meridian/Forecast.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.meridian/Forecast.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.meridian/Forecast // io.meridian/Forecast.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.meridian/Forecast) // io.meridian/Forecast.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.meridian.Forecast){}[0]
+    }
+
+    final object Companion { // io.meridian/Forecast.Companion|null[0]
+        final val $childSerializers // io.meridian/Forecast.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/Forecast> // io.meridian/Forecast.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.meridian/Hour { // io.meridian/Hour|null[0]
+    constructor <init>(kotlin.time/Instant, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, io.meridian/WeatherCondition?, kotlin/Boolean?) // io.meridian/Hour.<init>|<init>(kotlin.time.Instant;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;io.meridian.WeatherCondition?;kotlin.Boolean?){}[0]
+
+    final val apparentTemperatureC // io.meridian/Hour.apparentTemperatureC|{}apparentTemperatureC[0]
+        final fun <get-apparentTemperatureC>(): kotlin/Double? // io.meridian/Hour.apparentTemperatureC.<get-apparentTemperatureC>|<get-apparentTemperatureC>(){}[0]
+    final val cloudPercent // io.meridian/Hour.cloudPercent|{}cloudPercent[0]
+        final fun <get-cloudPercent>(): kotlin/Double? // io.meridian/Hour.cloudPercent.<get-cloudPercent>|<get-cloudPercent>(){}[0]
+    final val condition // io.meridian/Hour.condition|{}condition[0]
+        final fun <get-condition>(): io.meridian/WeatherCondition? // io.meridian/Hour.condition.<get-condition>|<get-condition>(){}[0]
+    final val gustKmh // io.meridian/Hour.gustKmh|{}gustKmh[0]
+        final fun <get-gustKmh>(): kotlin/Double? // io.meridian/Hour.gustKmh.<get-gustKmh>|<get-gustKmh>(){}[0]
+    final val isDay // io.meridian/Hour.isDay|{}isDay[0]
+        final fun <get-isDay>(): kotlin/Boolean? // io.meridian/Hour.isDay.<get-isDay>|<get-isDay>(){}[0]
+    final val precipitationMm // io.meridian/Hour.precipitationMm|{}precipitationMm[0]
+        final fun <get-precipitationMm>(): kotlin/Double? // io.meridian/Hour.precipitationMm.<get-precipitationMm>|<get-precipitationMm>(){}[0]
+    final val precipitationProbabilityPercent // io.meridian/Hour.precipitationProbabilityPercent|{}precipitationProbabilityPercent[0]
+        final fun <get-precipitationProbabilityPercent>(): kotlin/Double? // io.meridian/Hour.precipitationProbabilityPercent.<get-precipitationProbabilityPercent>|<get-precipitationProbabilityPercent>(){}[0]
+    final val temperatureC // io.meridian/Hour.temperatureC|{}temperatureC[0]
+        final fun <get-temperatureC>(): kotlin/Double? // io.meridian/Hour.temperatureC.<get-temperatureC>|<get-temperatureC>(){}[0]
+    final val time // io.meridian/Hour.time|{}time[0]
+        final fun <get-time>(): kotlin.time/Instant // io.meridian/Hour.time.<get-time>|<get-time>(){}[0]
+    final val uvIndex // io.meridian/Hour.uvIndex|{}uvIndex[0]
+        final fun <get-uvIndex>(): kotlin/Double? // io.meridian/Hour.uvIndex.<get-uvIndex>|<get-uvIndex>(){}[0]
+    final val windDirectionDegrees // io.meridian/Hour.windDirectionDegrees|{}windDirectionDegrees[0]
+        final fun <get-windDirectionDegrees>(): kotlin/Double? // io.meridian/Hour.windDirectionDegrees.<get-windDirectionDegrees>|<get-windDirectionDegrees>(){}[0]
+    final val windKmh // io.meridian/Hour.windKmh|{}windKmh[0]
+        final fun <get-windKmh>(): kotlin/Double? // io.meridian/Hour.windKmh.<get-windKmh>|<get-windKmh>(){}[0]
+
+    final fun component1(): kotlin.time/Instant // io.meridian/Hour.component1|component1(){}[0]
+    final fun component10(): kotlin/Double? // io.meridian/Hour.component10|component10(){}[0]
+    final fun component11(): io.meridian/WeatherCondition? // io.meridian/Hour.component11|component11(){}[0]
+    final fun component12(): kotlin/Boolean? // io.meridian/Hour.component12|component12(){}[0]
+    final fun component2(): kotlin/Double? // io.meridian/Hour.component2|component2(){}[0]
+    final fun component3(): kotlin/Double? // io.meridian/Hour.component3|component3(){}[0]
+    final fun component4(): kotlin/Double? // io.meridian/Hour.component4|component4(){}[0]
+    final fun component5(): kotlin/Double? // io.meridian/Hour.component5|component5(){}[0]
+    final fun component6(): kotlin/Double? // io.meridian/Hour.component6|component6(){}[0]
+    final fun component7(): kotlin/Double? // io.meridian/Hour.component7|component7(){}[0]
+    final fun component8(): kotlin/Double? // io.meridian/Hour.component8|component8(){}[0]
+    final fun component9(): kotlin/Double? // io.meridian/Hour.component9|component9(){}[0]
+    final fun copy(kotlin.time/Instant = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., io.meridian/WeatherCondition? = ..., kotlin/Boolean? = ...): io.meridian/Hour // io.meridian/Hour.copy|copy(kotlin.time.Instant;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;io.meridian.WeatherCondition?;kotlin.Boolean?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Hour.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.meridian/Hour.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.meridian/Hour.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.meridian/Hour> { // io.meridian/Hour.$serializer|null[0]
+        final val descriptor // io.meridian/Hour.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.meridian/Hour.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.meridian/Hour.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.meridian/Hour // io.meridian/Hour.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.meridian/Hour) // io.meridian/Hour.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.meridian.Hour){}[0]
+    }
+
+    final object Companion { // io.meridian/Hour.Companion|null[0]
+        final val $childSerializers // io.meridian/Hour.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/Hour> // io.meridian/Hour.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.meridian/HourSpread { // io.meridian/HourSpread|null[0]
+    constructor <init>(kotlin.time/Instant, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?, kotlin/Double?) // io.meridian/HourSpread.<init>|<init>(kotlin.time.Instant;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?){}[0]
+
+    final val precipitationMaxMm // io.meridian/HourSpread.precipitationMaxMm|{}precipitationMaxMm[0]
+        final fun <get-precipitationMaxMm>(): kotlin/Double? // io.meridian/HourSpread.precipitationMaxMm.<get-precipitationMaxMm>|<get-precipitationMaxMm>(){}[0]
+    final val precipitationMinMm // io.meridian/HourSpread.precipitationMinMm|{}precipitationMinMm[0]
+        final fun <get-precipitationMinMm>(): kotlin/Double? // io.meridian/HourSpread.precipitationMinMm.<get-precipitationMinMm>|<get-precipitationMinMm>(){}[0]
+    final val rainAgreementPercent // io.meridian/HourSpread.rainAgreementPercent|{}rainAgreementPercent[0]
+        final fun <get-rainAgreementPercent>(): kotlin/Double? // io.meridian/HourSpread.rainAgreementPercent.<get-rainAgreementPercent>|<get-rainAgreementPercent>(){}[0]
+    final val temperatureMaxC // io.meridian/HourSpread.temperatureMaxC|{}temperatureMaxC[0]
+        final fun <get-temperatureMaxC>(): kotlin/Double? // io.meridian/HourSpread.temperatureMaxC.<get-temperatureMaxC>|<get-temperatureMaxC>(){}[0]
+    final val temperatureMinC // io.meridian/HourSpread.temperatureMinC|{}temperatureMinC[0]
+        final fun <get-temperatureMinC>(): kotlin/Double? // io.meridian/HourSpread.temperatureMinC.<get-temperatureMinC>|<get-temperatureMinC>(){}[0]
+    final val temperatureStdDevC // io.meridian/HourSpread.temperatureStdDevC|{}temperatureStdDevC[0]
+        final fun <get-temperatureStdDevC>(): kotlin/Double? // io.meridian/HourSpread.temperatureStdDevC.<get-temperatureStdDevC>|<get-temperatureStdDevC>(){}[0]
+    final val time // io.meridian/HourSpread.time|{}time[0]
+        final fun <get-time>(): kotlin.time/Instant // io.meridian/HourSpread.time.<get-time>|<get-time>(){}[0]
+
+    final fun component1(): kotlin.time/Instant // io.meridian/HourSpread.component1|component1(){}[0]
+    final fun component2(): kotlin/Double? // io.meridian/HourSpread.component2|component2(){}[0]
+    final fun component3(): kotlin/Double? // io.meridian/HourSpread.component3|component3(){}[0]
+    final fun component4(): kotlin/Double? // io.meridian/HourSpread.component4|component4(){}[0]
+    final fun component5(): kotlin/Double? // io.meridian/HourSpread.component5|component5(){}[0]
+    final fun component6(): kotlin/Double? // io.meridian/HourSpread.component6|component6(){}[0]
+    final fun component7(): kotlin/Double? // io.meridian/HourSpread.component7|component7(){}[0]
+    final fun copy(kotlin.time/Instant = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ...): io.meridian/HourSpread // io.meridian/HourSpread.copy|copy(kotlin.time.Instant;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/HourSpread.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.meridian/HourSpread.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.meridian/HourSpread.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.meridian/HourSpread> { // io.meridian/HourSpread.$serializer|null[0]
+        final val descriptor // io.meridian/HourSpread.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.meridian/HourSpread.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.meridian/HourSpread.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.meridian/HourSpread // io.meridian/HourSpread.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.meridian/HourSpread) // io.meridian/HourSpread.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.meridian.HourSpread){}[0]
+    }
+
+    final object Companion { // io.meridian/HourSpread.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/HourSpread> // io.meridian/HourSpread.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.meridian/LatLon { // io.meridian/LatLon|null[0]
+    constructor <init>(kotlin/Double, kotlin/Double) // io.meridian/LatLon.<init>|<init>(kotlin.Double;kotlin.Double){}[0]
+
+    final val latitude // io.meridian/LatLon.latitude|{}latitude[0]
+        final fun <get-latitude>(): kotlin/Double // io.meridian/LatLon.latitude.<get-latitude>|<get-latitude>(){}[0]
+    final val longitude // io.meridian/LatLon.longitude|{}longitude[0]
+        final fun <get-longitude>(): kotlin/Double // io.meridian/LatLon.longitude.<get-longitude>|<get-longitude>(){}[0]
+
+    final fun component1(): kotlin/Double // io.meridian/LatLon.component1|component1(){}[0]
+    final fun component2(): kotlin/Double // io.meridian/LatLon.component2|component2(){}[0]
+    final fun copy(kotlin/Double = ..., kotlin/Double = ...): io.meridian/LatLon // io.meridian/LatLon.copy|copy(kotlin.Double;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/LatLon.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.meridian/LatLon.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.meridian/LatLon.toString|toString(){}[0]
+}
+
+final class io.meridian/Meridian : kotlin/AutoCloseable { // io.meridian/Meridian|null[0]
+    final fun close() // io.meridian/Meridian.close|close(){}[0]
+    final suspend fun alerts(io.meridian/LatLon, kotlin/String? = ..., io.meridian/Cache = ...): io.meridian/Outcome<io.meridian/Alerts> // io.meridian/Meridian.alerts|alerts(io.meridian.LatLon;kotlin.String?;io.meridian.Cache){}[0]
+    final suspend fun blend(io.meridian/LatLon, io.meridian/Cache = ...): io.meridian/Outcome<io.meridian/Blend> // io.meridian/Meridian.blend|blend(io.meridian.LatLon;io.meridian.Cache){}[0]
+    final suspend fun clearStoredData() // io.meridian/Meridian.clearStoredData|clearStoredData(){}[0]
+    final suspend fun forecast(io.meridian/LatLon, io.meridian/Cache = ..., io.meridian/ForecastModel = ...): io.meridian/Outcome<io.meridian/Forecast> // io.meridian/Meridian.forecast|forecast(io.meridian.LatLon;io.meridian.Cache;io.meridian.ForecastModel){}[0]
+    final suspend fun searchPlaces(kotlin/String, kotlin/String? = ..., kotlin/Int = ...): io.meridian/Outcome<kotlin.collections/List<io.meridian/Place>> // io.meridian/Meridian.searchPlaces|searchPlaces(kotlin.String;kotlin.String?;kotlin.Int){}[0]
+
+    final object Companion { // io.meridian/Meridian.Companion|null[0]
+        final fun create(io.meridian/Storage = ...): io.meridian/Meridian // io.meridian/Meridian.Companion.create|create(io.meridian.Storage){}[0]
+        final fun create(io.meridian/Storage, kotlin/String): io.meridian/Meridian // io.meridian/Meridian.Companion.create|create(io.meridian.Storage;kotlin.String){}[0]
+    }
+}
+
+final class io.meridian/OfficialAlert { // io.meridian/OfficialAlert|null[0]
+    final val areaDescription // io.meridian/OfficialAlert.areaDescription|{}areaDescription[0]
+        final fun <get-areaDescription>(): kotlin/String // io.meridian/OfficialAlert.areaDescription.<get-areaDescription>|<get-areaDescription>(){}[0]
+    final val areaPrecision // io.meridian/OfficialAlert.areaPrecision|{}areaPrecision[0]
+        final fun <get-areaPrecision>(): io.meridian/AreaPrecision // io.meridian/OfficialAlert.areaPrecision.<get-areaPrecision>|<get-areaPrecision>(){}[0]
+    final val categories // io.meridian/OfficialAlert.categories|{}categories[0]
+        final fun <get-categories>(): kotlin.collections/Set<io.meridian/AlertCategory> // io.meridian/OfficialAlert.categories.<get-categories>|<get-categories>(){}[0]
+    final val certainty // io.meridian/OfficialAlert.certainty|{}certainty[0]
+        final fun <get-certainty>(): io.meridian/AlertCertainty // io.meridian/OfficialAlert.certainty.<get-certainty>|<get-certainty>(){}[0]
+    final val description // io.meridian/OfficialAlert.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // io.meridian/OfficialAlert.description.<get-description>|<get-description>(){}[0]
+    final val effectiveAtEpochMillis // io.meridian/OfficialAlert.effectiveAtEpochMillis|{}effectiveAtEpochMillis[0]
+        final fun <get-effectiveAtEpochMillis>(): kotlin/Long // io.meridian/OfficialAlert.effectiveAtEpochMillis.<get-effectiveAtEpochMillis>|<get-effectiveAtEpochMillis>(){}[0]
+    final val endsAtEpochMillis // io.meridian/OfficialAlert.endsAtEpochMillis|{}endsAtEpochMillis[0]
+        final fun <get-endsAtEpochMillis>(): kotlin/Long? // io.meridian/OfficialAlert.endsAtEpochMillis.<get-endsAtEpochMillis>|<get-endsAtEpochMillis>(){}[0]
+    final val event // io.meridian/OfficialAlert.event|{}event[0]
+        final fun <get-event>(): kotlin/String // io.meridian/OfficialAlert.event.<get-event>|<get-event>(){}[0]
+    final val expiresAtEpochMillis // io.meridian/OfficialAlert.expiresAtEpochMillis|{}expiresAtEpochMillis[0]
+        final fun <get-expiresAtEpochMillis>(): kotlin/Long // io.meridian/OfficialAlert.expiresAtEpochMillis.<get-expiresAtEpochMillis>|<get-expiresAtEpochMillis>(){}[0]
+    final val expiryEstimated // io.meridian/OfficialAlert.expiryEstimated|{}expiryEstimated[0]
+        final fun <get-expiryEstimated>(): kotlin/Boolean // io.meridian/OfficialAlert.expiryEstimated.<get-expiryEstimated>|<get-expiryEstimated>(){}[0]
+    final val headline // io.meridian/OfficialAlert.headline|{}headline[0]
+        final fun <get-headline>(): kotlin/String? // io.meridian/OfficialAlert.headline.<get-headline>|<get-headline>(){}[0]
+    final val id // io.meridian/OfficialAlert.id|{}id[0]
+        final fun <get-id>(): io.meridian/AlertId // io.meridian/OfficialAlert.id.<get-id>|<get-id>(){}[0]
+    final val instruction // io.meridian/OfficialAlert.instruction|{}instruction[0]
+        final fun <get-instruction>(): kotlin/String? // io.meridian/OfficialAlert.instruction.<get-instruction>|<get-instruction>(){}[0]
+    final val languageTag // io.meridian/OfficialAlert.languageTag|{}languageTag[0]
+        final fun <get-languageTag>(): kotlin/String? // io.meridian/OfficialAlert.languageTag.<get-languageTag>|<get-languageTag>(){}[0]
+    final val messageType // io.meridian/OfficialAlert.messageType|{}messageType[0]
+        final fun <get-messageType>(): io.meridian/AlertMessageType // io.meridian/OfficialAlert.messageType.<get-messageType>|<get-messageType>(){}[0]
+    final val onsetAtEpochMillis // io.meridian/OfficialAlert.onsetAtEpochMillis|{}onsetAtEpochMillis[0]
+        final fun <get-onsetAtEpochMillis>(): kotlin/Long? // io.meridian/OfficialAlert.onsetAtEpochMillis.<get-onsetAtEpochMillis>|<get-onsetAtEpochMillis>(){}[0]
+    final val routes // io.meridian/OfficialAlert.routes|{}routes[0]
+        final fun <get-routes>(): kotlin.collections/List<kotlin/String> // io.meridian/OfficialAlert.routes.<get-routes>|<get-routes>(){}[0]
+    final val senderName // io.meridian/OfficialAlert.senderName|{}senderName[0]
+        final fun <get-senderName>(): kotlin/String // io.meridian/OfficialAlert.senderName.<get-senderName>|<get-senderName>(){}[0]
+    final val sentAtEpochMillis // io.meridian/OfficialAlert.sentAtEpochMillis|{}sentAtEpochMillis[0]
+        final fun <get-sentAtEpochMillis>(): kotlin/Long // io.meridian/OfficialAlert.sentAtEpochMillis.<get-sentAtEpochMillis>|<get-sentAtEpochMillis>(){}[0]
+    final val severity // io.meridian/OfficialAlert.severity|{}severity[0]
+        final fun <get-severity>(): io.meridian/AlertSeverity // io.meridian/OfficialAlert.severity.<get-severity>|<get-severity>(){}[0]
+    final val urgency // io.meridian/OfficialAlert.urgency|{}urgency[0]
+        final fun <get-urgency>(): io.meridian/AlertUrgency // io.meridian/OfficialAlert.urgency.<get-urgency>|<get-urgency>(){}[0]
+    final val web // io.meridian/OfficialAlert.web|{}web[0]
+        final fun <get-web>(): kotlin/String? // io.meridian/OfficialAlert.web.<get-web>|<get-web>(){}[0]
+
+    final fun component1(): io.meridian/AlertId // io.meridian/OfficialAlert.component1|component1(){}[0]
+    final fun component10(): io.meridian/AlertUrgency // io.meridian/OfficialAlert.component10|component10(){}[0]
+    final fun component11(): io.meridian/AlertCertainty // io.meridian/OfficialAlert.component11|component11(){}[0]
+    final fun component12(): kotlin.collections/Set<io.meridian/AlertCategory> // io.meridian/OfficialAlert.component12|component12(){}[0]
+    final fun component13(): io.meridian/AlertMessageType // io.meridian/OfficialAlert.component13|component13(){}[0]
+    final fun component14(): kotlin/Long // io.meridian/OfficialAlert.component14|component14(){}[0]
+    final fun component15(): kotlin/Long // io.meridian/OfficialAlert.component15|component15(){}[0]
+    final fun component16(): kotlin/Long? // io.meridian/OfficialAlert.component16|component16(){}[0]
+    final fun component17(): kotlin/Long // io.meridian/OfficialAlert.component17|component17(){}[0]
+    final fun component18(): kotlin/Boolean // io.meridian/OfficialAlert.component18|component18(){}[0]
+    final fun component19(): kotlin/String // io.meridian/OfficialAlert.component19|component19(){}[0]
+    final fun component2(): kotlin/String // io.meridian/OfficialAlert.component2|component2(){}[0]
+    final fun component20(): io.meridian/AreaPrecision // io.meridian/OfficialAlert.component20|component20(){}[0]
+    final fun component21(): kotlin.collections/List<kotlin/String> // io.meridian/OfficialAlert.component21|component21(){}[0]
+    final fun component22(): kotlin/Long? // io.meridian/OfficialAlert.component22|component22(){}[0]
+    final fun component3(): kotlin/String // io.meridian/OfficialAlert.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // io.meridian/OfficialAlert.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // io.meridian/OfficialAlert.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // io.meridian/OfficialAlert.component6|component6(){}[0]
+    final fun component7(): kotlin/String? // io.meridian/OfficialAlert.component7|component7(){}[0]
+    final fun component8(): kotlin/String? // io.meridian/OfficialAlert.component8|component8(){}[0]
+    final fun component9(): io.meridian/AlertSeverity // io.meridian/OfficialAlert.component9|component9(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/OfficialAlert.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.meridian/OfficialAlert.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.meridian/OfficialAlert.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.meridian/OfficialAlert> { // io.meridian/OfficialAlert.$serializer|null[0]
+        final val descriptor // io.meridian/OfficialAlert.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.meridian/OfficialAlert.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.meridian/OfficialAlert.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.meridian/OfficialAlert // io.meridian/OfficialAlert.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.meridian/OfficialAlert) // io.meridian/OfficialAlert.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.meridian.OfficialAlert){}[0]
+    }
+
+    final object Companion { // io.meridian/OfficialAlert.Companion|null[0]
+        final val $childSerializers // io.meridian/OfficialAlert.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<io.meridian/OfficialAlert> // io.meridian/OfficialAlert.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.meridian/Place { // io.meridian/Place|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/String?, kotlin/String?, io.meridian/LatLon, kotlin/String?, kotlin/Long?) // io.meridian/Place.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;io.meridian.LatLon;kotlin.String?;kotlin.Long?){}[0]
+
+    final val admin1 // io.meridian/Place.admin1|{}admin1[0]
+        final fun <get-admin1>(): kotlin/String? // io.meridian/Place.admin1.<get-admin1>|<get-admin1>(){}[0]
+    final val country // io.meridian/Place.country|{}country[0]
+        final fun <get-country>(): kotlin/String? // io.meridian/Place.country.<get-country>|<get-country>(){}[0]
+    final val countryCode // io.meridian/Place.countryCode|{}countryCode[0]
+        final fun <get-countryCode>(): kotlin/String? // io.meridian/Place.countryCode.<get-countryCode>|<get-countryCode>(){}[0]
+    final val location // io.meridian/Place.location|{}location[0]
+        final fun <get-location>(): io.meridian/LatLon // io.meridian/Place.location.<get-location>|<get-location>(){}[0]
+    final val name // io.meridian/Place.name|{}name[0]
+        final fun <get-name>(): kotlin/String // io.meridian/Place.name.<get-name>|<get-name>(){}[0]
+    final val population // io.meridian/Place.population|{}population[0]
+        final fun <get-population>(): kotlin/Long? // io.meridian/Place.population.<get-population>|<get-population>(){}[0]
+    final val timeZone // io.meridian/Place.timeZone|{}timeZone[0]
+        final fun <get-timeZone>(): kotlin/String? // io.meridian/Place.timeZone.<get-timeZone>|<get-timeZone>(){}[0]
+
+    final fun component1(): kotlin/String // io.meridian/Place.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // io.meridian/Place.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // io.meridian/Place.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // io.meridian/Place.component4|component4(){}[0]
+    final fun component5(): io.meridian/LatLon // io.meridian/Place.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // io.meridian/Place.component6|component6(){}[0]
+    final fun component7(): kotlin/Long? // io.meridian/Place.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., io.meridian/LatLon = ..., kotlin/String? = ..., kotlin/Long? = ...): io.meridian/Place // io.meridian/Place.copy|copy(kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;io.meridian.LatLon;kotlin.String?;kotlin.Long?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.meridian/Place.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.meridian/Place.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.meridian/Place.toString|toString(){}[0]
+}
+
+final class io.meridian/Storage { // io.meridian/Storage|null[0]
+    final object Companion { // io.meridian/Storage.Companion|null[0]
+        final val InMemory // io.meridian/Storage.Companion.InMemory|{}InMemory[0]
+            final fun <get-InMemory>(): io.meridian/Storage // io.meridian/Storage.Companion.InMemory.<get-InMemory>|<get-InMemory>(){}[0]
+        final val None // io.meridian/Storage.Companion.None|{}None[0]
+            final fun <get-None>(): io.meridian/Storage // io.meridian/Storage.Companion.None.<get-None>|<get-None>(){}[0]
+    }
+}
+
+final object io.meridian/MeridianFixtures { // io.meridian/MeridianFixtures|null[0]
+    final fun create(io.meridian/FixtureScenario, io.meridian/FixtureClock, io.meridian/Storage = ..., io.meridian/FixtureObserver? = ...): io.meridian/Meridian // io.meridian/MeridianFixtures.create|create(io.meridian.FixtureScenario;io.meridian.FixtureClock;io.meridian.Storage;io.meridian.FixtureObserver?){}[0]
+}
+
+final object io.meridian/MeridianStorageInternals { // io.meridian/MeridianStorageInternals|null[0]
+    final fun persistent(kotlin/Function1<kotlin/Function0<kotlin/Long>, io.meridian/MeridianStorageInternals.Backend>): io.meridian/Storage // io.meridian/MeridianStorageInternals.persistent|persistent(kotlin.Function1<kotlin.Function0<kotlin.Long>,io.meridian.MeridianStorageInternals.Backend>){}[0]
+
+    abstract interface Backend { // io.meridian/MeridianStorageInternals.Backend|null[0]
+        abstract suspend fun clear() // io.meridian/MeridianStorageInternals.Backend.clear|clear(){}[0]
+        abstract suspend fun clearGeneration(): kotlin/Long // io.meridian/MeridianStorageInternals.Backend.clearGeneration|clearGeneration(){}[0]
+        abstract suspend fun discard(kotlin/String, kotlin/ByteArray) // io.meridian/MeridianStorageInternals.Backend.discard|discard(kotlin.String;kotlin.ByteArray){}[0]
+        abstract suspend fun read(kotlin/String): kotlin/ByteArray? // io.meridian/MeridianStorageInternals.Backend.read|read(kotlin.String){}[0]
+        abstract suspend fun write(kotlin/String, kotlin/ByteArray, kotlin/Long, kotlin/Long) // io.meridian/MeridianStorageInternals.Backend.write|write(kotlin.String;kotlin.ByteArray;kotlin.Long;kotlin.Long){}[0]
+    }
+}
+
+final object io.meridian/MeridianSwift { // io.meridian/MeridianSwift|null[0]
+    final fun alerts(io.meridian/Meridian, io.meridian/LatLon, kotlin/String?, io.meridian/Cache, kotlin/Function1<io.meridian/Outcome<io.meridian/Alerts>, kotlin/Unit>, kotlin/Function1<kotlin/Throwable, kotlin/Unit>, kotlin/Function0<kotlin/Unit>): io.meridian/CallHandle // io.meridian/MeridianSwift.alerts|alerts(io.meridian.Meridian;io.meridian.LatLon;kotlin.String?;io.meridian.Cache;kotlin.Function1<io.meridian.Outcome<io.meridian.Alerts>,kotlin.Unit>;kotlin.Function1<kotlin.Throwable,kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]
+    final fun allowStale(kotlin/Long): io.meridian/Cache // io.meridian/MeridianSwift.allowStale|allowStale(kotlin.Long){}[0]
+    final fun blend(io.meridian/Meridian, io.meridian/LatLon, io.meridian/Cache, kotlin/Function1<io.meridian/Outcome<io.meridian/Blend>, kotlin/Unit>, kotlin/Function1<kotlin/Throwable, kotlin/Unit>, kotlin/Function0<kotlin/Unit>): io.meridian/CallHandle // io.meridian/MeridianSwift.blend|blend(io.meridian.Meridian;io.meridian.LatLon;io.meridian.Cache;kotlin.Function1<io.meridian.Outcome<io.meridian.Blend>,kotlin.Unit>;kotlin.Function1<kotlin.Throwable,kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]
+    final fun forecast(io.meridian/Meridian, io.meridian/LatLon, io.meridian/Cache, io.meridian/ForecastModel, kotlin/Function1<io.meridian/Outcome<io.meridian/Forecast>, kotlin/Unit>, kotlin/Function1<kotlin/Throwable, kotlin/Unit>, kotlin/Function0<kotlin/Unit>): io.meridian/CallHandle // io.meridian/MeridianSwift.forecast|forecast(io.meridian.Meridian;io.meridian.LatLon;io.meridian.Cache;io.meridian.ForecastModel;kotlin.Function1<io.meridian.Outcome<io.meridian.Forecast>,kotlin.Unit>;kotlin.Function1<kotlin.Throwable,kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]
+    final fun searchPlaces(io.meridian/Meridian, kotlin/String, kotlin/String?, kotlin/Int, kotlin/Function1<io.meridian/Outcome<kotlin.collections/List<io.meridian/Place>>, kotlin/Unit>, kotlin/Function1<kotlin/Throwable, kotlin/Unit>, kotlin/Function0<kotlin/Unit>): io.meridian/CallHandle // io.meridian/MeridianSwift.searchPlaces|searchPlaces(io.meridian.Meridian;kotlin.String;kotlin.String?;kotlin.Int;kotlin.Function1<io.meridian.Outcome<kotlin.collections.List<io.meridian.Place>>,kotlin.Unit>;kotlin.Function1<kotlin.Throwable,kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]
+}

@@ -131,6 +131,15 @@ final class PublicApiTests: XCTestCase {
         }
     }
 
+    func testSwiftPassesAnAccuWeatherKeyWhenCreatingTheEngine() async throws {
+        // A blank key leaves AccuWeather off, so nothing is requested.
+        let engine = Meridian.companion.create(storage: Storage.companion.None, accuWeatherKey: "")
+        let outcome = try await engine.forecast(
+            location: mexicoCity, cache: CacheNetworkOnly.shared, model: ForecastModel.accuweather)
+        engine.close()
+        XCTAssertEqual((outcome as? OutcomeFailed)?.problem, Problem.keyRejected)
+    }
+
     private func waitUntil(_ what: String, _ condition: @escaping () -> Bool) async throws {
         let deadline = Date().addingTimeInterval(5)
         while !condition() {

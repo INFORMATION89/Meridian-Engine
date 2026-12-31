@@ -35,18 +35,62 @@ class BlendTest {
     private val start = 19_700L * 86_400 + 21_600 // 2023-... local midnight in America/Mexico_City (UTC-6)
     private val mexicoCity = LatLon(19.4326, -99.1332)
 
+    @Test
+    fun theDailyMaximumWindIsTheLargestGfsHourOnA24Or25HourDay() {
+        // Mexico City left summer time on 2022-10-30, a 25-hour day. The last hour of each model's day peaks.
+        for ((from, hours, offset) in listOf(Triple(start, 24, -21_600), Triple(1_667_106_000L, 25, -18_000))) {
+            val speeds = { peak: Double -> List(hours) { if (it == hours - 1) peak else 1.0 } }
+            val body = body(hours, gfs to wind(speeds(10.0), constant(hours, 0.0)), ifs to wind(speeds(4.0), constant(hours, 0.0)), from = from, offset = offset)
+            assertEquals(10.0 * 3.6, blend(body, from)!!.forecast.daily.first().maxWindKmh!!, 1e-9)
+        }
+    }
+
+    @Test
+    fun a23HourDayHasNoDailyMaximumWind() {
+        val spring = 1_648_965_600L // 2022-04-03 00:00 in Mexico City, when the clock skipped an hour
+        val model = wind(constant(23, 5.0), constant(23, 0.0))
+        val result = blend(body(23, gfs to model, ifs to model, from = spring), spring)!!
+        assertNull(result.forecast.daily.first().maxWindKmh)
+        assertEquals(18.0, result.forecast.hourly.last().windKmh)
+    }
+
+    @Test
+    fun theDailyPeakWindIsGfsWhetherTheOtherModelIsHigherOrLowerAndHoursStayBlended() {
+        for (other in listOf(2.0, 20.0)) {
+            val body = body(24, gfs to wind(constant(24, 10.0), constant(24, 0.0)), ifs to wind(constant(24, other), constant(24, 0.0)))
+            val forecast = blend(body)!!.forecast
+            assertEquals(36.0, forecast.daily.first().maxWindKmh!!, 1e-9)
+            assertEquals((10.0 + other) / 2 * 3.6, forecast.hourly.first().windKmh!!, 1e-9)
+        }
+    }
+
+    @Test
+    fun theDailyPeakWindIsNullWithoutAFullGfsDay() {
+        val full = wind(constant(24, 10.0), constant(24, 0.0))
+        val short = full + ("wind_speed_10m" to listOf(null) + constant(23, 10.0))
+        assertNull(blend(body(24, gfs to short, ifs to full))!!.forecast.daily.first().maxWindKmh)
+
+        val others = listOf(ForecastModel.BEST_MATCH, ForecastModel.ECMWF_IFS)
+        val withoutGfs = blendOf(others.zip(parseModels(body(24, gfs to full, ifs to full), listOf(gfs, ifs))), Instant.fromEpochSeconds(start))
+        assertNull(withoutGfs!!.forecast.daily.first().maxWindKmh)
+    }
+
+    private fun wind(speeds: List<Double>, directions: List<Double>) = mapOf(
+        "temperature_2m" to constant(speeds.size, 10.0), "wind_speed_10m" to speeds, "wind_direction_10m" to directions,
+    )
+
     /** Builds `{time, <variable>_<model>...}` hourly columns plus a daily block with sun times for each model. */
-    private fun body(hours: Int, vararg models: Pair<String, Map<String, List<Double?>>>): String {
+    private fun body(hours: Int, vararg models: Pair<String, Map<String, List<Double?>>>, from: Long = start, offset: Int = -21_600): String {
         val days = (hours + 23) / 24
         fun column(values: List<Double?>) = values.joinToString(",", "[", "]") { it?.toString() ?: "null" }
         val hourly = models.flatMap { (id, columns) -> columns.map { (key, values) -> "\"${key}_$id\":${column(values)}" } }
         val units = models.flatMap { (id, columns) -> columns.keys.map { "\"${it}_$id\":\"${UNITS.getValue(it).first()}\"" } }
         val daily = models.flatMapIndexed { index, (id, _) ->
-            listOf("sunrise", "sunset").map { "\"${it}_$id\":${column(List(days) { day -> (start + day * 86_400L + 3_600 * (index + 1)).toDouble() })}" }
+            listOf("sunrise", "sunset").map { "\"${it}_$id\":${column(List(days) { day -> (from + day * 86_400L + 3_600 * (index + 1)).toDouble() })}" }
         }
         val dailyUnits = models.flatMap { (id, _) -> listOf("sunrise", "sunset").map { "\"${it}_$id\":\"unixtime\"" } }
-        fun times(count: Int, step: Long) = (0 until count).joinToString(",", "[", "]") { (start + it * step).toString() }
-        return "{\"timezone\":\"America/Mexico_City\",\"utc_offset_seconds\":-21600," +
+        fun times(count: Int, step: Long) = (0 until count).joinToString(",", "[", "]") { (from + it * step).toString() }
+        return "{\"timezone\":\"America/Mexico_City\",\"utc_offset_seconds\":$offset," +
             "\"hourly_units\":{\"time\":\"unixtime\",${units.joinToString(",")}}," +
             "\"hourly\":{\"time\":${times(hours, 3_600)},${hourly.joinToString(",")}}," +
             "\"daily_units\":{\"time\":\"unixtime\",${dailyUnits.joinToString(",")}}," +
