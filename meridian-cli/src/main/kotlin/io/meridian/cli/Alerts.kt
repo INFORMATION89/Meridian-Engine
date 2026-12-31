@@ -19,18 +19,24 @@ internal object AlertsRenderer {
     private fun line(coverage: String, count: Int, problems: String) = "coverage=$coverage alerts=$count problems=$problems\n"
 
     private fun failed(outcome: Outcome.Failed) = buildString {
-        append("Coverage: unknown (inside Mexico, the feed could not be read)\n")
+        append("Coverage: unknown (the alert sources could not be read)\n")
         append("Problem: ").append(outcome.problem.name).append("\n\n")
         credits(outcome.attributions)
     }
 
     private fun full(outcome: Outcome.Ok<Alerts>) = buildString {
         val alerts = outcome.value.alerts
-        val covered = outcome.value.coverage == AlertCoverage.COVERED
-        append("Coverage: ").append(outcome.value.coverage.name.lowercase())
-        append(if (covered) " (inside Mexico, alerts are current)\n" else " (outside Mexico, no alert source)\n")
+        val coverage = outcome.value.coverage
+        append("Coverage: ").append(coverage.name.lowercase())
+        append(
+            when (coverage) {
+                AlertCoverage.COVERED -> " (all sources for this place answered)\n"
+                AlertCoverage.PARTIAL -> " (one source answered, additional alerts may exist)\n"
+                AlertCoverage.NOT_COVERED -> " (no alert source for this place)\n"
+            },
+        )
         append("Data: ").append(if (outcome.stale) "stale" else "fresh").append('\n')
-        if (covered) append("Alerts: ").append(alerts.size).append('\n')
+        if (coverage != AlertCoverage.NOT_COVERED) append("Alerts: ").append(alerts.size).append('\n')
         for ((n, alert) in alerts.withIndex()) append(alert(n + 1, alert))
         append('\n')
         credits(outcome.attributions)
@@ -47,6 +53,7 @@ internal object AlertsRenderer {
         append("   Area: ").append(a.areaDescription).append('\n')
         append("   Effective: ").append(Instant.ofEpochMilli(a.effectiveAtEpochMillis)).append('\n')
         append("   Expires: ").append(Instant.ofEpochMilli(a.expiresAtEpochMillis)).append('\n')
+        a.endsAtEpochMillis?.let { append("   Ends: ").append(Instant.ofEpochMilli(it)).append('\n') }
         a.headline?.let { append("   Headline: ").append(it).append('\n') }
     }
 }

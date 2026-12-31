@@ -41,6 +41,7 @@ public final class io/meridian/AlertCoverage : java/lang/Enum {
 	public static final field COVERED Lio/meridian/AlertCoverage;
 	public static final field Companion Lio/meridian/AlertCoverage$Companion;
 	public static final field NOT_COVERED Lio/meridian/AlertCoverage;
+	public static final field PARTIAL Lio/meridian/AlertCoverage;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lio/meridian/AlertCoverage;
 	public static fun values ()[Lio/meridian/AlertCoverage;
@@ -570,6 +571,7 @@ public final class io/meridian/OfficialAlert {
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component20 ()Lio/meridian/AreaPrecision;
 	public final fun component21 ()Ljava/util/List;
+	public final fun component22 ()Ljava/lang/Long;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/lang/String;
@@ -584,6 +586,7 @@ public final class io/meridian/OfficialAlert {
 	public final fun getCertainty ()Lio/meridian/AlertCertainty;
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getEffectiveAtEpochMillis ()J
+	public final fun getEndsAtEpochMillis ()Ljava/lang/Long;
 	public final fun getEvent ()Ljava/lang/String;
 	public final fun getExpiresAtEpochMillis ()J
 	public final fun getExpiryEstimated ()Z

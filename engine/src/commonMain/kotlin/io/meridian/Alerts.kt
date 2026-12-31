@@ -13,6 +13,9 @@ public enum class AlertCoverage {
 
     /** The place is outside every supported alert region; nothing was requested. */
     NOT_COVERED,
+
+    /** Only one of the two alert sources for this place answered. More alerts may exist. */
+    PARTIAL,
 }
 
 @Serializable
@@ -56,4 +59,6 @@ public data class OfficialAlert internal constructor(
     val areaDescription: String,
     val areaPrecision: AreaPrecision,
     val routes: List<String>,
+    /** When the hazard itself is expected to end, if supplied. Message expiry is a separate time. */
+    val endsAtEpochMillis: Long? = null,
 )
