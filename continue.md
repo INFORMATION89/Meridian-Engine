@@ -1,8 +1,8 @@
 # Meridian — what to do next
 
-**Updated:** 2026-12-29
+**Updated:** 2026-12-31
 
-**Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. P1 is done: the owner uses the menu bar preview daily and reports it works (2026-12-30). Distributed Android qualification passes on emulators and on one phone (Pixel 7, Android 18 Beta 1); scientific blend evaluation remains open.
+**Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. P1 is done: the owner uses the menu bar preview daily and reports it works (2026-12-30). US alerts (U1) and the GFS daily peak wind (D-003) are merged. `v0.1.0-alpha.1` and `v0.1.0-alpha.2` are draft releases; both zips passed their tests. Next: the tasks under "Tasks (2026-12-31)", then v0.1.0.
 This file is the task list. Follow the active delivery priorities and task prerequisites; independent tasks may proceed separately. Live GitHub state wins over this file; update this file when a task finishes.
 
 ## P1. macOS menu bar preview — done (owner, 2026-12-30)
@@ -11,7 +11,7 @@ This file is the task list. Follow the active delivery priorities and task prere
 - **First slice:** condition and temperature in the menu bar; location, apparent temperature, high/low, hourly/daily forecast; manual location and refresh, bounded automatic refresh, last successful result with original timestamp and stale indicator, errors, credits, engine version and quit. Best Match default. Keep any persistence opt-in; no location tracking, alerts notifications, maps, radar, model dashboard or auto-updater.
 - **Done when:** a runnable .app is available privately; deterministic JSON/error tests pass, one limited live smoke and physical Mac owner feedback are recorded separately, process cancellation/cleanup and freshness are verified, app size/idle memory/refresh latency and license contents are reported. Do not treat this as Android SDK or native engine qualification.
 - **Order:** finish an already active Android qualification batch if applicable; otherwise P1 can come first. Keep Android qualification and task 38's scientific gate unchanged. No public release.
-- **Evidence:** the [sample and build instructions](samples/macos-preview/README.md) record the local launch, offline tests, bundled CLI live result and measurements. The first slice stops for owner feedback. [PR #100](https://github.com/INFORMATION89/Meridian-Engine/pull/100). A follow-up on `codex/preview-hig-fixes` pins current conditions above bounded scrolling detail, shows the temperature in the menu bar and adds formatting tests; an on-screen check with fixtures passed, and dark appearance plus a live forecast are still pending.
+- **Evidence:** the [sample and build instructions](samples/macos-preview/README.md) record the local launch, offline tests, bundled CLI live result and measurements. The first slice stops for owner feedback. [PR #100](https://github.com/INFORMATION89/Meridian-Engine/pull/100). The owner's Mac check is recorded in D-001.
 
 ## Models
 
@@ -35,35 +35,9 @@ Follow the model attribution rule in [AGENTS.md](AGENTS.md#model-attribution). U
 
 **Guardrail:** do not push to a pull request while a platform CI run is in progress, unless the push fixes that run. Every push to PR #20, even a documentation-only one, starts a full run and cancels the one in progress, because GitHub checks the markdown-only path filter against the whole pull request. Plan changes, then push code and docs together in one push.
 
-## Prior audit handoff (Opus coordinator, 2026-12-06)
+## Earlier audits (settled)
 
-- **Opus cross-check: done.** Report: `docs/reports/OPUS_AUDIT_CROSSCHECK.md`. S2 and task 33 are sound. S3 finding **A1** (should fix): `clearStoredData()` can be undone by a second engine sharing the SQLite file. A2: document lazy retention sweeping.
-- **A1 and A2 fixed.** [PR #76](https://github.com/INFORMATION89/Meridian-Engine/pull/76) added the shared clear-generation token and documented lazy retention sweeping. Z2 retained the token in schema v3.
-- **S4: done.** Owner approved on 2026-12-06: SMN's own CAP feed (CC BY 4.0), which today carries rain alerts only; Solstice calls them official rain alerts for now. Spec: `docs/specs/M3_ALERTS.md`, section "S4". S5 is done for desktop and the CLI (below).
-- **S6: done.** Owner approved on 2026-12-06: a GitHub Release zip now (draft until the owner says public), Maven Central at v0.1. See `docs/recommendations/S6_ANDROID_DISTRIBUTION.md`. S7 is done (below).
-- Network note: `severeweather.wmo.int` and `alerts.kde.org` are blocked in this environment.
-
-## Where things stand
-
-- **M0.2 is done.** The owner approved it on 2026-11-28. PR #20 merged the contract spike as `e351be1`. Z2 replaced it with the `io.meridian` API. The original evidence is linked from the archived M0.2 tasks.
-- Owner decisions (2026-11-28): weather sources come only from Meridian, with no plug-ins from apps in v1; nothing is saved on the device unless the app turns it on; 30 days of forecast, observation and learning history.
-- **M0.3 is done** (tasks 14-23; owner approved 2026-11-29). **M1 tasks 25-28 are done** (PRs #53, #54, #55 and #56 merged 2026-11-29): the Open-Meteo adapter, recorded fixtures, `MeridianEngine.create` and the packaged `meridian` CLI. All three desktop targets passed [CLI fixture CI](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/46306160284). Linux also passed the live CLI check.
-- PR #24 (KMP-NativeCoroutines Swift spike) is closed and kept as evidence; the Meridian-owned Swift facade replaced the need for it.
-- **Android distribution qualification (2026-12-14):** the distributed AARs, not the Gradle projects, now run the standalone sample. `ci/android-package/inspect.py` checks the zip (contents, classes, manifests, licence, credits, and that `THIRD-PARTY-NOTICES.md` lists exactly the modules an app ships; it found `kotlinx-coroutines-slf4j` missing, now listed). `samples/android-app` takes `-Pmeridian.aarDir=<dir>` (lock file `gradle-aar.lockfile`); `android-sample.yml` runs it on x86_64 emulators at API 29 and 36 and uploads a debug APK. Local arm64 emulators at API 29 and 36 passed, including a live read. No engine change.
-- **Next for Android:** the owner's phone test passed on a Pixel 7 (recorded on [PR #103](https://github.com/INFORMATION89/Meridian-Engine/pull/103)). The rest of A1 is in the handoff linked under "Next". Solstice can adopt the zip when its live-data milestone is ready.
-- Known limits: the AAR classes are Java 21 bytecode and have no POMs; only AGP 9.3.1, Kotlin 2.4.21 and JDK 21 are tested; R8/minified builds are untested.
-- Still unverified: Android ARM64 devices, physical Android/iOS devices, native desktop ABIs, and mobile release-package notices in a published release.
-
-### Opus task audit (2026-12-04)
-
-- Completion evidence is recorded for tasks 10–11, 15, 19, 22, 24, 30a, 31, S1, and 33. Task 22 reproduced the original report from pinned inputs in a fresh environment. A second implementation of the metrics remains unverified.
-- [PR #60](https://github.com/INFORMATION89/Meridian-Engine/pull/60), [PR #72](https://github.com/INFORMATION89/Meridian-Engine/pull/72), and [PR #73](https://github.com/INFORMATION89/Meridian-Engine/pull/73) merged with “Opus review pending” in the title and no submitted GitHub reviews. The owner approved the task 33 source choice and the Codex exceptions for S2 and S3. The later independent review is linked below.
-- S3's two storage cases reproduced on macOS arm64 at `380f018` with synthetic forecasts, a fixture clock, and a temporary SQLite database. After seven days plus 1 ms without store activity, a raw query still found the row. The next offline fetch returned no saved data and swept the row. In the shared-store check, a second engine paused before writing, the first engine cleared the database, and releasing the second engine's pending write restored a row. Android was outside these checks.
-- Task 34b's [main-branch platform run](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47040689304/attempts/2) passed at `07c2876`. The task entries below record the evidence previously proposed in [PR #66](https://github.com/INFORMATION89/Meridian-Engine/pull/66).
-
-### [Opus] Independent cross-check completed
-
-- [Review and evidence](docs/reports/OPUS_AUDIT_CROSSCHECK.md) for PRs #60, #72 and #73, task 34b, and the S2 and S3 routing exceptions. [PR #76](https://github.com/INFORMATION89/Meridian-Engine/pull/76) addressed the two storage findings.
+The Opus cross-check and task audit (2026-12-04 to 2026-12-06) are in [docs/reports/OPUS_AUDIT_CROSSCHECK.md](docs/reports/OPUS_AUDIT_CROSSCHECK.md); their findings were fixed in [PR #76](https://github.com/INFORMATION89/Meridian-Engine/pull/76).
 
 ## Top goal (owner, 2026-11-29)
 
@@ -71,9 +45,22 @@ A **working Meridian** is the owner's most important goal, because Solstice's pr
 
 v0.1 as planned is a desktop CLI. It leaves out things a weather app needs: mobile packages for Android and iOS, saving on the device for offline use, official alerts (M3), and place search through the public API. Task 30a closed that gap with the Solstice-ready milestone below.
 
-## Next: finish P1, then A1 (Android package) and U1 (US alerts)
+## Tasks (2026-12-31)
 
-**Start here:** [docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md](docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md) lists the open pull requests as 12 tasks, in order. The product plan is [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md): the steps that close P1, then A1, which tags `v0.1.0-alpha.1` as a draft release and checks that exact zip, and U1, which adds NWS alerts for the US. Solstice 1.0 waits for both (owner, 2026-12-21). **A1.8 and A1.9 done (2026-12-30):** the owner approved `v0.1.0-alpha.1`, tagged from `main` at `cf10ee4`. Its draft release holds `meridian-android-v0.1.0-alpha.1.zip` (542,288 bytes, SHA-256 `7b72efc884818fd77c9a5d39d4a3e6f1cfcda830ae739c74022db58bd89d96a5`), which passed `inspect.py` and the sample's debug and minified tests on API 29 and API 36 ([run 52865335072](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/52865335072)). Its wind is the current blend. **A1.10 done (owner, 2026-12-31):** "Yes, Solstice can start building with v0.1.0-alpha.1. Keep it as a draft release." Solstice 1.0 waits for `v0.1.0-alpha.2`, with US alerts (U1) and the GFS daily peak wind (D-003). The old progress estimates (2026-11-29) are dropped as out of date.
+Done before this list: P1, A1 (alpha.1 approved, D-004), U1 and the GFS peak wind (alpha.2 tagged, [#136](https://github.com/INFORMATION89/Meridian-Engine/pull/136) records its check). History: [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md).
+
+### T1. Finish the storm and wind notes in PR #120
+- Goal: the storm test results and an up-to-date Android/US alerts plan are on `main`, so the next session reads the real state.
+- Where: [PR #120](https://github.com/INFORMATION89/Meridian-Engine/pull/120), branch `codex/android-plan-rain-wind`: `docs/research/STORM_TEST_RESULTS.md` and the "Where things stand" part of the Android package plan.
+- Limits: keep `main`'s `docs/designs/DAILY_MAXIMUM_WIND.md`, which has the holdout result (#132). Docs only.
+- Done when: #120 has no conflicts, is out of draft, and its checks pass.
+- Model: standard
+- State: open
+
+### T2. [Opus] Final release review (task 39)
+- See task 39 below. Its prerequisites (31–38) are done.
+- Model: strong (Opus: licences, privacy and the public API before a public release)
+- State: open
 
 ## M0.2 tasks
 
@@ -168,7 +155,7 @@ Full text: `docs/history/CONTINUE_TASKS_20_28_ARCHIVE.md`. The approved spec is 
 - **S4. [Opus] Mexico alerts spec. Done (owner approved 2026-12-06).** Refresh `docs/specs/M3_ALERTS.md` for SMN CAP alerts (through WMO SWIC or the FOSS Public Alert Server): terms, credit, limits. Owner yes on the source before any code.
 - **S5. Mexico alerts. Done for desktop and the CLI (2026-12-06).** CAP parsing, area test, expiry, updates, bundled Mexico outline, SMN source, `getAlerts` and `getAlertsAsync`, and `meridian alerts --lat <d> --lon <d> [--lang <tag>] [--summary]`. **Live evidence:** `smn-alert-live.yml` run 47603035841 (ubuntu, windows, macOS): feed 200 `application/xml` (303,987 bytes, Atom), newest message 200 `text/xml` (2,119 bytes, CAP 1.2); the HTML page seen from the cloud build container is that environment only. Run 47624010853 exposed a bug: `coverage=covered alerts=0 problems=SOURCE_RESPONSE_INVALID` on all three OSes, because real SMN messages reach about 476 KB (polygons of tens of thousands of points) and the 256 KB per-message cap rejected them; XML parsing was correct (PR #80, cap now 2 MB). Run 47626714922 on main (clean) printed the same on ubuntu, windows and macOS: Mexico City `coverage=covered alerts=0 problems=none exit=0`, San Diego `coverage=not_covered alerts=0 problems=none exit=0`. Real redacted fixture (feed trimmed to 5 entries, newest message without `<parameter>` and `<contact>`) from record run 47624349298 is committed in `e192878` under `engine/src/desktopTest/resources/smn/` with PROVENANCE.md, with offline parser tests. **Android live read:** done in S8 (run 47635489765). **Saved alerts:** implemented by Z2.
 - **S6. Android distribution approved.** Use a GitHub Release AAR archive for development and Maven Central at v0.1. Include the mobile notice files. See [the distribution decision](docs/recommendations/S6_ANDROID_DISTRIBUTION.md).
-- **S7. Android package (PR #77).** `.github/workflows/android-package.yml` builds the zip on `v*` tags into a draft release only. The PR CI built the zip ([run 47600170040](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47600170040), contents listed in the log: both AARs, LICENSE, THIRD-PARTY-NOTICES.md, CREDITS.md). **Done**, apart from the owner's first `v*` tag, which has not been pushed, so the tag and draft-release path is unexercised. Nothing is public without the owner's yes.
+- **S7. Android package (PR #77).** `.github/workflows/android-package.yml` builds the zip on `v*` tags into a draft release only. The PR CI built the zip ([run 47600170040](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47600170040), contents listed in the log: both AARs, LICENSE, THIRD-PARTY-NOTICES.md, CREDITS.md). **Done.** The tag and draft-release path ran for `v0.1.0-alpha.1` and `v0.1.0-alpha.2`. Nothing is public without the owner's yes.
 - **S8. Android sample app. Done (2026-12-06, PR #82, merged as 1c41d85).** Standalone sample using only the public API, run on an emulator in CI: forecast, search, location by coordinates, offline last forecast, alerts.
   - **Status:** `samples/android-app` is a one-screen Kotlin app. It uses only `:engine`, `:meridian-storage-sqlite` and AndroidX test libraries already in the catalog. It shows the forecast by coordinates, place search then forecast, the last saved forecast offline, and `getAlerts` for Mexico. Its instrumented tests read `MeridianFixtures` (including `alertsEngine`) and run offline. `.github/workflows/android-sample.yml` builds it and runs them on one API 35 x86_64 emulator. A `workflow_dispatch` input `live=true` also reads live Open-Meteo and SMN for Mexico City and logs only coverage, alert count and problem codes. **Live evidence:** `android-sample.yml` dispatch with `live=true` on main at 1c41d85, [run 47635489765](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/47635489765) (attempt 2; attempt 1 failed resolving the Kotlin Gradle plugin, a Maven Central download failure, before any code ran). On the API 35 x86_64 emulator: `forecast outcomes=CURRENT_CONDITIONS=Available,DAILY_FORECAST=Available,HOURLY_FORECAST=Available problems=none` and `alerts coverage=COVERED count=0 problems=none` for Mexico City. Android emulator only; ARM64 and physical devices remain unverified.
 - **S9. [Opus] Solstice-ready review. Done (2026-12-06).** Report: `docs/reports/S9_SOLSTICE_READY_REVIEW.md`. No blocker for S10: S8 is merged and its live Android read is recorded. Before a public release: list the Android/iOS runtime modules in `THIRD-PARTY-NOTICES.md` (L1).
@@ -232,7 +219,7 @@ Plan: `docs/designs/SIMPLIFY_PLAN.md`. Goal: non-test Kotlin from 8,601 to at mo
 ### AW1. Optional AccuWeather source, bring your own key (owner approved 2026-12-29)
 - **Design:** [decision record](docs/decisions/ACCUWEATHER_OPTIONAL_SOURCE.md), binding. Sonnet implements it. Meridian ships no key; the app passes one. AccuWeather never enters the blend.
 - **Done when:** the record's tests pass on the full matrix, the owner's manual live check with their own key passes, and the integration guide covers the key, logo and `clearStoredData()`.
-- **Status:** implemented by Sonnet; engine desktopTest, CLI tests and detekt pass locally. Waiting for the full matrix, Opus review and the owner's live check.
+- **Status:** merged ([#130](https://github.com/INFORMATION89/Meridian-Engine/pull/130)); the full matrix passed and the README covers the key, logo and `clearStoredData()`. Waiting only for the owner's live check with their own key.
 
 ### 39. [Opus] Final release review
 - **Needs:** tasks 31–38.

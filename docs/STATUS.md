@@ -6,4 +6,7 @@ One page about now. Replace old lines, don't add a log. The task list and where 
 
 One line each, most important first. Ask the top one, and delete it once it's answered.
 
-1. May agents pick small dependencies themselves? `RULES.md` 3.4 says yes, `continue.md` says to ask. Agents ask until this is settled.
+1. Is `v0.1.0-alpha.2` the version Solstice 1.0 should use? A yes lets #136 merge (A1.10 for alpha.2).
+2. Try AccuWeather with your own key (AW1 live check).
+3. Close #108, an old handoff from 2026-12-19 that later handoffs replaced?
+4. May agents pick small dependencies themselves? `RULES.md` 3.4 says yes, `continue.md` says to ask. Agents ask until this is settled.
