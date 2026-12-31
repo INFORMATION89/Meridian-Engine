@@ -23,7 +23,7 @@ import kotlin.time.Instant
 @Serializable
 public enum class ForecastModel { BEST_MATCH, GFS_GLOBAL, ECMWF_IFS, ACCUWEATHER }
 
-/** An equal-weight blend of [models] (wind as vectors); [spread] has one entry per hour. Precipitation probability is null. */
+/** An equal-weight blend of [models] (wind as vectors; daily peak wind: GFS alone). [spread] is per hour; no rain probability. */
 @Serializable
 public data class Blend(val forecast: Forecast, val spread: List<HourSpread>, val models: List<ForecastModel>)
 
@@ -87,15 +87,20 @@ private fun blendHour(time: Instant, hours: List<Hour>): Pair<Hour, HourSpread> 
     return hour to HourSpread(time, temps?.min(), temps?.max(), deviation, rain?.min(), rain?.max(), agreement)
 }
 
-/** Days from blended hours (sun times from the first model); a day under 24 hours keeps only its date and sun times. */
-private fun blendDays(zone: TimeZone, hours: List<Hour>, template: List<Day>): List<Day> {
+/**
+ * Days from blended hours (sun times from the first model); a day under 24 hours keeps only its date and sun times.
+ * The peak wind is the largest of [gfs]'s own hours, null without 24 of them (D-003).
+ */
+private fun blendDays(zone: TimeZone, hours: List<Hour>, template: List<Day>, gfs: List<Hour>): List<Day> {
     val byDate = hours.groupBy { it.time.toLocalDateTime(zone).date }
+    val gfsWinds = gfs.groupBy({ it.time.toLocalDateTime(zone).date }, { it.windKmh })
     return template.map { day ->
         val of = byDate[day.date].orEmpty().takeIf { it.size >= HOURS_PER_DAY }.orEmpty()
         fun values(pick: (Hour) -> Double?) = of.mapNotNull(pick)
         Day(
             day.date, values { it.temperatureC }.maxOrNull(), values { it.temperatureC }.minOrNull(),
-            values { it.precipitationMm }.takeIf { it.isNotEmpty() }?.sum(), null, values { it.windKmh }.maxOrNull(),
+            values { it.precipitationMm }.takeIf { it.isNotEmpty() }?.sum(), null,
+            gfsWinds[day.date]?.filterNotNull()?.takeIf { it.size >= HOURS_PER_DAY }?.maxOrNull(),
             values { it.gustKmh }.maxOrNull(), values { it.uvIndex }.maxOrNull(), of.mapNotNull { it.condition }.maxByOrNull { it.ordinal },
             day.sunrise, day.sunset,
         )
@@ -113,6 +118,7 @@ internal fun blendOf(models: List<Pair<ForecastModel, Forecast>>, now: Instant):
     val current = hours.firstOrNull { now >= it.time && now < it.time + 1.hours }?.run {
         Current(time, temperatureC, apparentTemperatureC, null, precipitationMm, windKmh, windDirectionDegrees, gustKmh, cloudPercent, condition, isDay)
     }
-    val days = blendDays(TimeZone.of(first.timeZone), hours, first.daily)
+    val gfs = carrying.firstOrNull { it.first == ForecastModel.GFS_GLOBAL }?.second?.hourly.orEmpty()
+    val days = blendDays(TimeZone.of(first.timeZone), hours, first.daily, gfs)
     return Blend(Forecast(first.timeZone, current, hours, days), blended.map { it.second }, carrying.map { it.first })
 }

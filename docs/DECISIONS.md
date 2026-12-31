@@ -7,6 +7,9 @@ Technical decisions, and everything decided earlier, are in [decisions/](decisio
 ## D-004 (2026-12-31): v0.1.0-alpha.1 approved for Solstice
 Owner (chat, 2026-12-31): "Yes, Solstice can start building with v0.1.0-alpha.1. Keep it as a draft release and record my yes in continue.md. Solstice 1.0 waits for alpha.2, with US alerts and the new peak wind."
 Solstice may vendor the `v0.1.0-alpha.1` zips. The release stays a draft. Solstice 1.0 needs `v0.1.0-alpha.2`.
+## D-003 (2026-12-31): Daily peak wind in the blend comes from GFS
+Owner (chat with the coordinating session, 2026-12-31): "Use GFS alone for the daily peak wind, and record that it comes from GFS. Keep everything else blended, hourly wind included. Open a pull request for it."
+In a blend, the day's peak wind is NOAA GFS alone, and empty when GFS has no full day. Turned down: the scalar mean of the models' speeds, the mean of each model's daily peak, and the current blend (results in PR #132).
 
 ## D-002 (2026-12-30): Wind speed in the blend
 Owner (chat, 2026-12-30): "the menu bar app works fine, go with your wind fix"
