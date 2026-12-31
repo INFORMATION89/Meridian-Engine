@@ -55,12 +55,12 @@ Done before this list: P1, A1 (alpha.1 approved, D-004), U1 and the GFS peak win
 - Limits: keep `main`'s `docs/designs/DAILY_MAXIMUM_WIND.md`, which has the holdout result (#132). Docs only.
 - Done when: #120 has no conflicts, is out of draft, and its checks pass.
 - Model: standard
-- State: open
+- State: done (2026-12-31, `50a9791`); #120 waits for the owner's merge.
 
 ### T2. [Opus] Final release review (task 39)
 - See task 39 below. Its prerequisites (31–38) are done.
 - Model: strong (Opus: licences, privacy and the public API before a public release)
-- State: open
+- State: in progress (Opus coordinator with a Sonnet helper, 2026-12-31)
 
 ## M0.2 tasks
 
