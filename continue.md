@@ -63,7 +63,7 @@ Done before this list: P1, A1 (alpha.1 approved, D-004), U1 and the GFS peak win
 - State: done (2026-12-31): [docs/reports/V0_1_RELEASE_REVIEW.md](docs/reports/V0_1_RELEASE_REVIEW.md). Nothing blocks the alpha drafts; R1–R4 below come before a public v0.1.0.
 
 ### T3. Credit every data source in the shipped files (review R1, R4 notices)
-- Goal: every package names all the data sources it uses. Where: `THIRD-PARTY-NOTICES.md`, both `CREDITS.md`, iOS `README.txt`, `inspect.py`. Limits: wording of credits stays as each source requires. Done when: `inspect.py` also checks the NWS credit and the alpha.2 zip still passes it. Model: light. State: open
+- Goal: every package names all the data sources it uses. Where: `THIRD-PARTY-NOTICES.md`, both `CREDITS.md`, iOS `README.txt`, `inspect.py`. Limits: wording of credits stays as each source requires. Done when: `inspect.py` also checks the NWS credit and the alpha.2 zip still passes it. Model: light. State: done 2026-12-31 (alpha.2 zip passes the new check)
 
 ### T4. Put the licence and notices in the CLI packages (review R2)
 - Goal: a downloaded CLI carries `LICENSE` and `THIRD-PARTY-NOTICES.md`. Where: `.github/workflows/meridian-cli.yml` (jpackage `--app-content`). Limits: no new dependency. Done when: the workflow checks both files are in the app image on all three systems. Model: standard. State: open
