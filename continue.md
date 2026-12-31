@@ -2,10 +2,10 @@
 
 **Updated:** 2026-12-29
 
-**Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. P1 is ready for owner feedback. Distributed Android qualification passes on emulators and on one phone (Pixel 7, Android 18 Beta 1); scientific blend evaluation remains open.
+**Milestone now:** The owner approved the Android capability milestone (S10, 2026-12-06). The simplified API and on-demand blend are merged. P1 is done: the owner uses the menu bar preview daily and reports it works (2026-12-30). Distributed Android qualification passes on emulators and on one phone (Pixel 7, Android 18 Beta 1); scientific blend evaluation remains open.
 This file is the task list. Follow the active delivery priorities and task prerequisites; independent tasks may proceed separately. Live GitHub state wins over this file; update this file when a task finishes.
 
-## P1. macOS menu bar preview — built for owner feedback
+## P1. macOS menu bar preview — done (owner, 2026-12-30)
 
 - **Goal:** a runnable private SwiftUI menu bar app for everyday engine testing. Keep it isolated from the core; use the packaged CLI's versioned JSON (forecast schema `meridian-cli/2`) through safe asynchronous subprocess calls. Prefer [MenuBarExtra](https://developer.apple.com/documentation/swiftui/menubarextra); no native engine ABI or new weather networking.
 - **First slice:** condition and temperature in the menu bar; location, apparent temperature, high/low, hourly/daily forecast; manual location and refresh, bounded automatic refresh, last successful result with original timestamp and stale indicator, errors, credits, engine version and quit. Best Match default. Keep any persistence opt-in; no location tracking, alerts notifications, maps, radar, model dashboard or auto-updater.
@@ -73,7 +73,7 @@ v0.1 as planned is a desktop CLI. It leaves out things a weather app needs: mobi
 
 ## Next: finish P1, then A1 (Android package) and U1 (US alerts)
 
-**Start here:** [docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md](docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md) lists the open pull requests as 12 tasks, in order. The product plan is [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md): the steps that close P1, then A1, which tags `v0.1.0-alpha.1` as a draft release and checks that exact zip, and U1, which adds NWS alerts for the US. Solstice 1.0 waits for both (owner, 2026-12-21). The old progress estimates (2026-11-29) are dropped as out of date.
+**Start here:** [docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md](docs/handoffs/2026-12-29_FINISH_OPEN_PRS.md) lists the open pull requests as 12 tasks, in order. The product plan is [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md): the steps that close P1, then A1, which tags `v0.1.0-alpha.1` as a draft release and checks that exact zip, and U1, which adds NWS alerts for the US. Solstice 1.0 waits for both (owner, 2026-12-21). **A1.8 and A1.9 done (2026-12-30):** the owner approved `v0.1.0-alpha.1`, tagged from `main` at `cf10ee4`. Its draft release holds `meridian-android-v0.1.0-alpha.1.zip` (542,288 bytes, SHA-256 `7b72efc884818fd77c9a5d39d4a3e6f1cfcda830ae739c74022db58bd89d96a5`), which passed `inspect.py` and the sample's debug and minified tests on API 29 and API 36 ([run 52865335072](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/52865335072)). Its wind is the current blend. A1.10, the owner's yes for apps, is next. The old progress estimates (2026-11-29) are dropped as out of date.
 
 ## M0.2 tasks
 

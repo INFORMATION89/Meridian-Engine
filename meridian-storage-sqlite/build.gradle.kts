@@ -1,3 +1,5 @@
+@file:OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
@@ -5,6 +7,10 @@ plugins {
 }
 
 kotlin {
+    abiValidation {
+        // Linux and Windows do not build Apple targets; keep their reference dump entries.
+        keepLocallyUnsupportedTargets.set(true)
+    }
     jvmToolchain(21)
     explicitApi()
     compilerOptions { allWarningsAsErrors.set(true) }
