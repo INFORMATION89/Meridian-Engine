@@ -4,6 +4,10 @@ Only what the owner decided from 2026-12-29 on, newest first, each with their ow
 
 Technical decisions, and everything decided earlier, are in [decisions/](decisions/) and the [master plan](../PLAN.md).
 
+## D-008 (2026-12-31): Maven Central waits until an app using Meridian ships
+Owner: "Yeah keep Maven Central for way later because we haven't shipped an app using Meridian yet".
+v0.1.0 ships for Android as the GitHub Release zip, as the alpha drafts do. Publishing on Maven Central, which needs the owner's Sonatype account and a signing key, waits until an app using Meridian has shipped. This changes S6, which had planned Maven Central at v0.1.
+
 ## D-007 (2026-12-31): No blended chance of rain; keep Open-Meteo's own
 Owner: "We will be always be working with the same resources so if blended doesn't work well enough then it's better to throw that plan out. Keep what's better".
 A test at 14 Mexican airports (June 8 to December 13, 2026, 00 UTC GFS and ECMWF IFS runs, rain read from airport reports) found:

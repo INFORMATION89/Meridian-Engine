@@ -153,7 +153,7 @@ Also unverified or missing:
 ## Documentation
 
 - [Public API design](docs/designs/API_V1_SKETCH.md)
-- [Android distribution](docs/recommendations/S6_ANDROID_DISTRIBUTION.md): experimental zip now, Maven Central planned for v0.1
+- [Android distribution](docs/recommendations/S6_ANDROID_DISTRIBUTION.md): a zip on GitHub releases; Maven Central comes later, after an app using Meridian ships (D-008)
 - [iOS consumer example](ios-consumer)
 - [Current limitations and verification notes](continue.md)
 - [Project overview](PROJECT_OVERVIEW.md) and [roadmap](docs/ROADMAP.md)

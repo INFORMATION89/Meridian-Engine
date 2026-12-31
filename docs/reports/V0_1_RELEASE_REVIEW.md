@@ -34,7 +34,7 @@ Missing:
 
 ## Owner question
 
-- **O1. Maven Central at v0.1.** The S6 decision, `continue.md` S6 and `README.md:135` say Android ships on Maven Central at v0.1. Task 40 and `PLAN.md` don't list it. It needs:
+- **O1. Maven Central at v0.1.** Answered 2026-12-31: Maven Central waits until an app using Meridian ships (D-008). The S6 decision, `continue.md` S6 and `README.md:135` say Android ships on Maven Central at v0.1. Task 40 and `PLAN.md` don't list it. It needs:
   - the Sonatype namespace for the owner's account
   - a signing key
   - `maven-publish` set-up with group and version coordinates and POM metadata
