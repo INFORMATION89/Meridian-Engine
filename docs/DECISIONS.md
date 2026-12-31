@@ -4,6 +4,10 @@ Only what the owner decided from 2026-12-29 on, newest first, each with their ow
 
 Technical decisions, and everything decided earlier, are in [decisions/](decisions/) and the [master plan](../PLAN.md).
 
+## D-009 (2026-12-31): Ask the owner before any new dependency
+Owner: "Yes, keep asking before new dependencies".
+No agent adds a dependency, however small, without the owner's yes. `RULES.md` section 3 now says the same, so it no longer conflicts with `continue.md`.
+
 ## D-008 (2026-12-31): Maven Central waits until an app using Meridian ships
 Owner: "Yeah keep Maven Central for way later because we haven't shipped an app using Meridian yet".
 v0.1.0 ships for Android as the GitHub Release zip, as the alpha drafts do. Publishing on Maven Central, which needs the owner's Sonatype account and a signing key, waits until an app using Meridian has shipped. This changes S6, which had planned Maven Central at v0.1.
