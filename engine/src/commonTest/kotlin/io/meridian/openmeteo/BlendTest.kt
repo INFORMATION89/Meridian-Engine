@@ -36,12 +36,12 @@ class BlendTest {
     private val mexicoCity = LatLon(19.4326, -99.1332)
 
     @Test
-    fun theDailyMaximumWindIsTheLargestBlendedHourOnA24Or25HourDay() {
+    fun theDailyMaximumWindIsTheLargestGfsHourOnA24Or25HourDay() {
         // Mexico City left summer time on 2022-10-30, a 25-hour day. The last hour of each model's day peaks.
         for ((from, hours, offset) in listOf(Triple(start, 24, -21_600), Triple(1_667_106_000L, 25, -18_000))) {
             val speeds = { peak: Double -> List(hours) { if (it == hours - 1) peak else 1.0 } }
             val body = body(hours, gfs to wind(speeds(10.0), constant(hours, 0.0)), ifs to wind(speeds(4.0), constant(hours, 0.0)), from = from, offset = offset)
-            assertEquals(7.0 * 3.6, blend(body, from)!!.forecast.daily.first().maxWindKmh!!, 1e-9)
+            assertEquals(10.0 * 3.6, blend(body, from)!!.forecast.daily.first().maxWindKmh!!, 1e-9)
         }
     }
 
@@ -52,6 +52,27 @@ class BlendTest {
         val result = blend(body(23, gfs to model, ifs to model, from = spring), spring)!!
         assertNull(result.forecast.daily.first().maxWindKmh)
         assertEquals(18.0, result.forecast.hourly.last().windKmh)
+    }
+
+    @Test
+    fun theDailyPeakWindIsGfsWhetherTheOtherModelIsHigherOrLowerAndHoursStayBlended() {
+        for (other in listOf(2.0, 20.0)) {
+            val body = body(24, gfs to wind(constant(24, 10.0), constant(24, 0.0)), ifs to wind(constant(24, other), constant(24, 0.0)))
+            val forecast = blend(body)!!.forecast
+            assertEquals(36.0, forecast.daily.first().maxWindKmh!!, 1e-9)
+            assertEquals((10.0 + other) / 2 * 3.6, forecast.hourly.first().windKmh!!, 1e-9)
+        }
+    }
+
+    @Test
+    fun theDailyPeakWindIsNullWithoutAFullGfsDay() {
+        val full = wind(constant(24, 10.0), constant(24, 0.0))
+        val short = full + ("wind_speed_10m" to listOf(null) + constant(23, 10.0))
+        assertNull(blend(body(24, gfs to short, ifs to full))!!.forecast.daily.first().maxWindKmh)
+
+        val others = listOf(ForecastModel.BEST_MATCH, ForecastModel.ECMWF_IFS)
+        val withoutGfs = blendOf(others.zip(parseModels(body(24, gfs to full, ifs to full), listOf(gfs, ifs))), Instant.fromEpochSeconds(start))
+        assertNull(withoutGfs!!.forecast.daily.first().maxWindKmh)
     }
 
     private fun wind(speeds: List<Double>, directions: List<Double>) = mapOf(

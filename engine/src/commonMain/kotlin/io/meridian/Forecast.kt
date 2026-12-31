@@ -69,6 +69,7 @@ public data class Day(
     val minTemperatureC: Double?,
     val precipitationMm: Double?,
     val precipitationProbabilityPercent: Double?,
+    /** The day's largest wind speed; in a blend, GFS alone. */
     val maxWindKmh: Double?,
     val maxGustKmh: Double?,
     val uvIndexMax: Double?,

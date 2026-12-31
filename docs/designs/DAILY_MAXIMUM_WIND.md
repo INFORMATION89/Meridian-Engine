@@ -48,6 +48,6 @@ Daily maximum wind MAE, lead days 1 to 10, m/s (holdout, 9,915 station-days, run
 
 June to September, already seen, agrees: GFS 2.376, current 2.966, candidate 1 2.730, candidate 2 2.521.
 
-Candidate 3 (keep the current blend, or use GFS alone for daily maximum wind) is left to the owner: nothing changes until the owner decides. These results cover 14 Mexican airports and these months only.
+The owner then chose candidate 3 with GFS alone for the daily maximum wind (D-003, 2026-12-31). Hourly wind stays the vector blend. These results cover 14 Mexican airports and these months only.
 
 Reproduce: `python3 datasets/task38_blend/fetch.py observations --holdout`, then `forecasts --holdout`, then `./gradlew :tools:verification:windEvaluation -Pholdout`. Inputs are pinned in [datasets/wind_holdout](../../datasets/wind_holdout/).

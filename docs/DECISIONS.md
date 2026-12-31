@@ -4,6 +4,10 @@ Only what the owner decided from 2026-12-29 on, newest first, each with their ow
 
 Technical decisions, and everything decided earlier, are in [decisions/](decisions/) and the [master plan](../PLAN.md).
 
+## D-003 (2026-12-31): Daily peak wind in the blend comes from GFS
+Owner (chat with the coordinating session, 2026-12-31): "Use GFS alone for the daily peak wind, and record that it comes from GFS. Keep everything else blended, hourly wind included. Open a pull request for it."
+In a blend, the day's peak wind is NOAA GFS alone, and empty when GFS has no full day. Turned down: the scalar mean of the models' speeds, the mean of each model's daily peak, and the current blend (results in PR #132).
+
 ## D-002 (2026-12-30): Wind speed in the blend
 Owner (chat, 2026-12-30): "the menu bar app works fine, go with your wind fix"
 The blend reports wind speed as the plain average of the models' speeds, hourly and daily, and takes the direction from the averaged wind vector. Turned down: changing only the daily peak. Before it ships, the fix follows the test plan in PR #120 with this order set in advance: (1) this fix, (2) the mean of each model's daily maximum, (3) the current blend or GFS alone. It must be no worse than GFS on any lead day.

@@ -3,6 +3,7 @@
 package io.meridian.verification
 
 import io.meridian.Forecast
+import io.meridian.Hour
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -20,7 +21,7 @@ import kotlin.time.Duration.Companion.hours
 
 // Scores the wind candidates of docs/designs/DAILY_MAXIMUM_WIND.md on identical samples.
 
-/** Column order of every wind sample. BEFORE is the engine's own blend; PEAKS is the mean of each model's daily maximum. */
+/** Column order of every wind sample. BEFORE is the blend before D-003; PEAKS is the mean of each model's daily maximum. */
 private val WIND_METHODS = listOf("GFS", "IFS", "vector (current)", "speed mean", "mean of daily peaks")
 private const val GFS = 0
 private const val BEFORE = 2
@@ -35,6 +36,11 @@ private fun speedMean(run: Run): Forecast {
         val speeds = run.models.mapNotNull { it.hourly.getOrNull(i)?.windKmh }
         hour.copy(windKmh = speeds.takeIf { it.isNotEmpty() }?.average())
     }
+    return withPeaksOf(run, hourly)
+}
+
+/** The blend with [hourly], and each day's peak taken from those hours, as the engine did before D-003. */
+private fun withPeaksOf(run: Run, hourly: List<Hour>): Forecast {
     val byDate = hourly.groupBy { it.time.toLocalDateTime(run.zone).date }
     val daily = run.blend.daily.map { day ->
         val of = byDate[day.date].orEmpty().takeIf { it.size >= COMPLETE_DAY }.orEmpty()
@@ -77,7 +83,8 @@ class WindSamples {
     val complete = mutableListOf<Sample>()
 
     fun add(station: String, date: LocalDate, run: Run, observed: Observations) {
-        val variants = listOf(run, Run(run.models, speedMean(run), run.zone), Run(run.models, meanOfPeaks(run), run.zone))
+        val current = Run(run.models, withPeaksOf(run, run.blend.hourly), run.zone)
+        val variants = listOf(current, Run(run.models, speedMean(run), run.zone), Run(run.models, meanOfPeaks(run), run.zone))
         val ignored = mutableMapOf<String, Int>()
         val h = variants.map { v -> hourlySamples(station, date, v, observed, ignored).filter { it.quantity == Variable.WIND.label } }
         hourly += join(h[0], h[1], h[2])
