@@ -4,6 +4,14 @@ Only what the owner decided from 2026-12-29 on, newest first, each with their ow
 
 Technical decisions, and everything decided earlier, are in [decisions/](decisions/) and the [master plan](../PLAN.md).
 
+## D-007 (2026-12-31): No blended chance of rain; keep Open-Meteo's own
+Owner: "We will be always be working with the same resources so if blended doesn't work well enough then it's better to throw that plan out. Keep what's better".
+A test at 14 Mexican airports (June 8 to December 13, 2026, 00 UTC GFS and ECMWF IFS runs, rain read from airport reports) found:
+- Meridian's current model share (0, 50 or 100%) scored worse than Open-Meteo's own chance of rain.
+- A blend adjusted to past rain reports scored better (whole-day Brier score 0.254 to 0.182 in June to September). Open-Meteo's own number adjusted the same way did about as well, so blending added nothing.
+- The adjustment needs a record of past rain at each place, which only airports have.
+So the blended chance of rain (task T6) is dropped. `forecast()` keeps Open-Meteo's own chance of rain. `rainAgreementPercent` stays documented as model agreement, not a probability. Results are kept outside the repository with the other test files.
+
 ## D-006 (2026-12-31): Air quality comes from Open-Meteo
 Owner: "Yes, use Open-Meteo for air quality".
 Meridian gets air quality from Open-Meteo's free air quality service, which needs no key and uses Copernicus (CAMS) data. The Copernicus and Open-Meteo credits show wherever the data appears. Tasks AQ1 to AQ4 in `continue.md`.
