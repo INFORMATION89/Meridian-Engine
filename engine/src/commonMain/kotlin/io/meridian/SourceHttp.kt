@@ -22,6 +22,7 @@ private const val MAX_REDIRECTS = 2
 private const val MAX_RATE_RETRIES = 2
 private const val MAX_RETRY_AFTER_SECONDS = 5L
 private const val RETRY_PAUSE_MILLIS = 1_000L
+private const val BAD_REQUEST = 400
 private const val TOO_MANY_REQUESTS = 429
 private val SERVER_ERRORS = 500..599
 
@@ -37,25 +38,32 @@ internal class SourceHttp(
     private val refusal: (status: Int) -> Problem? = { null },
     private val charge: suspend (weight: Double) -> Boolean = { true },
 ) {
-    private class Reply(val status: Int, val headers: Headers, val body: String?)
+    class Reply(val status: Int, val headers: Headers, val body: String?)
 
     private class Tries(var transport: Int = 0, var server: Int = 0, var rate: Int = 0, var redirects: Int = 0)
 
-    suspend fun get(initialUrl: String, maxBytes: Long, accept: String, weight: Double = 0.0): String {
+    suspend fun get(initialUrl: String, maxBytes: Long, accept: String, weight: Double = 0.0): String =
+        checkNotNull(getReply(initialUrl, maxBytes, accept, weight).body)
+
+    suspend fun getReply(
+        initialUrl: String, maxBytes: Long, accept: String, weight: Double = 0.0, readBadRequest: Boolean = false,
+    ): Reply {
         var url = initialUrl
         val tries = Tries()
         while (true) {
             if (!charge(weight)) throw SourceException(Problem.RATE_LIMITED)
-            val reply = attempt(url, maxBytes, accept, tries) ?: continue
-            reply.body?.let { return it }
+            val reply = attempt(url, maxBytes, accept, tries, readBadRequest) ?: continue
+            if (reply.body != null) return reply
             refusal(reply.status)?.let { throw SourceException(it) }
             url = retry(reply, url, tries)
         }
     }
 
     /** One request; null after a transport failure that is worth one more try. */
-    private suspend fun attempt(url: String, maxBytes: Long, accept: String, tries: Tries): Reply? = try {
-        once(url, maxBytes, accept)
+    private suspend fun attempt(
+        url: String, maxBytes: Long, accept: String, tries: Tries, readBadRequest: Boolean,
+    ): Reply? = try {
+        once(url, maxBytes, accept, readBadRequest)
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (failure: SourceException) {
@@ -74,19 +82,24 @@ internal class SourceHttp(
         else -> throw SourceException(Problem.SOURCE_ERROR)
     }
 
-    private suspend fun once(url: String, maxBytes: Long, accept: String): Reply =
+    private suspend fun once(url: String, maxBytes: Long, accept: String, readBadRequest: Boolean): Reply =
         client.prepareGet(url) {
             header(HttpHeaders.UserAgent, MERIDIAN_USER_AGENT)
             header(HttpHeaders.Accept, accept)
             authorization?.let { header(HttpHeaders.Authorization, it) }
         }.execute { response ->
-            if (!response.status.isSuccess()) return@execute Reply(response.status.value, response.headers, null)
+            if (!hasBody(response.status.value, response.status.isSuccess(), readBadRequest)) {
+                return@execute Reply(response.status.value, response.headers, null)
+            }
             val length = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
             @Suppress("DEPRECATION")
             val bytes = if (length != null && length > maxBytes) null else response.bodyAsChannel().readRemaining(maxBytes + 1).readByteArray()
             if (bytes == null || bytes.size > maxBytes) throw SourceException(Problem.BAD_RESPONSE)
             Reply(response.status.value, response.headers, bytes.decodeToString())
         }
+
+    private fun hasBody(status: Int, success: Boolean, readBadRequest: Boolean): Boolean =
+        success || (readBadRequest && status == BAD_REQUEST)
 
     private suspend fun serverBackOff(tries: Tries) {
         if (tries.server++ >= 1) throw SourceException(Problem.SOURCE_ERROR)

@@ -1,7 +1,7 @@
 Meridian Android library (experimental, for development and testing)
 
 Files
-- meridian-engine-<version>.aar         the engine (forecasts, place search, Mexico alerts)
+- meridian-engine-<version>.aar         the engine (forecasts, place search, alerts for Mexico and the US)
 - meridian-storage-sqlite-<version>.aar optional: saves the last forecast on the device
 - LICENSE, THIRD-PARTY-NOTICES.md, CREDITS.md  keep these with any app that ships Meridian
 
@@ -44,7 +44,8 @@ Install
 4. Read "Using Meridian in an app" in the repository's README for errors, caching and refresh.
 
 5. Show the credits in CREDITS.md wherever you show the data. Each result also carries them
-   in `attributions`.
+   in `attributions`. Check alert coverage. PARTIAL means one of the two border sources
+   did not answer. US alert requests send the place rounded to two decimal places to NWS.
 
 A working example is samples/android-app in the Meridian repository; build it against an
 unzipped copy of this package with -Pmeridian.aarDir=<folder with the two AARs>.

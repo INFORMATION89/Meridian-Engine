@@ -18,7 +18,7 @@ try {
 
 - Forecasts: current conditions, apparent temperature, hourly and daily values, up to 10 days when the provider has them.
 - Place search: city names or coordinates, backed by GeoNames through Open-Meteo.
-- Alerts: official SMN rain alerts for Mexico. Coverage is limited, and results report where it ends.
+- Alerts: official SMN rain alerts in Mexico and NWS alerts in the US and its territories. Near the US and Mexico border, a result can be partial if one source fails.
 - Models: Open-Meteo Best Match, NOAA GFS and ECMWF IFS, plus an experimental equal-weight blend of GFS and IFS.
 - Storage: optional on Android and JVM desktop. Saved forecasts keep the time they were fetched.
 
@@ -62,6 +62,8 @@ try {
 }
 ```
 
+For alerts, show the returned attributions and check coverage. A `PARTIAL` result contains alerts from the sources that answered and may omit others. Near a warning boundary, the rounded NWS point can fall on the other side by up to about 0.75 km.
+
 The consuming app keeps the interface, refresh policy and settings. Meridian returns the data with its source and fetch time attached. With storage enabled, `Cache.AllowStale` reads the last saved forecast, still stamped with when it was fetched.
 
 ### Using Meridian in an app
@@ -73,7 +75,7 @@ The consuming app keeps the interface, refresh policy and settings. Meridian ret
 - **Say how old data is.** `fetchedAt` is when the data was originally fetched; `stale = true` means the network failed and you got the saved copy.
 - **Pick a cache policy.** `NetworkOnly` (default) always asks. `PreferFresh` reuses a saved forecast under 15 minutes old, else asks, and does not fall back if that fails. `AllowStale(maxAge)` asks first and falls back to a saved forecast up to `maxAge` old (kept 7 days at most). A typical app uses `AllowStale(7.days)` to refresh and `PreferFresh` when reopening. Saved data is keyed by coordinates rounded to two decimals, stays in Android's no-backup folder, and `clearStoredData()` wipes it for every engine sharing it.
 - **Expect gaps.** Every weather value can be `null`, and so can `Forecast.current`: show a dash, never 0. Units are in the names (°C, km/h, mm, %). An hour's rain and gusts cover the hour before its `time`; `Day.date` is in the place's `timeZone`. Words and icons for `WeatherCondition` are yours.
-- **Alerts are Mexico's official rain alerts (SMN).** Elsewhere the result is `NOT_COVERED` and no request is made. `COVERED` with an empty list means no current alerts. Expired alerts are removed and the text is not altered. Do not present your app as an official SMN channel.
+- **Check alert coverage.** SMN supplies official rain alerts for Mexico and NWS supplies alerts for the US and its territories. Outside both regions Meridian returns `NOT_COVERED` without making a request. `COVERED` with an empty list means there are no current alerts. Meridian drops expired alerts and preserves the official text. Avoid implying that either source endorses your app.
 - **Show the credits.** Display every entry of `attributions` wherever the data appears. Open-Meteo's free service is for non-commercial use.
 - **Refresh modestly.** Meridian has no scheduler; your app decides when to ask, for example no more than every 15 minutes per place. A built-in Open-Meteo budget (about three forecasts a minute) returns `RATE_LIMITED` when exceeded.
 - **Bring the location.** Meridian never reads GPS; pass the coordinates your app has.
@@ -146,6 +148,6 @@ Public API dumps live in `engine/api` and `meridian-storage-sqlite/api`. CI runs
 
 Apache 2.0. See [LICENSE](LICENSE), and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for dependency licenses and data attribution.
 
-Forecast data comes from [Open-Meteo](https://open-meteo.com/), which also supplies [GeoNames](https://www.geonames.org/) place data. Mexico rain alerts come from [SMN](https://smn.conagua.gob.mx/). Their terms apply separately from Meridian's license. The hosted Open-Meteo access is non-commercial; commercial use needs its own review.
+Forecast data comes from [Open-Meteo](https://open-meteo.com/), which also supplies [GeoNames](https://www.geonames.org/) place data. Mexico rain alerts come from [SMN](https://smn.conagua.gob.mx/) and US alerts from the [National Weather Service](https://www.weather.gov/). For US alerts Meridian sends the place rounded to two decimal places to NWS. Their terms apply separately from Meridian's license. The hosted Open-Meteo access is non-commercial; commercial use needs its own review.
 
 Meridian is not an official weather warning authority.

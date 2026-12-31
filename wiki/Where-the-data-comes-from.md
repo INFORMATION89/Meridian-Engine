@@ -5,14 +5,16 @@
 | Forecasts | [Open-Meteo](https://open-meteo.com/): its best match, NOAA GFS and ECMWF IFS | Worldwide, up to 10 days |
 | Place names | [GeoNames](https://www.geonames.org/), through Open-Meteo | Worldwide |
 | Official alerts | [SMN](https://smn.conagua.gob.mx/), Mexico's national weather service | Rain alerts in Mexico |
+| Official alerts | [US National Weather Service](https://www.weather.gov/) | Alerts in the US and its territories |
 
-Meridian shows these credits under every forecast. The free Open-Meteo service is for non-commercial use. Anyone using Meridian commercially needs to check its [terms](https://open-meteo.com/en/terms) first.
+Meridian returns source credits with its results. Show the credits for each source used. The free Open-Meteo service is for non-commercial use. Anyone using Meridian commercially needs to check its [terms](https://open-meteo.com/en/terms) first.
 
 ## What Meridian sends
 
 - When you search for a place, Meridian sends the name you typed to the place search.
 - When you ask for a forecast, it sends the place's coordinates to Open-Meteo.
-- When you ask for alerts in Mexico, it contacts SMN. Outside Mexico it sends nothing.
+- When you ask for alerts in Mexico, Meridian contacts SMN without sending your coordinates. For US alerts it sends the place rounded to two decimal places to NWS. Within 5 km of the US and Mexico border, it asks both. Outside covered areas it sends nothing.
+- Near a warning boundary, the rounded NWS point can fall on the other side by up to about 0.75 km. A `PARTIAL` result means only one of the two sources answered. More alerts may be missing. Use the returned attributions for the sources that answered.
 
 The menu bar app makes no request until you search, and refreshes on its own only if you turn that on.
 

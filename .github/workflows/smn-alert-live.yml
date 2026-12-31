@@ -8,6 +8,10 @@ name: SMN alert feed live probe
 on:
   workflow_dispatch:
     inputs:
+      nws:
+        description: Also verify NWS point queries from the branch
+        type: boolean
+        default: false
       record:
         description: Upload a redacted fixture (feed trimmed to 5 entries, newest message without parameter and contact elements) from the ubuntu job
         type: boolean
@@ -20,6 +24,7 @@ jobs:
   probe:
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
@@ -40,20 +45,34 @@ jobs:
           cache-provider: basic
       - name: Run the CLI alerts command (coverage, count and problem codes only)
         shell: bash
+        env:
+          NWS: ${{ inputs.nws }}
         run: |
           ./gradlew --console=plain -q :meridian-cli:installDist
           cli=meridian-cli/build/install/meridian/bin/meridian
           [[ "$RUNNER_OS" == Windows ]] && cli="$cli.bat"
           status=0
-          for place in "Mexico City;19.43;-99.13" "San Diego;32.72;-117.16"; do
-            IFS=';' read -r name lat lon <<< "$place"
-            code=0
-            line="$("$cli" alerts --lat "$lat" --lon "$lon" --summary 2>/dev/null)" || code=$?
-            echo "$name: $line exit=$code"
-            # Exit 5 (rate limited) is expected on a first read of a busy feed; only unknown or a crash fails.
-            [[ "$name" == "Mexico City" && "$line" != coverage=covered* ]] && status=1
-            [[ "$name" == "San Diego" && "$line" != coverage=not_covered* ]] && status=1
-          done
+          check() {
+            local label="$1" expected="$4" line code=0
+            line="$("$cli" alerts --lat "$2" --lon "$3" --summary 2>/dev/null)" || code=$?
+            # Only print a valid summary, including for a failing request.
+            if [[ "$line" =~ ^coverage=[a-z_]+\ alerts=[0-9]+\ problems=[A-Z_a-z,]+$ ]]; then
+              echo "$label: $line"
+            else
+              echo "$label: no valid alert summary"
+              status=1
+            fi
+            local coverage="${line%% *}"
+            if [[ "|$expected|" != *"|${coverage#coverage=}|"* ]] || (( code != 0 )); then status=1; fi
+          }
+          check "Mexico City" 19.43 -99.13 covered
+          if [[ "$NWS" == true ]]; then
+            check "Los Angeles" 34.05 -118.24 covered
+            sleep 30
+            check "San Diego" 32.72 -117.16 covered
+            sleep 30
+            check "Tijuana" 32.51 -117.04 'partial|covered'
+          fi
           exit "$status"
       - name: Record a redacted fixture
         if: inputs.record && runner.os == 'Linux'
