@@ -6,4 +6,4 @@ One page about now. Replace old lines, don't add a log. The task list and where 
 
 One line each, most important first. Ask the top one, and delete it once it's answered.
 
-1. May agents pick small dependencies themselves? `RULES.md` 3.4 says yes, `continue.md` says to ask. Agents ask until this is settled.
+1. Try AccuWeather with your own key (AW1 live check).

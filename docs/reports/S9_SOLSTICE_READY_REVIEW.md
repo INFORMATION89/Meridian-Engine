@@ -1,5 +1,7 @@
 # S9: Solstice-ready review
 
+Written before US alerts and AccuWeather. For the current data flows see V0_1_RELEASE_REVIEW.md.
+
 **Reviewer:** Opus coordinator, 2026-12-06. **Base:** `main` at ce65623 (after #83), plus PR #82 (S8 Android sample) at 7bb7b65, which is under review.
 **Scope:** licences, credits, privacy, and the per-target report from AGENTS.md for the Solstice-ready slice (PLAN.md, "Solstice-ready"). This is an engineering review, not legal advice.
 

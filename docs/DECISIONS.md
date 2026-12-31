@@ -4,6 +4,26 @@ Only what the owner decided from 2026-12-29 on, newest first, each with their ow
 
 Technical decisions, and everything decided earlier, are in [decisions/](decisions/) and the [master plan](../PLAN.md).
 
+## D-009 (2026-12-31): Ask the owner before any new dependency
+Owner: "Yes, keep asking before new dependencies".
+No agent adds a dependency, however small, without the owner's yes. `RULES.md` section 3 now says the same, so it no longer conflicts with `continue.md`.
+
+## D-008 (2026-12-31): Maven Central waits until an app using Meridian ships
+Owner: "Yeah keep Maven Central for way later because we haven't shipped an app using Meridian yet".
+v0.1.0 ships for Android as the GitHub Release zip, as the alpha drafts do. Publishing on Maven Central, which needs the owner's Sonatype account and a signing key, waits until an app using Meridian has shipped. This changes S6, which had planned Maven Central at v0.1.
+
+## D-007 (2026-12-31): No blended chance of rain; keep Open-Meteo's own
+Owner: "We will be always be working with the same resources so if blended doesn't work well enough then it's better to throw that plan out. Keep what's better".
+A test at 14 Mexican airports (June 8 to December 13, 2026, 00 UTC GFS and ECMWF IFS runs, rain read from airport reports) found:
+- Meridian's current model share (0, 50 or 100%) scored worse than Open-Meteo's own chance of rain.
+- A blend adjusted to past rain reports scored better (whole-day Brier score 0.254 to 0.182 in June to September). Open-Meteo's own number adjusted the same way did about as well, so blending added nothing.
+- The adjustment needs a record of past rain at each place, which only airports have.
+So the blended chance of rain (task T6) is dropped. `forecast()` keeps Open-Meteo's own chance of rain. `rainAgreementPercent` stays documented as model agreement, not a probability. Results are kept outside the repository with the other test files.
+
+## D-006 (2026-12-31): Air quality comes from Open-Meteo
+Owner: "Yes, use Open-Meteo for air quality".
+Meridian gets air quality from Open-Meteo's free air quality service, which needs no key and uses Copernicus (CAMS) data. The Copernicus and Open-Meteo credits show wherever the data appears. Tasks AQ1 to AQ4 in `continue.md`.
+
 ## D-005 (2026-12-31): Solstice 1.0 uses v0.1.0-alpha.2
 Owner (chat with another session, 2026-12-31): "Yes to both", answering the suggestion "countdown after 1.0 and yes to alpha.2".
 Solstice 1.0 builds on the `v0.1.0-alpha.2` draft, which has US alerts and the GFS daily peak wind. The release stays a draft. A rain countdown (shorter rain steps) waits until after Solstice 1.0.
@@ -18,6 +38,8 @@ In a blend, the day's peak wind is NOAA GFS alone, and empty when GFS has no ful
 ## D-002 (2026-12-30): Wind speed in the blend
 Owner (chat, 2026-12-30): "the menu bar app works fine, go with your wind fix"
 The blend reports wind speed as the plain average of the models' speeds, hourly and daily, and takes the direction from the averaged wind vector. Turned down: changing only the daily peak. Before it ships, the fix follows the test plan in PR #120 with this order set in advance: (1) this fix, (2) the mean of each model's daily maximum, (3) the current blend or GFS alone. It must be no worse than GFS on any lead day.
+
+Replaced by D-003: this fix failed its holdout test (#132); the hourly wind stays the vector mean.
 
 ## D-001 (2026-12-30): Menu bar preview accepted
 Owner (chat, 2026-12-30): "the menu bar app works fine"

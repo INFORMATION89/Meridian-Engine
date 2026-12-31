@@ -44,6 +44,7 @@ CREDITS = (
     "Weather data by Open-Meteo.com",
     "Location data based on GeoNames",
     "Servicio Meteorológico Nacional (SMN), CC BY 4.0",
+    "Alerts: US National Weather Service, public domain",
 )
 
 errors: list[str] = []
