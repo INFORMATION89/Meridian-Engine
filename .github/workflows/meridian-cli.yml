@@ -62,7 +62,28 @@ jobs:
         run: |
           input_dir="meridian-cli/build/install/meridian/lib"
           main_jar="$(basename "$input_dir"/meridian-cli*.jar)"
-          jpackage --type app-image --name meridian ${{ matrix.flags }} --input "$input_dir" --main-jar "$main_jar" --main-class io.meridian.cli.MainKt --java-options -Djava.net.useSystemProxies=true --dest meridian-cli/build/jpackage
+          # The licence and notices must ship in the image. macOS signing fails on loose files
+          # in Contents/, so there they go in Contents/Resources.
+          docs=meridian-cli/build/install/meridian
+          content=(--app-content "$docs/LICENSE" --app-content "$docs/THIRD-PARTY-NOTICES.md")
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            mkdir -p meridian-cli/build/app-content/Resources
+            cp "$docs/LICENSE" "$docs/THIRD-PARTY-NOTICES.md" meridian-cli/build/app-content/Resources/
+            content=(--app-content meridian-cli/build/app-content/Resources)
+          fi
+          jpackage --type app-image --name meridian ${{ matrix.flags }} "${content[@]}" --input "$input_dir" --main-jar "$main_jar" --main-class io.meridian.cli.MainKt --java-options -Djava.net.useSystemProxies=true --dest meridian-cli/build/jpackage
+      - name: Verify the licence and notices are in the app image
+        shell: bash
+        run: |
+          # Compare contents: the bundled Java runtime has its own files named LICENSE.
+          for file in LICENSE THIRD-PARTY-NOTICES.md; do
+            found="$(find meridian-cli/build/jpackage -type f -name "$file" -exec cmp -s {} "$file" \; -print)"
+            if [[ -z "$found" ]]; then
+              echo "$file is missing from the app image"
+              exit 1
+            fi
+            echo "$found"
+          done
       - name: Verify system proxy option in the launchers
         shell: bash
         run: |

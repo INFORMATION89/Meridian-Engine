@@ -66,7 +66,7 @@ Done before this list: P1, A1 (alpha.1 approved, D-004), U1 and the GFS peak win
 - Goal: every package names all the data sources it uses. Where: `THIRD-PARTY-NOTICES.md`, both `CREDITS.md`, iOS `README.txt`, `inspect.py`. Limits: wording of credits stays as each source requires. Done when: `inspect.py` also checks the NWS credit and the alpha.2 zip still passes it. Model: light. State: done 2026-12-31 (alpha.2 zip passes the new check)
 
 ### T4. Put the licence and notices in the CLI packages (review R2)
-- Goal: a downloaded CLI carries `LICENSE` and `THIRD-PARTY-NOTICES.md`. Where: `.github/workflows/meridian-cli.yml` (jpackage `--app-content`). Limits: no new dependency. Done when: the workflow checks both files are in the app image on all three systems. Model: standard. State: open
+- Goal: a downloaded CLI carries `LICENSE` and `THIRD-PARTY-NOTICES.md`. Where: `.github/workflows/meridian-cli.yml` (jpackage `--app-content`). Limits: no new dependency. Done when: the workflow checks both files are in the app image on all three systems. Model: standard. State: done locally on macOS 2026-12-31; this branch's PR CI proves Windows and Linux
 
 ### T5. Make the README and specs match the code (review R3, R4, known limits)
 - Goal: what the README says leaves the device, and how the blend's wind works, is true. Where: `README.md`, `wiki/Where-the-data-comes-from.md`, `docs/DECISIONS.md` (mark D-002 replaced by D-003), `docs/specs/M1_FORECAST.md`, `docs/specs/M3_ALERTS.md`, a note atop `docs/reports/S9_SOLSTICE_READY_REVIEW.md`. Limits: follow `docs/WRITING.md`; no code. Done when: each R3/R4 item in the review is fixed. Model: light. State: open
