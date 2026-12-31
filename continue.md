@@ -49,27 +49,22 @@ v0.1 as planned is a desktop CLI. It leaves out things a weather app needs: mobi
 
 Done before this list: P1, A1 (alpha.1 approved, D-004), U1 and the GFS peak wind (alpha.2 approved for Solstice 1.0: "Yes to both", owner, 2026-12-31, D-005). History: [docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md](docs/handoffs/2026-12-21_ANDROID_PACKAGE_PLAN.md).
 
-### T1. Finish the storm and wind notes in PR #120
-- Goal: the storm test results and an up-to-date Android/US alerts plan are on `main`, so the next session reads the real state.
-- Where: [PR #120](https://github.com/INFORMATION89/Meridian-Engine/pull/120), branch `codex/android-plan-rain-wind`: `docs/research/STORM_TEST_RESULTS.md` and the "Where things stand" part of the Android package plan.
-- Limits: keep `main`'s `docs/designs/DAILY_MAXIMUM_WIND.md`, which has the holdout result (#132). Docs only.
-- Done when: #120 has no conflicts, is out of draft, and its checks pass.
-- Model: standard
-- State: done (2026-12-31, `50a9791`); #120 waits for the owner's merge.
+Done 2026-12-31, in [PR #137](https://github.com/INFORMATION89/Meridian-Engine/pull/137) unless noted: T1 #120 updated (waits for the owner's merge), T2 release review ([docs/reports/V0_1_RELEASE_REVIEW.md](docs/reports/V0_1_RELEASE_REVIEW.md)), T3 credits, T4 licence in CLI packages, T5 README and specs.
 
-### T2. [Opus] Final release review (task 39)
-- See task 39 below. Its prerequisites (31–38) are done.
-- Model: strong (Opus: licences, privacy and the public API before a public release)
-- State: done (2026-12-31): [docs/reports/V0_1_RELEASE_REVIEW.md](docs/reports/V0_1_RELEASE_REVIEW.md). Nothing blocks the alpha drafts; R1–R4 below come before a public v0.1.0.
+### T6. Chance of rain in the blended forecast (owner, 2026-12-31, for Solstice 1.0)
+- Goal: `blend()` gives a chance of rain per hour and day; today it gives none (`Blend.kt:26`), only how many models show rain. Where: `Blend.kt`, README, ABI dump. Limits: a public type change, so Opus reviews; label the number as what it is, never a calibrated probability without a test. Done when: tests cover the new field and its source is in the README. Model: standard. State: stopped: waits for the rain accuracy test (Opus coordinator, Sonnet helper, since 2026-12-31), which says whether it is worth building
 
-### T3. Credit every data source in the shipped files (review R1, R4 notices)
-- Goal: every package names all the data sources it uses. Where: `THIRD-PARTY-NOTICES.md`, both `CREDITS.md`, iOS `README.txt`, `inspect.py`. Limits: wording of credits stays as each source requires. Done when: `inspect.py` also checks the NWS credit and the alpha.2 zip still passes it. Model: light. State: done 2026-12-31 (alpha.2 zip passes the new check)
+### AQ1. [Opus] Air quality design (owner, 2026-12-31, for Solstice 1.0)
+- Goal: one approved design says what air quality an app gets and how. Where: new `docs/specs/M8_AIR_QUALITY.md`; source named in `docs/MERIDIAN_PLAN.md` (Open-Meteo air quality, CAMS) and `docs/ENGINE_SPEC.md`. Limits: public API change, so Opus; Open-Meteo only, no key; place rounded to two decimals; 1 h freshness (`docs/specs/M2_PROVENANCE.md`); credit text taken from Open-Meteo's and Copernicus's own terms. Decide: which values (US AQI, European AQI, PM2.5, PM10, ozone, NO2, UV, pollen where covered), current and hourly, the call shape, and how missing coverage is shown. Done when: the spec has types, a fixture plan and test list. Model: strong (public API). State: open, needs the owner's yes to the source first
 
-### T4. Put the licence and notices in the CLI packages (review R2)
-- Goal: a downloaded CLI carries `LICENSE` and `THIRD-PARTY-NOTICES.md`. Where: `.github/workflows/meridian-cli.yml` (jpackage `--app-content`). Limits: no new dependency. Done when: the workflow checks both files are in the app image on all three systems. Model: standard. State: done locally on macOS 2026-12-31; this branch's PR CI proves Windows and Linux
+### AQ2. Air quality from Open-Meteo in the engine
+- Goal: the engine fetches and reads air quality. Where: `engine/.../openmeteo/` (new source and parser), recorded fixtures. Limits: AQ1's types exactly; offline tests only; request budget and cache as the other sources. Done when: fixture tests pass on desktop. Model: standard. State: open (needs AQ1)
 
-### T5. Make the README and specs match the code (review R3, R4, known limits)
-- Goal: what the README says leaves the device, and how the blend's wind works, is true. Where: `README.md`, `wiki/Where-the-data-comes-from.md`, `docs/DECISIONS.md` (mark D-002 replaced by D-003), `docs/specs/M1_FORECAST.md`, `docs/specs/M3_ALERTS.md`, a note atop `docs/reports/S9_SOLSTICE_READY_REVIEW.md`. Limits: follow `docs/WRITING.md`; no code. Done when: each R3/R4 item in the review is fixed. Model: light. State: done 2026-12-31
+### AQ3. Air quality in the public API, packages and docs
+- Goal: an app calls Meridian and shows air quality with its credit. Where: `Meridian.kt`, Swift facade, ABI dumps, `THIRD-PARTY-NOTICES.md`, both `CREDITS.md`, `inspect.py` hosts (`air-quality-api.open-meteo.com`), README "What leaves the device", the Android sample. Limits: AQ1's design; no new dependency. Done when: full CI matrix passes, including the Android sample on API 29 and 36. Model: standard. State: open (needs AQ2)
+
+### AQ4. Live air quality check
+- Goal: proof it works against the real service. Where: the existing live workflows (desktop and Android). Limits: manual dispatch only; within free limits. Done when: one live run per platform returns air quality for Mexico City and Los Angeles. Model: standard. State: open (needs AQ3)
 
 ## M0.2 tasks
 
@@ -85,12 +80,6 @@ The detail comes from the approved M0.3 spec, `docs/specs/M0_3_VERIFICATION_FOUN
 - Large or restricted data stays out of Git. Commit only a small fixture the licence permits, with its provenance and terms recorded.
 - Nothing adaptive is enabled: no blending, adaptive weights, corrections or local learning. AI is not needed to ingest, match, compute or reproduce.
 - Tasks 16 onward depend on task 15's dataset choice and on the owner's yes to that dataset's licence.
-
-### T6. Chance of rain in the blended forecast (owner, 2026-12-31, for Solstice 1.0)
-- Goal: `blend()` gives a chance of rain per hour and day; today it gives none (`Blend.kt:26`), only how many models show rain. Where: `Blend.kt`, README, ABI dump. Limits: a public type change, so Opus reviews; label the number as what it is, never a calibrated probability without a test. Done when: tests cover the new field and its source is in the README. Model: standard. State: waiting for the owner's choice of method (STATUS.md)
-
-### T7. Air quality (owner, 2026-12-31, for Solstice 1.0)
-- Goal: an app can show air quality for a place. Where: a new source next to `openmeteo/`, public API, credits, `inspect.py` hosts. Limits: a new data source needs the owner's yes to its licence first (release rules). Done when: offline fixture tests pass and the credit ships in every package. Model: standard (Opus for the public API). State: waiting for the owner's yes to the source (STATUS.md)
 
 ### Tasks 14-19: done 2026-11-28 to 2026-11-29
 Full text: `docs/history/CONTINUE_M0_3_TASKS_14_19_ARCHIVE.md`.
