@@ -1,5 +1,6 @@
 package io.meridian.sample
 
+import io.meridian.AirQuality
 import io.meridian.AlertCoverage
 import io.meridian.Alerts
 import io.meridian.Attribution
@@ -28,6 +29,20 @@ object Formatting {
             ).joinToString("\n")
         }
         is Outcome.Failed -> "Forecast unavailable (problem: ${outcome.problem})\n" + credit(outcome.attributions, withLicence = true)
+    }
+
+    fun airQuality(outcome: Outcome<AirQuality>): String = when (outcome) {
+        is Outcome.Ok -> {
+            val now = outcome.value.current
+            listOf(
+                if (outcome.stale) "Saved air quality (offline)" else "Air quality (modelled)",
+                "US AQI: ${now?.usAqi ?: "unavailable"}",
+                "European AQI: ${now?.europeanAqi ?: "unavailable"}",
+                "PM2.5: ${now?.pm25?.let { "$it µg/m³" } ?: "unavailable"}",
+                credit(outcome.attributions, withLicence = true),
+            ).joinToString("\n")
+        }
+        is Outcome.Failed -> "Air quality unavailable (problem: ${outcome.problem})\n" + credit(outcome.attributions, withLicence = true)
     }
 
     fun alerts(outcome: Outcome<Alerts>): String = when (outcome) {

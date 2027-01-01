@@ -82,6 +82,17 @@ class SampleAppTest {
     }
 
     @Test
+    fun showsAirQualityWithBothCredits() {
+        useFixtureEngine()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.click("getAir")
+            val text = scenario.awaitText("air") { it.startsWith("Air quality (modelled)") }
+            assertTrue(text, text.contains("US AQI: 60.0") && text.contains("Open-Meteo.com"))
+            assertTrue(text, text.contains("Copernicus Atmosphere Monitoring Service"))
+        }
+    }
+
+    @Test
     fun showsMexicoAlerts() {
         useFixtureEngine()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->

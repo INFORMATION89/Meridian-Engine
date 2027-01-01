@@ -27,6 +27,8 @@ ALLOWED_HOSTS = {
     "open-meteo.com",
     "www.geonames.org",
     "smn.conagua.gob.mx",
+    "atmosphere.copernicus.eu",  # attribution link for air quality
+    "ads.atmosphere.copernicus.eu",  # licence link for air quality
     "api.weather.gov",
     "www.weather.gov",
     "dataservice.accuweather.com",  # optional bring-your-own-key source (AW1)
@@ -44,6 +46,7 @@ URL_HOST = re.compile(rb"https?://([A-Za-z0-9.-]+)")
 CREDITS = (
     "Weather data by Open-Meteo.com",
     "Location data based on GeoNames",
+    "Contains modified Copernicus Atmosphere Monitoring Service information",
     "Servicio Meteorológico Nacional (SMN), CC BY 4.0",
     "Alerts: US National Weather Service, public domain",
 )

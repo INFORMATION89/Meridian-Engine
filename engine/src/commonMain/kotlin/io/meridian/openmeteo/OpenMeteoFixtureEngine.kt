@@ -21,7 +21,10 @@ import io.ktor.utils.io.InternalAPI
  * response (Mexico City, UTC-6, no clock changes). It exists so JVM, Android and Swift
  * consumers can run the real Open-Meteo source offline. It is not recorded data.
  */
-internal class OpenMeteoFixtureEngine(private val body: (models: Int) -> String) : HttpClientEngineBase("meridian-fixture") {
+internal class OpenMeteoFixtureEngine(
+    private val body: (models: Int) -> String,
+    private val air: () -> String = { "" },
+) : HttpClientEngineBase("meridian-fixture") {
     override val config: HttpClientEngineConfig = HttpClientEngineConfig()
 
     override suspend fun execute(data: HttpRequestData): HttpResponseData = HttpResponseData(
@@ -32,6 +35,8 @@ internal class OpenMeteoFixtureEngine(private val body: (models: Int) -> String)
         ByteReadChannel(
             (if (data.url.host == GEOCODING_HOST) {
                 fixtureGeocodingBody(data.url.parameters["name"].orEmpty())
+            } else if (data.url.host == AIR_HOST) {
+                air()
             } else {
                 body(data.url.parameters["models"]?.split(',')?.size?.takeIf { it > 1 } ?: 0) // one model answers like Best Match
             }).encodeToByteArray(),
@@ -54,6 +59,24 @@ internal object OpenMeteoFixtureBody {
     private const val HOURS_SHOWN = 3
     private const val DAYS_SHOWN = 2
 
+    /** Made-up air quality for a place outside Europe: no pollen. */
+    fun airForNow(nowEpochMillis: Long): String {
+        val now = nowEpochMillis / MILLIS_PER_SECOND
+        val hour = now - now.mod(HOUR)
+        val values = AIR_VARIABLES.filterNot { it.endsWith("_pollen") }.associateWith {
+            when (it) {
+                "us_aqi" -> "USAQI" to "60"
+                "european_aqi" -> "EAQI" to "30"
+                else -> "\u03bcg/m³" to "12.5"
+            }
+        }
+        fun fields(text: (Pair<String, String>) -> String) = values.entries.joinToString(",") { "\"${it.key}\":${text(it.value)}" }
+        val units = fields { "\"${it.first}\"" }
+        val times = List(HOURS_SHOWN) { hour + it * HOUR }.joinToString(",")
+        val hourly = fields { value -> List(HOURS_SHOWN) { value.second }.joinToString(",", "[", "]") }
+        return "{\"timezone\":\"America/Mexico_City\",\"current_units\":{$units},\"current\":{\"time\":$now,${fields { it.second }}}," +
+            "\"hourly_units\":{$units},\"hourly\":{\"time\":[$times],$hourly}}"
+    }
     private val fixed: Map<String, String> = buildMap {
         put("weather_code", "3")
         put("wind_direction_10m", "180")
@@ -101,6 +124,7 @@ internal object OpenMeteoFixtureBody {
 
 @Suppress("MaxLineLength") // One-line sample JSON, as the service returns it.
 private const val MEXICO_CITY = """{"results":[{"id":3530597,"name":"Mexico City","latitude":19.42847,"longitude":-99.12766,"elevation":2240.0,"feature_code":"PPLC","country_code":"MX","timezone":"America/Mexico_City","population":12294193,"country":"Mexico","admin1":"Mexico City"}],"generationtime_ms":0.5}"""
+private const val AIR_HOST = "air-quality-api.open-meteo.com"
 private const val EMPTY = """{"generationtime_ms":0.3}"""
 @Suppress("MaxLineLength") // One-line sample JSON, as the service returns it.
 private const val SPRINGFIELD = """{"results":[{"id":1,"name":"Springfield","latitude":39.80172,"longitude":-89.64371,"elevation":177.0,"feature_code":"PPLA","country_code":"US","timezone":"America/Chicago","population":114394,"country":"United States","admin1":"Illinois"},{"id":2,"name":"Springfield","latitude":42.10148,"longitude":-72.58981,"elevation":21.0,"feature_code":"PPLA2","country_code":"US","timezone":"America/New_York","population":153060,"country":"United States","admin1":"Massachusetts"},{"id":3,"name":"Springfield","latitude":37.21533,"longitude":-93.29824,"elevation":397.0,"feature_code":"PPLA2","country_code":"US","timezone":"America/Chicago","population":169176,"country":"United States","admin1":"Missouri"}],"generationtime_ms":0.6}"""

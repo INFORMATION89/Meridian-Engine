@@ -4,6 +4,7 @@ package io.meridian
 
 import io.meridian.alerts.AlertFixtureEngine
 import io.meridian.alerts.SmnAlertService
+import io.meridian.openmeteo.OpenMeteoAirQualitySource
 import io.meridian.openmeteo.OpenMeteoBudget
 import io.meridian.openmeteo.OpenMeteoFixtureBody
 import io.meridian.openmeteo.OpenMeteoFixtureEngine
@@ -17,16 +18,16 @@ import kotlin.time.Instant
 
 /** Deterministic scenarios for consumer tests. None of them is a weather provider. */
 public enum class FixtureScenario {
-    /** Forecast, place search and alerts answer from built-in sample data. */
+    /** Forecast, air quality, place search and alerts answer from built-in sample data. */
     ALL_AVAILABLE,
 
-    /** Every forecast fails with [Problem.SOURCE_ERROR]. */
+    /** Every forecast and air quality call fails with [Problem.SOURCE_ERROR]. */
     SOURCE_FAILS,
 
-    /** The first forecast succeeds; later ones fail with [Problem.OFFLINE]. */
+    /** The first forecast or air quality call succeeds; later ones fail with [Problem.OFFLINE]. */
     AVAILABLE_THEN_FAILS,
 
-    /** The forecast source call never returns; it only ends when it is cancelled. */
+    /** The forecast or air quality source call never returns; it only ends when it is cancelled. */
     SOURCE_WAITS_UNTIL_CANCELLED,
 }
 
@@ -72,23 +73,27 @@ public object MeridianFixtures {
         observer: FixtureObserver? = null,
     ): Meridian {
         val body = { models: Int -> OpenMeteoFixtureBody.forNow(clock.now().toEpochMilliseconds(), models) }
-        val client = AlertFixtureEngine.client(OpenMeteoFixtureEngine(body))
+        val client = AlertFixtureEngine.client(OpenMeteoFixtureEngine(body) { OpenMeteoFixtureBody.airForNow(clock.now().toEpochMilliseconds()) })
         val budget = OpenMeteoBudget()
-        val source = ScenarioSource(scenario, OpenMeteoSource(client, clock, budget), observer)
-        return Meridian(source, SmnAlertService(client, clock), OpenMeteoGeocoder(client, clock, budget), storage.open(clock), clock)
+        val air = OpenMeteoAirQualitySource(client, clock, budget)
+        val source = ScenarioSource(scenario, OpenMeteoSource(client, clock, budget), air, observer)
+        return Meridian(source, SmnAlertService(client, clock), OpenMeteoGeocoder(client, clock, budget), storage.open(clock), clock, airSource = source)
             .also { it.release = client::close }
     }
 
     private class ScenarioSource(
         private val scenario: FixtureScenario,
         private val real: ForecastSource,
+        private val air: AirQualitySource,
         private val observer: FixtureObserver?,
-    ) : ForecastSource {
+    ) : ForecastSource, AirQualitySource {
         private var calls = 0
 
         override suspend fun forecast(location: LatLon, model: ForecastModel): Forecast = answer { real.forecast(location, model) }
 
         override suspend fun blend(location: LatLon): Blend = answer { real.blend(location) }
+
+        override suspend fun airQuality(location: LatLon): AirQuality = answer { air.airQuality(location) }
 
         private suspend fun <T> answer(call: suspend () -> T): T {
             calls++

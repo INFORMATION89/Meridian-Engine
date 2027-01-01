@@ -53,6 +53,16 @@ public object MeridianSwift {
     ): CallHandle = start(onResult, onError, onCancelled) { engine.blend(location, cache) }
 
     @Suppress("LongParameterList")
+    public fun airQuality(
+        engine: Meridian,
+        location: LatLon,
+        cache: Cache,
+        onResult: (Outcome<AirQuality>) -> Unit,
+        onError: (Throwable) -> Unit,
+        onCancelled: () -> Unit,
+    ): CallHandle = start(onResult, onError, onCancelled) { engine.airQuality(location, cache) }
+
+    @Suppress("LongParameterList")
     public fun alerts(
         engine: Meridian,
         location: LatLon,

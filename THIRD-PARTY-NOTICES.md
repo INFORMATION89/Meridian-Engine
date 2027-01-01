@@ -144,6 +144,7 @@ MIT (the licence text appears above):
 ## Data sources and bundled map outlines
 
 - **Forecast data:** Open-Meteo, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Project: https://open-meteo.com/. Credit text: "Weather data by Open-Meteo.com".
+- **Air quality data:** Copernicus Atmosphere Monitoring Service (CAMS) through Open-Meteo, under the Licence to use Copernicus Products (https://ads.atmosphere.copernicus.eu/licences/licence-to-use-copernicus-products). Project: https://atmosphere.copernicus.eu/. Credit text, shown with the Open-Meteo credit: "Contains modified Copernicus Atmosphere Monitoring Service information [year of the data]. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains."
 - **Place data:** GeoNames, through Open-Meteo's geocoding, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Project: https://www.geonames.org/. Credit text: "Location data based on GeoNames".
 - **US alert data:** US National Weather Service, public domain. Project: https://www.weather.gov/. Credit text: "Alerts: US National Weather Service, public domain".
 - **AccuWeather (optional):** Forecasts from AccuWeather need the user's own API key. Meridian ships no key. Use is under AccuWeather's terms (https://developer.accuweather.com/documentation/terms-of-use). Your app must show AccuWeather's name and logo, linked to https://www.accuweather.com/. Credit text: "Weather data by AccuWeather".
