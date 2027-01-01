@@ -61,7 +61,7 @@ Done 2026-12-31, in [PR #137](https://github.com/INFORMATION89/Meridian-Engine/p
 - Goal: an app calls Meridian and shows air quality with its credit. Where: `Meridian.kt`, Swift facade, ABI dumps, `THIRD-PARTY-NOTICES.md`, both `CREDITS.md`, `inspect.py` hosts (`air-quality-api.open-meteo.com`, done early in AQ2), README "What leaves the device", the Android sample. Limits: AQ1's design; no new dependency. Done when: full CI matrix passes, including the Android sample on API 29 and 36. Model: standard. State: done in its PR
 
 ### AQ4. Live air quality check
-- Goal: proof it works against the real service. Where: the existing live workflows (desktop and Android). Limits: manual dispatch only; within free limits. Done when: one live run per platform returns air quality for Mexico City and Los Angeles. Model: standard. State: open (needs AQ3)
+- Goal: proof it works against the real service. Where: the existing live workflows (desktop and Android). Limits: manual dispatch only; within free limits. Done when: one live run per platform returns air quality for Mexico City and Los Angeles. Model: standard. State: done 2027-01-01, passed on [desktop Linux](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/53118696217) (`air-quality` job; the run shows failed because the separate Windows forecast blend check timed out) and [Android API 29 and 36 emulators](https://github.com/INFORMATION89/Meridian-Engine/actions/runs/53118698994): Mexico City US AQI 101, Los Angeles 39, no pollen, both credits. Proves the call works, not that CAMS is accurate
 
 ## M0.2 tasks
 
