@@ -106,6 +106,11 @@ The same rules as `forecast()` (M1 section 5):
 - Each `*_units` entry is checked. The expected strings come from the recorded fixtures (AQ2), because the docs page shows labels, not the exact strings. A different unit makes that series null. The engine never converts.
 - A missing `time` array or an unreadable body gives `BAD_RESPONSE`. No source text goes into a problem.
 
+Found while recording the fixtures (AQ2):
+
+- The unit strings are `USAQI`, `EAQI`, `μg/m³` (the first letter is the Greek mu, U+03BC) and `grains/m³`.
+- Out of season, Europe's model returns pollen as `0.0`, not as null. Zero is a real value, so `hasPollen` is true for Berlin in December. It is false only where the source gives no pollen at all.
+
 ## 5. AQI bands (for apps, from Open-Meteo's page)
 
 - US AQI: 0–50 good, 51–100 moderate, 101–150 unhealthy for sensitive groups, 151–200 unhealthy, 201–300 very unhealthy, 301–500 hazardous.
@@ -141,7 +146,7 @@ Also in AQ3: `THIRD-PARTY-NOTICES.md`, both `CREDITS.md` files, the iOS `README.
 Record into `docs/fixtures/open-meteo/air-quality/`, with URL (2-decimal coordinates), fetch date, credit and SHA-256, the same way as the forecast fixtures:
 
 - Mexico City and Los Angeles (global model, no pollen).
-- Berlin (Europe model). December has no pollen, so a copy with pollen values filled in stands in for the season, and its test says so.
+- Berlin (Europe model). December's pollen is all zero, so a copy with pollen values filled in stands in for the season, and its test says so.
 - Changed copies: nulls in the middle of a series, a short array, a wrong unit, a negative value, US AQI 600.
 - HTTP 400, and HTTP 429 with `Retry-After`.
 
