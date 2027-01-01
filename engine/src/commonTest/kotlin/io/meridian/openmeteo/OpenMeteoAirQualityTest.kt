@@ -126,11 +126,14 @@ class OpenMeteoAirQualityTest {
             assertNull(air.current?.pollen)
             assertTrue(air.hourly.all { it.pollen == null })
         }
-        // The season is filled in by hand: the December recording has only zeros, which still count as values.
+        // The December recording has only zeros: they are kept, but there is no pollen to show.
+        val december = parseAirQuality(AirQualityFixtures.BERLIN)
+        assertFalse(december.hasPollen)
+        assertEquals(Pollen(0.0, 0.0, 0.0, 0.0, 0.0, 0.0), december.current?.pollen)
+        // The season is filled in by hand.
         val season = parseAirQuality(AirQualityFixtures.BERLIN_POLLEN_SEASON)
         assertTrue(season.hasPollen)
         assertEquals(Pollen(1.5, 3.0, 4.5, 6.0, 7.5, 9.0), season.current?.pollen)
-        assertTrue(parseAirQuality(AirQualityFixtures.BERLIN).hasPollen)
         assertNull(season.hourly.last().pollen)
     }
 

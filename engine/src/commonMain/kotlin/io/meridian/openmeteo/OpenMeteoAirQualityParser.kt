@@ -4,30 +4,19 @@ import io.meridian.AirHour
 import io.meridian.AirNow
 import io.meridian.AirQuality
 import io.meridian.Pollen
-import io.meridian.Problem
-import io.meridian.SourceException
-import kotlinx.datetime.TimeZone
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.doubleOrNull
-import kotlin.math.abs
-import kotlin.math.floor
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 // The exact strings in the recorded responses: the first letter of the mass unit is U+03BC, not U+00B5.
 private const val MICROGRAMS = "\u03bcg/m³"
 private const val GRAINS = "grains/m³"
-private val NON_NEGATIVE = 0.0..Double.MAX_VALUE
 private val US_AQI = 0.0..500.0
-private val json = Json { ignoreUnknownKeys = true }
 
 @Serializable
 private data class AirResponse(
@@ -38,20 +27,10 @@ private data class AirResponse(
     @SerialName("hourly_units") val hourlyUnits: Map<String, String>? = null,
 )
 
-private fun bad(): Nothing = throw SourceException(Problem.BAD_RESPONSE)
-
-private fun number(element: JsonElement): Double? {
-    if (element is JsonNull) return null
-    val primitive = (element as? JsonPrimitive)?.takeIf { !it.isString } ?: bad()
-    return (primitive.doubleOrNull ?: bad()).takeIf { it.isFinite() }
-}
-
 /** One response section as columns. A variable that is absent or in another unit reads as all missing. */
 private class Columns(private val data: Map<String, JsonElement>, private val units: Map<String, String>?) {
-    val times: List<Instant> = ((data["time"] as? JsonArray)?.takeIf { it.isNotEmpty() } ?: bad()).map {
-        val seconds = number(it)?.takeIf { value -> value == floor(value) && abs(value) < Int.MAX_VALUE * 2.0 } ?: bad()
-        Instant.fromEpochSeconds(seconds.toLong())
-    }
+    val times: List<Instant> = ((data["time"] as? JsonArray)?.takeIf { it.isNotEmpty() } ?: bad())
+        .map { Instant.fromEpochSeconds(unixSeconds(it) ?: bad()) }
 
     fun column(key: String, unit: String, range: ClosedFloatingPointRange<Double> = NON_NEGATIVE): List<Double?> {
         val array = data[key]?.let { it as? JsonArray ?: bad() } ?: return List(times.size) { null }
@@ -90,26 +69,28 @@ private fun <T> Columns.readings(make: Reading<T>): List<T> {
     }
 }
 
+/** True when some pollen value is above zero. Out of season Europe's model sends zeros, which stay as read. */
+private fun hasPollen(current: AirNow?, hourly: List<AirHour>): Boolean =
+    (hourly.map { it.pollen } + current?.pollen).filterNotNull().any { p ->
+        listOf(p.alder, p.birch, p.grass, p.mugwort, p.olive, p.ragweed).any { it != null && it > 0 }
+    }
+
 internal fun parseAirQuality(body: String): AirQuality {
     val response = try {
-        json.decodeFromString<AirResponse>(body)
+        openMeteoJson.decodeFromString<AirResponse>(body)
     } catch (_: SerializationException) {
         bad()
     }
-    val zone = try {
-        TimeZone.of(if (response.timezone == "GMT") "UTC" else response.timezone)
-    } catch (_: IllegalArgumentException) {
-        bad()
-    }
+    val zone = zoneOf(response.timezone)
     val current = response.current?.let { flat ->
         Columns(flat.mapValues { JsonArray(listOf(it.value)) }, response.currentUnits).readings(::AirNow).single()
     }
     val hourly = Columns(response.hourly, response.hourlyUnits).readings(::AirHour)
-    return AirQuality(zone.id, current, hourly, hourly.any { it.pollen != null })
+    return AirQuality(zone.id, current, hourly, hasPollen(current, hourly))
 }
 
 /** Drops the hours that ended before [now], so the list starts with the current hour. */
 internal fun AirQuality.fromCurrentHour(now: Instant): AirQuality {
     val kept = hourly.filter { it.time + 1.hours > now }
-    return copy(hourly = kept, hasPollen = kept.any { it.pollen != null })
+    return copy(hourly = kept, hasPollen = hasPollen(current, kept))
 }

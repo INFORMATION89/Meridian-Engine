@@ -38,7 +38,7 @@ public data class AirQuality(
     val timeZone: String,
     val current: AirNow?,
     val hourly: List<AirHour>,
-    /** True when any returned hour has a pollen value. False outside Europe and out of season. */
+    /** True when some returned pollen value is above 0. False outside Europe and out of season. */
     val hasPollen: Boolean,
 )
 
@@ -109,7 +109,7 @@ The same rules as `forecast()` (M1 section 5):
 Found while recording the fixtures (AQ2):
 
 - The unit strings are `USAQI`, `EAQI`, `μg/m³` (the first letter is the Greek mu, U+03BC) and `grains/m³`.
-- Out of season, Europe's model returns pollen as `0.0`, not as null. Zero is a real value, so `hasPollen` is true for Berlin in December. It is false only where the source gives no pollen at all.
+- Out of season, Europe's model returns pollen as `0.0`, not as null. Zeros are real readings and are kept, but `hasPollen` is true only when some pollen value is above 0, so it is false for Berlin in December.
 
 ## 5. AQI bands (for apps, from Open-Meteo's page)
 

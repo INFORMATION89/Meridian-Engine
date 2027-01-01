@@ -15,7 +15,7 @@ internal data class AirQuality(
     val timeZone: String,
     val current: AirNow?,
     val hourly: List<AirHour>,
-    /** True when any returned hour has a pollen value, zero included. */
+    /** True when some returned pollen value is above zero. */
     val hasPollen: Boolean,
 )
 
