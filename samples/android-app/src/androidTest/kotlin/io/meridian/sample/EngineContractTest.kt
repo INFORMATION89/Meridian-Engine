@@ -86,6 +86,22 @@ class EngineContractTest {
     }
 
     @Test
+    fun airQualityHasReadingsAndBothCredits() = runBlocking<Unit> {
+        engine().use { meridian ->
+            val ok = meridian.airQuality(mexicoCity).ok()
+            assertEquals(60.0, ok.value.current?.usAqi)
+            assertEquals(3, ok.value.hourly.size)
+            assertFalse(ok.value.hasPollen)
+            assertEquals(2, ok.attributions.size)
+            assertTrue(ok.attributions.last().text.startsWith("Contains modified Copernicus"))
+        }
+        engine(FixtureScenario.SOURCE_FAILS).use { meridian ->
+            val failed = meridian.airQuality(mexicoCity) as Outcome.Failed
+            assertEquals(2, failed.attributions.size)
+        }
+    }
+
+    @Test
     fun placeSearchReturnsPlacesOrAnEmptyListWithCredit() = runBlocking<Unit> {
         engine().use { meridian ->
             val found = meridian.searchPlaces("Mexico City").ok()

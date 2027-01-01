@@ -18,6 +18,7 @@ import io.meridian.openmeteo.OpenMeteoBudget
 import io.meridian.openmeteo.OpenMeteoGeocoder
 import io.meridian.openmeteo.OpenMeteoSource
 import io.meridian.openmeteo.createOpenMeteoHttpClient
+import io.meridian.openmeteo.airCredits
 import io.meridian.openmeteo.fixed
 import io.meridian.openmeteo.fromCurrentHour
 import kotlinx.coroutines.CancellationException
@@ -160,7 +161,7 @@ private val LANGUAGE = Regex("[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*")
 private val json = Json
 
 /**
- * Weather, place search and official alerts. Creating an engine does no network or disk work.
+ * Weather, air quality, place search and official alerts. Creating an engine does no network or disk work.
  * Results never throw for source or storage failures; they are [Outcome.Failed].
  */
 @Suppress("LongParameterList") // The sources are separate so each can be faked.
@@ -237,16 +238,22 @@ public class Meridian internal constructor(
         load("blend:${rounded(location)}", cache, Blend.serializer(), listOf(OPEN_METEO_ATTRIBUTION)) { source.blend(location) }
     }
 
-    /** Internal until AQ3 makes it public and adds the Copernicus credit (M8 spec sections 2 and 8). */
-    internal suspend fun airQuality(location: LatLon, cache: Cache = Cache.NetworkOnly): Outcome<AirQuality> = running {
+    /**
+     * Modelled air quality from Open-Meteo (CAMS data): the current values and the coming hours.
+     * The coordinates, rounded to two decimal places, are sent to `air-quality-api.open-meteo.com`.
+     * Saved data is fresh for one hour. Show both attributions, also when the call failed.
+     */
+    @Throws(EngineClosedException::class, CancellationException::class)
+    public suspend fun airQuality(location: LatLon, cache: Cache = Cache.NetworkOnly): Outcome<AirQuality> = running {
         val outcome = load(
-            "air:${rounded(location)}", cache, AirQuality.serializer(), listOf(OPEN_METEO_ATTRIBUTION),
+            "air:${rounded(location)}", cache, AirQuality.serializer(), emptyList(),
             isFresh = { age(it) < AIR_FRESH_FOR },
         ) { airSource.airQuality(location) }
-        // Saved data can be older than an hour, so its past hours are dropped again.
+        // The Copernicus credit names the year of the data. Saved data can be older than an hour,
+        // so its past hours are dropped again.
         when (outcome) {
-            is Outcome.Ok -> outcome.copy(value = outcome.value.fromCurrentHour(clock.now()))
-            is Outcome.Failed -> outcome
+            is Outcome.Ok -> outcome.copy(value = outcome.value.fromCurrentHour(clock.now()), attributions = airCredits(outcome.fetchedAt))
+            is Outcome.Failed -> outcome.copy(attributions = airCredits(clock.now()))
         }
     }
 

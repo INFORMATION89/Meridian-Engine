@@ -5,6 +5,7 @@ Meridian's iOS framework sends requests to these free services. Your app must sh
 | Data | Credit text | Link | Licence |
 |---|---|---|---|
 | Forecasts (Open-Meteo) | Weather data by Open-Meteo.com | https://open-meteo.com/ | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Units are converted by Meridian. Free for non-commercial use only. |
+| Air quality (CAMS, through Open-Meteo) | Contains modified Copernicus Atmosphere Monitoring Service information [year of the data]. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains. Show it together with the Open-Meteo credit. | https://atmosphere.copernicus.eu/ | [Licence to use Copernicus Products](https://ads.atmosphere.copernicus.eu/licences/licence-to-use-copernicus-products). Modelled values, not station readings. |
 | City search (GeoNames, through Open-Meteo) | Location data based on GeoNames | https://www.geonames.org | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Mexico weather alerts (SMN) | Avisos: Servicio Meteorológico Nacional (SMN), CC BY 4.0 | https://smn.conagua.gob.mx | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Alerts are filtered to the place and ordered; their text is not altered. |
 | US weather alerts (NWS) | Alerts: US National Weather Service, public domain | https://www.weather.gov/ | Public domain. Alerts are ordered; their text is not altered. |

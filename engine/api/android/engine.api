@@ -1,3 +1,126 @@
+public final class io/meridian/AirHour {
+	public static final field Companion Lio/meridian/AirHour$Companion;
+	public fun <init> (Lkotlin/time/Instant;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Lio/meridian/Pollen;)V
+	public final fun component1 ()Lkotlin/time/Instant;
+	public final fun component10 ()Lio/meridian/Pollen;
+	public final fun component2 ()Ljava/lang/Double;
+	public final fun component3 ()Ljava/lang/Double;
+	public final fun component4 ()Ljava/lang/Double;
+	public final fun component5 ()Ljava/lang/Double;
+	public final fun component6 ()Ljava/lang/Double;
+	public final fun component7 ()Ljava/lang/Double;
+	public final fun component8 ()Ljava/lang/Double;
+	public final fun component9 ()Ljava/lang/Double;
+	public final fun copy (Lkotlin/time/Instant;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Lio/meridian/Pollen;)Lio/meridian/AirHour;
+	public static synthetic fun copy$default (Lio/meridian/AirHour;Lkotlin/time/Instant;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Lio/meridian/Pollen;ILjava/lang/Object;)Lio/meridian/AirHour;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCarbonMonoxide ()Ljava/lang/Double;
+	public final fun getEuropeanAqi ()Ljava/lang/Double;
+	public final fun getNitrogenDioxide ()Ljava/lang/Double;
+	public final fun getOzone ()Ljava/lang/Double;
+	public final fun getPm10 ()Ljava/lang/Double;
+	public final fun getPm25 ()Ljava/lang/Double;
+	public final fun getPollen ()Lio/meridian/Pollen;
+	public final fun getSulphurDioxide ()Ljava/lang/Double;
+	public final fun getTime ()Lkotlin/time/Instant;
+	public final fun getUsAqi ()Ljava/lang/Double;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class io/meridian/AirHour$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lio/meridian/AirHour$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lio/meridian/AirHour;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lio/meridian/AirHour;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/meridian/AirHour$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/meridian/AirNow {
+	public static final field Companion Lio/meridian/AirNow$Companion;
+	public fun <init> (Lkotlin/time/Instant;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Lio/meridian/Pollen;)V
+	public final fun component1 ()Lkotlin/time/Instant;
+	public final fun component10 ()Lio/meridian/Pollen;
+	public final fun component2 ()Ljava/lang/Double;
+	public final fun component3 ()Ljava/lang/Double;
+	public final fun component4 ()Ljava/lang/Double;
+	public final fun component5 ()Ljava/lang/Double;
+	public final fun component6 ()Ljava/lang/Double;
+	public final fun component7 ()Ljava/lang/Double;
+	public final fun component8 ()Ljava/lang/Double;
+	public final fun component9 ()Ljava/lang/Double;
+	public final fun copy (Lkotlin/time/Instant;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Lio/meridian/Pollen;)Lio/meridian/AirNow;
+	public static synthetic fun copy$default (Lio/meridian/AirNow;Lkotlin/time/Instant;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Lio/meridian/Pollen;ILjava/lang/Object;)Lio/meridian/AirNow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCarbonMonoxide ()Ljava/lang/Double;
+	public final fun getEuropeanAqi ()Ljava/lang/Double;
+	public final fun getNitrogenDioxide ()Ljava/lang/Double;
+	public final fun getOzone ()Ljava/lang/Double;
+	public final fun getPm10 ()Ljava/lang/Double;
+	public final fun getPm25 ()Ljava/lang/Double;
+	public final fun getPollen ()Lio/meridian/Pollen;
+	public final fun getSulphurDioxide ()Ljava/lang/Double;
+	public final fun getTime ()Lkotlin/time/Instant;
+	public final fun getUsAqi ()Ljava/lang/Double;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class io/meridian/AirNow$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lio/meridian/AirNow$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lio/meridian/AirNow;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lio/meridian/AirNow;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/meridian/AirNow$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/meridian/AirQuality {
+	public static final field Companion Lio/meridian/AirQuality$Companion;
+	public fun <init> (Ljava/lang/String;Lio/meridian/AirNow;Ljava/util/List;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lio/meridian/AirNow;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Z
+	public final fun copy (Ljava/lang/String;Lio/meridian/AirNow;Ljava/util/List;Z)Lio/meridian/AirQuality;
+	public static synthetic fun copy$default (Lio/meridian/AirQuality;Ljava/lang/String;Lio/meridian/AirNow;Ljava/util/List;ZILjava/lang/Object;)Lio/meridian/AirQuality;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrent ()Lio/meridian/AirNow;
+	public final fun getHasPollen ()Z
+	public final fun getHourly ()Ljava/util/List;
+	public final fun getTimeZone ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class io/meridian/AirQuality$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lio/meridian/AirQuality$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lio/meridian/AirQuality;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lio/meridian/AirQuality;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/meridian/AirQuality$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class io/meridian/AlertCategory : java/lang/Enum {
 	public static final field CBRNE Lio/meridian/AlertCategory;
 	public static final field Companion Lio/meridian/AlertCategory$Companion;
@@ -518,6 +641,8 @@ public final class io/meridian/LatLon {
 
 public final class io/meridian/Meridian : java/lang/AutoCloseable {
 	public static final field Companion Lio/meridian/Meridian$Companion;
+	public final fun airQuality (Lio/meridian/LatLon;Lio/meridian/Cache;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun airQuality$default (Lio/meridian/Meridian;Lio/meridian/LatLon;Lio/meridian/Cache;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun alerts (Lio/meridian/LatLon;Ljava/lang/String;Lio/meridian/Cache;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun alerts$default (Lio/meridian/Meridian;Lio/meridian/LatLon;Ljava/lang/String;Lio/meridian/Cache;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun blend (Lio/meridian/LatLon;Lio/meridian/Cache;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -675,6 +800,43 @@ public final class io/meridian/Place {
 	public final fun getTimeZone ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/meridian/Pollen {
+	public static final field Companion Lio/meridian/Pollen$Companion;
+	public fun <init> (Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;)V
+	public final fun component1 ()Ljava/lang/Double;
+	public final fun component2 ()Ljava/lang/Double;
+	public final fun component3 ()Ljava/lang/Double;
+	public final fun component4 ()Ljava/lang/Double;
+	public final fun component5 ()Ljava/lang/Double;
+	public final fun component6 ()Ljava/lang/Double;
+	public final fun copy (Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;)Lio/meridian/Pollen;
+	public static synthetic fun copy$default (Lio/meridian/Pollen;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;ILjava/lang/Object;)Lio/meridian/Pollen;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlder ()Ljava/lang/Double;
+	public final fun getBirch ()Ljava/lang/Double;
+	public final fun getGrass ()Ljava/lang/Double;
+	public final fun getMugwort ()Ljava/lang/Double;
+	public final fun getOlive ()Ljava/lang/Double;
+	public final fun getRagweed ()Ljava/lang/Double;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class io/meridian/Pollen$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lio/meridian/Pollen$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lio/meridian/Pollen;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lio/meridian/Pollen;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/meridian/Pollen$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class io/meridian/Problem : java/lang/Enum {

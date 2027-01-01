@@ -6,21 +6,20 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import kotlin.time.Instant
 
-// Internal until AQ3 adds the public call (docs/specs/M8_AIR_QUALITY.md section 2).
 // Every pollutant is in µg/m³, every pollen in grains/m³. A missing value is null, never zero.
 
 /** Modelled air quality for a place: the current values and the coming hours. */
 @Serializable
-internal data class AirQuality(
+public data class AirQuality(
     val timeZone: String,
     val current: AirNow?,
     val hourly: List<AirHour>,
-    /** True when some returned pollen value is above zero. */
+    /** True when some returned pollen value is above 0. False outside Europe and out of season. */
     val hasPollen: Boolean,
 )
 
 @Serializable
-internal data class AirNow(
+public data class AirNow(
     val time: Instant,
     val usAqi: Double?, val europeanAqi: Double?,
     val pm25: Double?, val pm10: Double?, val ozone: Double?,
@@ -29,7 +28,7 @@ internal data class AirNow(
 )
 
 @Serializable
-internal data class AirHour(
+public data class AirHour(
     val time: Instant,
     val usAqi: Double?, val europeanAqi: Double?,
     val pm25: Double?, val pm10: Double?, val ozone: Double?,
@@ -39,7 +38,7 @@ internal data class AirHour(
 
 /** Grains per cubic metre. Null for a value the source did not give. */
 @Serializable
-internal data class Pollen(
+public data class Pollen(
     val alder: Double?, val birch: Double?, val grass: Double?,
     val mugwort: Double?, val olive: Double?, val ragweed: Double?,
 )

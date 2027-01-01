@@ -18,6 +18,7 @@ try {
 
 - Forecasts: current conditions, apparent temperature, hourly and daily values, up to 10 days when the provider has them.
 - Place search: city names or coordinates, backed by GeoNames through Open-Meteo.
+- Air quality: US and European indexes and main pollutants, with pollen in Europe in season. These are modelled values, not station readings.
 - Alerts: official SMN rain alerts in Mexico and NWS alerts in the US and its territories. Near the US and Mexico border, a result can be partial if one source fails.
 - Models: Open-Meteo Best Match, NOAA GFS and ECMWF IFS, plus an experimental equal-weight blend of GFS and IFS.
 - Storage: optional on Android and JVM desktop. Saved forecasts keep the time they were fetched.
@@ -124,6 +125,7 @@ The engine AAR adds the `INTERNET` permission to your app. Show the credits from
 Meridian makes these requests:
 
 - Forecasts and blends, from Open-Meteo: the place, rounded to two decimal places.
+- Air quality, from Open-Meteo: the place, rounded to two decimal places.
 - Place search, from Open-Meteo's geocoding: the text you typed.
 - AccuWeather, only with your own key: the place, rounded to two decimal places. The key goes only to AccuWeather.
 - US alerts, from NWS: the place, rounded to two decimal places.
@@ -169,6 +171,6 @@ Public API dumps live in `engine/api` and `meridian-storage-sqlite/api`. CI runs
 
 Apache 2.0. See [LICENSE](LICENSE), and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for dependency licenses and data attribution.
 
-Forecast data comes from [Open-Meteo](https://open-meteo.com/), which also supplies [GeoNames](https://www.geonames.org/) place data. Mexico rain alerts come from [SMN](https://smn.conagua.gob.mx/) and US alerts from the [National Weather Service](https://www.weather.gov/). For US alerts Meridian sends the place rounded to two decimal places to NWS. Their terms apply separately from Meridian's license. The hosted Open-Meteo access is non-commercial; commercial use needs its own review.
+Forecast data comes from [Open-Meteo](https://open-meteo.com/), which also supplies [GeoNames](https://www.geonames.org/) place data. Air quality comes from the [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) through Open-Meteo. Mexico rain alerts come from [SMN](https://smn.conagua.gob.mx/) and US alerts from the [National Weather Service](https://www.weather.gov/). For US alerts Meridian sends the place rounded to two decimal places to NWS. Their terms apply separately from Meridian's license. The hosted Open-Meteo access is non-commercial; commercial use needs its own review.
 
 Meridian is not an official weather warning authority.

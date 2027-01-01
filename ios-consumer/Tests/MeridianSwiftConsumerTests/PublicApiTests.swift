@@ -54,6 +54,20 @@ final class PublicApiTests: XCTestCase {
         XCTAssertEqual(ok.attributions.first?.url, "https://open-meteo.com/")
     }
 
+    func testSwiftReadsAirQualityWithBothCredits() async throws {
+        let engine = fixtureEngine(.allAvailable, clock: FixtureClock(startEpochMillis: 1_700_000_000_000))
+        defer { engine.close() }
+
+        let outcome = try await fetchAirQuality(engine: engine, location: mexicoCity, cache: CacheNetworkOnly.shared)
+
+        guard let ok = outcome as? OutcomeOk<AirQuality> else {
+            return XCTFail("Expected an air quality result, got \(outcome)")
+        }
+        XCTAssertEqual(ok.value?.current?.usAqi?.doubleValue, 60.0)
+        XCTAssertEqual(ok.value?.hasPollen, false)
+        XCTAssertEqual(ok.attributions.count, 2)
+    }
+
     func testSwiftServesSavedDataOfflineAsStale() async throws {
         let clock = FixtureClock(startEpochMillis: 1_700_000_000_000)
         let engine = fixtureEngine(.availableThenFails, clock: clock, storage: Storage.companion.InMemory)

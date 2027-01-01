@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.days
 
 /**
- * One screen: forecast by coordinates, place search, saved forecast offline, alerts for Mexico.
+ * One screen: forecast by coordinates, place search, saved forecast offline, air quality, alerts for Mexico.
  * Coordinates come from the text fields (a real app passes its own location here; Meridian never
  * reads the GPS). Results are rendered as plain text.
  */
@@ -36,6 +36,7 @@ class MainActivity : Activity() {
     private lateinit var places: LinearLayout
     private lateinit var forecastText: TextView
     private lateinit var alertsText: TextView
+    private lateinit var airText: TextView
     private lateinit var searchText: TextView
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var pending: Job? = null
@@ -50,6 +51,7 @@ class MainActivity : Activity() {
         searchText = text("searchStatus")
         forecastText = text("forecast")
         alertsText = text("alerts")
+        airText = text("air")
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 32, 32, 32)
@@ -58,6 +60,8 @@ class MainActivity : Activity() {
             addView(longitude)
             addView(button("getForecast", "Get forecast") { loadForecast() })
             addView(forecastText)
+            addView(button("getAir", "Air quality") { loadAirQuality() })
+            addView(airText)
             addView(button("getAlerts", "Mexico alerts") { loadAlerts() })
             addView(alertsText)
             addView(label("Place search"))
@@ -83,6 +87,12 @@ class MainActivity : Activity() {
         forecastText.text = "Loading forecast…"
         // AllowStale lets the engine answer from the last saved forecast when the network fails.
         track({ engine.forecast(at, Cache.AllowStale(7.days)) }) { forecastText.text = Formatting.forecast(it) }
+    }
+
+    private fun loadAirQuality() {
+        val at = coordinates() ?: return run { airText.text = "Enter valid coordinates." }
+        airText.text = "Loading air quality…"
+        track({ engine.airQuality(at, Cache.AllowStale(1.days)) }) { airText.text = Formatting.airQuality(it) }
     }
 
     private fun loadAlerts() {

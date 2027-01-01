@@ -104,3 +104,37 @@ public func fetchBlend(
         box.cancel()
     }
 }
+
+/// `async throws` air quality for Swift; cancellation works as in `fetchForecast`.
+public func fetchAirQuality(
+    engine: Meridian,
+    location: LatLon,
+    cache: Cache
+) async throws -> any Outcome {
+    let box = HandleBox()
+    return try await withTaskCancellationHandler {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<any Outcome, Error>) in
+            let handle = MeridianSwift.shared.airQuality(
+                engine: engine,
+                location: location,
+                cache: cache,
+                onResult: { outcome in
+                    continuation.resume(returning: outcome)
+                },
+                onError: { throwable in
+                    if throwable is EngineClosedException {
+                        continuation.resume(throwing: MeridianFetchError.engineClosed)
+                    } else {
+                        continuation.resume(throwing: MeridianFetchError.failed)
+                    }
+                },
+                onCancelled: {
+                    continuation.resume(throwing: CancellationError())
+                }
+            )
+            box.store(handle)
+        }
+    } onCancel: {
+        box.cancel()
+    }
+}

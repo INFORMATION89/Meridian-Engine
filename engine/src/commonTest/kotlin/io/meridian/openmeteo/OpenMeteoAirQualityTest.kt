@@ -18,6 +18,8 @@ import io.meridian.EngineClosedException
 import io.meridian.FixtureClock
 import io.meridian.InternalMeridianApi
 import io.meridian.LatLon
+import io.meridian.MeridianFixtures
+import io.meridian.FixtureScenario
 import io.meridian.Meridian
 import io.meridian.Outcome
 import io.meridian.Pollen
@@ -51,6 +53,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 /** 00:00 UTC on 31 December 2026: before every recorded hour, so nothing is dropped. */
 private const val BEFORE_ALL = 1_798_675_200_000L
@@ -236,7 +239,7 @@ class OpenMeteoAirQualityTest {
         }
         Meridian.create(Storage.InMemory, http, clock).use { engine ->
             val first = assertIs<Outcome.Ok<AirQuality>>(engine.airQuality(mexicoCity, Cache.PreferFresh))
-            assertEquals(listOf(OPEN_METEO_ATTRIBUTION), first.attributions)
+            assertEquals(airCredits(first.fetchedAt), first.attributions)
             clock.advanceBy((1.hours - 1.milliseconds).inWholeMilliseconds)
             val saved = assertIs<Outcome.Ok<AirQuality>>(engine.airQuality(mexicoCity, Cache.PreferFresh))
             assertEquals(1, requests.size)
@@ -250,14 +253,14 @@ class OpenMeteoAirQualityTest {
             clock.advanceBy(1.hours.inWholeMilliseconds)
             val stale = assertIs<Outcome.Ok<AirQuality>>(engine.airQuality(mexicoCity, Cache.AllowStale(2.hours)))
             assertTrue(stale.stale)
-            assertEquals(listOf(OPEN_METEO_ATTRIBUTION), stale.attributions)
+            assertEquals(airCredits(stale.fetchedAt), stale.attributions)
 
             engine.clearStoredData()
             // A new minute, so the request budget is not what fails.
             clock.advanceBy(60_000)
             val gone = assertIs<Outcome.Failed>(engine.airQuality(mexicoCity, Cache.AllowStale(2.hours)))
             assertEquals(Problem.SOURCE_ERROR, gone.problem)
-            assertEquals(listOf(OPEN_METEO_ATTRIBUTION), gone.attributions)
+            assertEquals(airCredits(clock.now()), gone.attributions)
         }
     }
 
@@ -278,7 +281,7 @@ class OpenMeteoAirQualityTest {
         testEngine(store = store, airQuality = hanging, timeout = 20.milliseconds).use {
             val failed = assertIs<Outcome.Failed>(it.airQuality(mexicoCity))
             assertEquals(Problem.TIMEOUT, failed.problem)
-            assertEquals(listOf(OPEN_METEO_ATTRIBUTION), failed.attributions)
+            assertEquals(airCredits(Instant.fromEpochMilliseconds(1_000)), failed.attributions)
         }
 
         val engine = testEngine(store = store, airQuality = hanging)
@@ -294,5 +297,18 @@ class OpenMeteoAirQualityTest {
         closed.await()
         assertFailsWith<EngineClosedException> { engine.airQuality(mexicoCity) }
         assertTrue(store.writes.isEmpty())
+    }
+
+    @Test
+    fun anAppReadsAirQualityThroughThePublicCallWithBothCreditsAndTheYearOfTheData() = runBlocking {
+        // 2027-01-01 01:30 UTC: the credit takes the year in UTC.
+        MeridianFixtures.create(FixtureScenario.ALL_AVAILABLE, FixtureClock(MEXICO_EVENING)).use { engine ->
+            val ok = assertIs<Outcome.Ok<AirQuality>>(engine.airQuality(mexicoCity))
+            assertEquals(60.0, ok.value.current?.usAqi)
+            assertFalse(ok.value.hasPollen)
+            val (openMeteo, copernicus) = ok.attributions
+            assertEquals("Weather data by Open-Meteo.com", openMeteo.text)
+            assertTrue(copernicus.text.startsWith("Contains modified Copernicus Atmosphere Monitoring Service information 2027."))
+        }
     }
 }

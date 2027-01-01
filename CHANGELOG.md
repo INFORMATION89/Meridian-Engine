@@ -9,6 +9,7 @@ First version.
 - Forecasts from Open-Meteo: current conditions, apparent temperature, hourly and daily values, up to 10 days.
 - Models: Open-Meteo Best Match, NOAA GFS, ECMWF IFS, and an experimental equal-weight blend of GFS and IFS.
 - Optional AccuWeather forecasts with your own API key.
+- Air quality from Open-Meteo, based on Copernicus data, with pollen in Europe in season.
 - Place search by name, with GeoNames data through Open-Meteo.
 - Official alerts from Mexico's SMN and the US National Weather Service.
 - Optional saved forecasts on Android and JVM desktop.
