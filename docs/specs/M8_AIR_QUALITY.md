@@ -1,6 +1,6 @@
 # Meridian M8: air quality (Open-Meteo, CAMS)
 
-**Status:** proposed 2026-12-31 (task AQ1). The owner chose the source (D-006). The owner still has to approve this design, because it adds a public call and public types.
+**Status:** approved by the owner on 2026-12-31 ("Approve it", D-010). The owner chose the source earlier (D-006).
 
 **Facts checked:** 2026-12-31 against open-meteo.com/en/docs/air-quality-api and open-meteo.com/en/licence. Copernicus's own acknowledgement page (confluence.ecmwf.int) refused the fetch, and the Copernicus licence link on Open-Meteo's licence page returned 404. Section 8 says what AQ3 must confirm before release.
 
