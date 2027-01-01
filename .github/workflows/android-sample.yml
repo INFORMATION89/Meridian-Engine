@@ -5,7 +5,8 @@ name: Android sample app
 # current API). The tests read MeridianFixtures and never touch the network.
 # A debug-signed APK of that build is kept as an artifact for testing on a physical phone.
 # The live step (real Open-Meteo and the real SMN feed for Mexico City) runs only when started
-# by hand with live=true; it logs only coverage, alert count, outcome kinds and problem codes.
+# by hand with live=true; it also reads air quality for Mexico City and Los Angeles, and logs only
+# coverage, alert count, outcome kinds, problem codes, air quality values and credits.
 
 on:
   pull_request:
@@ -30,7 +31,7 @@ on:
         description: Android package workflow dispatch run ID for a dev ZIP
         type: string
       live:
-        description: 'Also read live Open-Meteo and the live SMN feed for Mexico City'
+        description: 'Also read live Open-Meteo (forecast, air quality) and the live alert feeds'
         type: boolean
         default: false
 

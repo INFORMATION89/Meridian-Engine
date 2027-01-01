@@ -14,9 +14,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Opt-in live check: reads real Open-Meteo and the real SMN feed for Mexico City from the device.
+ * Opt-in live check: reads real Open-Meteo (forecast and air quality) and the real alert feeds.
  * Skipped unless the instrumentation argument `live=true` is passed. Logs only coverage, alert
- * count, outcome kinds and problem codes (tag MeridianLive). It never logs coordinates,
+ * count, outcome kinds, problem codes, air quality values and credits (tag MeridianLive). It never logs coordinates,
  * alert text or response bodies, and it makes no weather-accuracy claim.
  */
 @RunWith(AndroidJUnit4::class)
@@ -43,6 +43,38 @@ class LiveSmokeTest {
             Log.i(TAG, "US alerts coverage=$usCoverage count=$usCount problems=${(usAlerts as? Outcome.Failed)?.problem ?: "none"}")
             assertTrue("US alert source did not cover Los Angeles", usCoverage == AlertCoverage.COVERED)
         }
+    }
+
+    @Test
+    fun readsLiveAirQualityForMexicoCityAndLosAngeles() = runBlocking<Unit> {
+        val args = InstrumentationRegistry.getArguments()
+        assumeTrue("live=true not set", args.getString("live") == "true")
+        val places = listOf("Mexico City" to LatLon(19.4326, -99.1332), "Los Angeles" to LatLon(34.05, -118.24))
+        val failures = mutableListOf<String>()
+        Meridian.create().use { engine ->
+            for ((name, point) in places) {
+                val outcome = engine.airQuality(point)
+                if (outcome !is Outcome.Ok) {
+                    Log.i(TAG, "air $name failed problem=${(outcome as Outcome.Failed).problem}")
+                    failures += name
+                    continue
+                }
+                val now = outcome.value.current
+                val credits = outcome.attributions.map { it.text }
+                Log.i(
+                    TAG,
+                    "air $name ok usAqi=${now?.usAqi} europeanAqi=${now?.europeanAqi} pm25=${now?.pm25} " +
+                        "pm10=${now?.pm10} ozone=${now?.ozone} hours=${outcome.value.hourly.size} " +
+                        "hasPollen=${outcome.value.hasPollen}",
+                )
+                Log.i(TAG, "air $name credits=${credits.joinToString(" | ")}")
+                val hasValue = now != null &&
+                    listOf(now.usAqi, now.europeanAqi, now.pm25, now.pm10, now.ozone).any { it != null }
+                val hasCredits = credits.any { "Open-Meteo" in it } && credits.any { "Copernicus" in it }
+                if (!hasValue || outcome.value.hasPollen || !hasCredits) failures += name
+            }
+        }
+        assertTrue("Live air quality check failed for $failures", failures.isEmpty())
     }
 
     private companion object {
