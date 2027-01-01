@@ -21,6 +21,7 @@ ALLOWED_AAR_ENTRIES = {
 }
 ALLOWED_PACKAGES = ("io/meridian/", "META-INF/")
 ALLOWED_HOSTS = {
+    "air-quality-api.open-meteo.com",
     "api.open-meteo.com",
     "geocoding-api.open-meteo.com",
     "open-meteo.com",

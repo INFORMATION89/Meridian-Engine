@@ -27,10 +27,10 @@ import kotlin.time.Instant
 private const val KMH_PER_MS = 3.6
 private const val MAX_OFFSET_SECONDS = 18 * 3600
 private val PERCENT = 0.0..100.0
-private val NON_NEGATIVE = 0.0..Double.MAX_VALUE
+internal val NON_NEGATIVE = 0.0..Double.MAX_VALUE
 private val ANY = -Double.MAX_VALUE..Double.MAX_VALUE
 private val DEGREES = 0.0..360.0
-private val json = Json { ignoreUnknownKeys = true }
+internal val openMeteoJson = Json { ignoreUnknownKeys = true }
 
 /** What Open-Meteo may report as the unit of each variable; any other unit means the response is unusable. */
 internal val UNITS: Map<String, Set<String>> = buildMap {
@@ -58,7 +58,25 @@ private data class Response(
     @SerialName("daily_units") val dailyUnits: Map<String, String>? = null,
 )
 
-private fun bad(): Nothing = throw SourceException(Problem.BAD_RESPONSE)
+internal fun bad(): Nothing = throw SourceException(Problem.BAD_RESPONSE)
+
+/** A finite number, or null for JSON null or an unusable number; anything else is a bad response. */
+internal fun number(element: JsonElement): Double? {
+    if (element is JsonNull) return null
+    val primitive = (element as? JsonPrimitive)?.takeIf { !it.isString } ?: bad()
+    return (primitive.doubleOrNull ?: bad()).takeIf { it.isFinite() }
+}
+
+/** A whole number of seconds since 1970, or null where [number] is. */
+internal fun unixSeconds(element: JsonElement): Long? = number(element)?.let {
+    if (it == floor(it) && abs(it) < Int.MAX_VALUE * 2.0) it.toLong() else bad()
+}
+
+internal fun zoneOf(name: String): TimeZone = try {
+    TimeZone.of(if (name == "GMT") "UTC" else name)
+} catch (_: IllegalArgumentException) {
+    bad()
+}
 
 /** One response section as columns of numbers. A variable that is absent reads as all missing. */
 /** [suffix]: a multi-model response names each variable `<variable>_<model id>`; `time` is shared. */
@@ -69,16 +87,7 @@ private class Section(data: JsonObject, private val units: Map<String, String>?,
     val size: Int = columns["time"]?.size?.takeIf { it > 0 } ?: bad()
     val times: List<Instant> = seconds("time").map { Instant.fromEpochSeconds(it ?: bad()) }
 
-    private fun seconds(key: String): List<Long?> = columns.getValue(key).map { element ->
-        val value = number(element) ?: return@map null
-        if (value == floor(value) && abs(value) < Int.MAX_VALUE * 2.0) value.toLong() else bad()
-    }
-
-    private fun number(element: JsonElement): Double? {
-        if (element is JsonNull) return null
-        val primitive = (element as? JsonPrimitive)?.takeIf { !it.isString } ?: bad()
-        return (primitive.doubleOrNull ?: bad()).takeIf { it.isFinite() }
-    }
+    private fun seconds(key: String): List<Long?> = columns.getValue(key).map(::unixSeconds)
 
     /** Values times [scale]; a value outside [range] is missing, as is a variable with unit "undefined" (ECMWF IFS has no UV index). */
     fun column(key: String, range: ClosedFloatingPointRange<Double> = ANY, scale: Double = 1.0): List<Double?> {
@@ -95,7 +104,7 @@ private class Section(data: JsonObject, private val units: Map<String, String>?,
 private fun List<Double?>.flags(): List<Boolean?> = map { if (it == 0.0 || it == 1.0) it == 1.0 else null }
 
 private fun decode(body: String): Response = try {
-    json.decodeFromString<Response>(body)
+    openMeteoJson.decodeFromString<Response>(body)
 } catch (_: SerializationException) {
     bad()
 }
@@ -105,12 +114,7 @@ internal fun parseForecast(body: String): Forecast = forecastOf(decode(body), ""
 internal fun parseModels(body: String, ids: List<String>): List<Forecast> = decode(body).let { r -> ids.map { forecastOf(r, "_$it") } }
 
 private fun forecastOf(response: Response, suffix: String): Forecast {
-    val zone = if (response.timezone == "GMT") "UTC" else response.timezone
-    val timeZone = try {
-        TimeZone.of(zone)
-    } catch (_: IllegalArgumentException) {
-        bad()
-    }
+    val timeZone = zoneOf(response.timezone)
     if (abs(response.utcOffsetSeconds) > MAX_OFFSET_SECONDS) bad()
     val current = response.current?.takeIf { suffix.isEmpty() }?.let { current(Section(it, response.currentUnits, flat = true)) }
     val hourly = hours(Section(response.hourly, response.hourlyUnits, flat = false, suffix))

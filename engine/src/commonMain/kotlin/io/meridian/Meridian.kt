@@ -13,11 +13,13 @@ import io.meridian.alerts.SMN_ATTRIBUTION
 import io.meridian.alerts.SmnAlertService
 import io.meridian.openmeteo.GEONAMES_ATTRIBUTION
 import io.meridian.openmeteo.OPEN_METEO_ATTRIBUTION
+import io.meridian.openmeteo.OpenMeteoAirQualitySource
 import io.meridian.openmeteo.OpenMeteoBudget
 import io.meridian.openmeteo.OpenMeteoGeocoder
 import io.meridian.openmeteo.OpenMeteoSource
 import io.meridian.openmeteo.createOpenMeteoHttpClient
 import io.meridian.openmeteo.fixed
+import io.meridian.openmeteo.fromCurrentHour
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +40,7 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -106,6 +109,10 @@ internal interface ForecastSource {
     suspend fun blend(location: LatLon): Blend
 }
 
+internal fun interface AirQualitySource {
+    suspend fun airQuality(location: LatLon): AirQuality
+}
+
 internal fun interface AlertSource {
     suspend fun alerts(location: LatLon, language: String?): AlertSnapshot
 
@@ -145,6 +152,7 @@ private class Record<T : Any>(val fetchedAtMillis: Long, val value: T)
 private const val STORAGE_FAILED = "Storage failed."
 private val SOURCE_TIMEOUT = 15.seconds
 private val FRESH_FOR = 15.minutes
+private val AIR_FRESH_FOR = 1.hours
 
 /** Saved data is kept at most this long, whatever the caller allows. */
 private val RETENTION = 7.days
@@ -163,6 +171,7 @@ public class Meridian internal constructor(
     private val store: MeridianStorageInternals.Backend?,
     private val clock: Clock,
     private val accuWeather: AccuWeatherSource? = null,
+    private val airSource: AirQualitySource = AirQualitySource { error("no air quality source") },
 ) : AutoCloseable {
     public companion object {
         /** An engine with Open-Meteo forecasts and place search, SMN alerts for Mexico and NWS alerts for the US. */
@@ -186,6 +195,7 @@ public class Meridian internal constructor(
                 storage.open(clock),
                 clock,
                 accuWeatherKey?.trim()?.takeIf { it.isNotEmpty() }?.let { AccuWeatherSource(client, it) },
+                OpenMeteoAirQualitySource(client, clock, budget),
             ).also { it.release = client::close }
         }
     }
@@ -225,6 +235,19 @@ public class Meridian internal constructor(
     @Throws(EngineClosedException::class, CancellationException::class)
     public suspend fun blend(location: LatLon, cache: Cache = Cache.NetworkOnly): Outcome<Blend> = running {
         load("blend:${rounded(location)}", cache, Blend.serializer(), listOf(OPEN_METEO_ATTRIBUTION)) { source.blend(location) }
+    }
+
+    /** Internal until AQ3 makes it public and adds the Copernicus credit (M8 spec sections 2 and 8). */
+    internal suspend fun airQuality(location: LatLon, cache: Cache = Cache.NetworkOnly): Outcome<AirQuality> = running {
+        val outcome = load(
+            "air:${rounded(location)}", cache, AirQuality.serializer(), listOf(OPEN_METEO_ATTRIBUTION),
+            isFresh = { age(it) < AIR_FRESH_FOR },
+        ) { airSource.airQuality(location) }
+        // Saved data can be older than an hour, so its past hours are dropped again.
+        when (outcome) {
+            is Outcome.Ok -> outcome.copy(value = outcome.value.fromCurrentHour(clock.now()))
+            is Outcome.Failed -> outcome
+        }
     }
 
     @Throws(EngineClosedException::class, CancellationException::class)

@@ -22,7 +22,8 @@ internal fun testEngine(
     store: MeridianStorageInternals.Backend? = storage.open(clock),
     timeout: Duration = 15.seconds,
     accuWeather: AccuWeatherSource? = null,
-): Meridian = Meridian(forecast, alerts, geocoder, store, clock, accuWeather).also { it.timeout = timeout }
+    airQuality: AirQualitySource = AirQualitySource { error("no air quality source") },
+): Meridian = Meridian(forecast, alerts, geocoder, store, clock, accuWeather, airQuality).also { it.timeout = timeout }
 
 /** An in-memory store that records writes and can be made to fail or wait. */
 internal class SpyStore(clock: Clock) : MeridianStorageInternals.Backend {
