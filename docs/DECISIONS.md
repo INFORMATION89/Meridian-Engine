@@ -20,6 +20,10 @@ A test at 14 Mexican airports (June 8 to December 13, 2026, 00 UTC GFS and ECMWF
 - The adjustment needs a record of past rain at each place, which only airports have.
 So the blended chance of rain (task T6) is dropped. `forecast()` keeps Open-Meteo's own chance of rain. `rainAgreementPercent` stays documented as model agreement, not a probability. Results are kept outside the repository with the other test files.
 
+## D-010 (2026-12-31): Air quality design approved
+Owner: "Approve it".
+Meridian adds `airQuality()` as designed in `docs/specs/M8_AIR_QUALITY.md`: US and European AQI, six pollutants and European pollen, now and hourly for 5 days, with Open-Meteo and Copernicus credits. The exact Copernicus credit sentence is confirmed in AQ3 before release.
+
 ## D-006 (2026-12-31): Air quality comes from Open-Meteo
 Owner: "Yes, use Open-Meteo for air quality".
 Meridian gets air quality from Open-Meteo's free air quality service, which needs no key and uses Copernicus (CAMS) data. The Copernicus and Open-Meteo credits show wherever the data appears. Tasks AQ1 to AQ4 in `continue.md`.
