@@ -19,12 +19,8 @@ import kotlin.time.Duration.Companion.seconds
 
 private val mexicoCity = LatLon(19.4326, -99.1332)
 
-/**
- * A standalone Kotlin consumer: the public API only, built-in sample data, no network.
- * The one exception is the manual `live-air` argument, which calls the real air quality service.
- */
-suspend fun main(args: Array<String>) {
-    if (args.singleOrNull() == "live-air") return liveAirQuality()
+/** A standalone Kotlin consumer: the public API only, built-in sample data, no network. */
+suspend fun main() {
     val clock = FixtureClock(1_700_000_000_000)
     MeridianFixtures.create(FixtureScenario.ALL_AVAILABLE, clock).use { engine ->
         val forecast = engine.forecast(mexicoCity)

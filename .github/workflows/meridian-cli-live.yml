@@ -60,8 +60,8 @@ jobs:
           fi
           python3 ci/cli_live_smoke.py "$launcher"
 
-  # Air quality has no CLI command, so the standalone consumer (public API only) calls it,
-  # built from the checked-out ref. Mexico City and Los Angeles, one call each.
+  # Air quality has no CLI command, so an opt-in engine desktop test calls the
+  # public API, built from the checked-out ref. Mexico City and Los Angeles, one call each.
   air-quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -77,6 +77,10 @@ jobs:
         with:
           cache-provider: basic
       - name: Run the live air quality check
+        env:
+          MERIDIAN_LIVE_AIR: "true"
         run: |
-          ./gradlew --console=plain -q :desktop-consumer:installDist
-          ./desktop-consumer/build/install/desktop-consumer/bin/desktop-consumer live-air
+          status=0
+          ./gradlew --console=plain -q :engine:desktopTest --tests io.meridian.LiveAirQualityTest --rerun || status=$?
+          cat engine/build/live-air.txt
+          exit "$status"
